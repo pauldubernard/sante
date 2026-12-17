@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<!-- ===========================================================================
+     index.html : tableau de bord santé (Galaxy Watch 8 + Galaxy S24 Ultra)
+     ---------------------------------------------------------------------------
+     Version EN LIGNE : la page demande ton e-mail et ton mot de passe Supabase,
+     puis lit deux tables :
+       * "archive" : l'historique de l'export Samsung Health (donnees.json)
+       * "releves" : les résumés envoyés toutes les 15 min par l'app Android
+     Elle fusionne les deux, recalcule le bilan annuel, puis dessine tous les
+     graphiques en SVG, sans bibliothèque externe.
+     La page ne contient AUCUNE donnée : sans connexion, elle est vide.
+     =========================================================================== -->
+<html lang="fr">
+<head>
+<meta charset="utf-8"> <!-- encodage des caractères (accents) -->
+<meta name="viewport" content="width=device-width, initial-scale=1"> <!-- adapte la largeur au téléphone -->
+<title>Tableau de bord santé</title> <!-- titre de l'onglet -->
+<meta name="claude:search" content="Tableau de bord personnel de santé et d'activité issu d'une montre connectée. Un bilan annuel donne les totaux et les records de chaque année, et des nuages de points croisent deux statistiques avec une conclusion rédigée. On y consulte les pas quotidiens, la fréquence cardiaque pendant le sport, les séances, le stress, le sommeil, le poids et les mesures vitales, sur une période choisie. Graphiques en barres et en courbes, chiffres clés en tête, style rapport annuel blanc, noir et vermillon.">
+<!-- polices Google : titres condensés + texte lisible -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* ---- Couleurs : light-dark(clair, sombre) suit automatiquement le thème de l'appareil ---- */
+:root{
+  color-scheme:light dark;                          /* autorise les deux thèmes */
+  --bg:light-dark(#ffffff,#120d0b);                 /* fond de page */
+  --ink:light-dark(#111111,#f3eeeb);                /* texte principal */
+  --muted:light-dark(#5f5f5f,#a89f9a);              /* texte secondaire */
+  --rule:light-dark(#e4e4e4,#2e2522);               /* traits fins, grilles */
+  --acc:light-dark(#ff4a1c,#ff5a2e);                /* accent vermillon (les pas) */
+  --c1:light-dark(#257de0,#338ced);                 /* bleu */
+  --c2:light-dark(#00b894,#00a888);                 /* turquoise */
+  --c3:light-dark(#f2a600,#d28e05);                 /* jaune */
+  --c4:light-dark(#6a4ce2,#9887ef);                 /* violet */
+  --c5:light-dark(#ee7fac,#e24d8b);                 /* magenta */
+  --c6:light-dark(#8a5a2b,#c79a6b);                 /* brun (musculation) */
+  --c7:light-dark(#7a7a7a,#9a9a9a);                 /* gris (autres sports) */
+  --z1:light-dark(#ffd9c9,#5a2414);                 /* zones cardiaques : du plus clair... */
+  --z2:light-dark(#ffab8a,#8a2f14);
+  --z3:light-dark(#ff7a4d,#c23d16);
+  --z4:light-dark(#ff4a1c,#ff5a2e);
+  --z5:light-dark(#a82000,#ffa184);                 /* ...au plus intense */
+  --s1:light-dark(#0b3d91,#9cc3ff);                 /* sommeil profond */
+  --s2:light-dark(#3b7be0,#4f8ef0);                 /* sommeil paradoxal */
+  --s3:light-dark(#a9c8f5,#26508f);                 /* sommeil léger */
+  --s4:light-dark(#d7d7d7,#4a403c);                 /* éveil */
+}
+:root[data-theme=light]{color-scheme:light}         /* forcé en clair par le lecteur */
+:root[data-theme=dark]{color-scheme:dark}           /* forcé en sombre par le lecteur */
+*{box-sizing:border-box;min-width:0}                /* tailles prévisibles, pas de débordement */
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}                  /* grand titre fluide */
+h2{font-size:clamp(26px,4vw,36px)}
+main{max-width:1240px;margin:0 auto;padding:0 16px 60px}   /* colonne centrale */
+header{background:var(--acc);color:#111;padding:28px 0 0}  /* bandeau vermillon pleine largeur */
+header .in{max-width:1240px;margin:0 auto;padding:0 16px}
+header p{margin:6px 0 0;max-width:62ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;margin-top:22px;background:#111}  /* rangée de chiffres clés */
+.kpi{background:var(--acc);padding:14px 12px}
+.kpi b{display:block;font:800 clamp(30px,5vw,44px)/1 "Sofia Sans Condensed",sans-serif}
+.kpi span{font-size:14px}
+.kpi i{display:block;font-style:normal;font-size:13px;margin-top:4px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}  /* barre de période */
+nav .in{max-width:1240px;margin:0 auto;padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+nav button{font:600 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:22px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}   /* bouton actif */
+nav button:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+section{padding:36px 0 8px;border-bottom:1px solid var(--rule)}
+section>p.lead{color:var(--muted);margin:8px 0 16px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:24px}  /* 2 colonnes sur PC, 1 sur téléphone */
+.card h3{font-size:16px;margin:0 0 4px}
+.card .note{font-size:13px;color:var(--muted);margin:2px 0 6px}
+.chart{position:relative;height:240px}               /* zone de dessin */
+.chart svg{width:100%;height:100%;display:block;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:4px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;white-space:nowrap;display:none;z-index:3}
+.big{font:800 40px/1 "Sofia Sans Condensed",sans-serif}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:7px 6px;border-bottom:1px solid var(--rule)}
+th{color:var(--muted);font-weight:600}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:32px}
+.vide{color:var(--muted);font-size:14px;padding:30px 0}
+.totaux{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;background:var(--rule);border:2px solid var(--rule)}  /* grille des totaux */
+.totaux div{background:var(--bg);padding:16px 14px}
+.totaux b{display:block;font:800 clamp(32px,5vw,46px)/1 "Sofia Sans Condensed",sans-serif}
+.totaux div:first-child{background:var(--acc);color:#111}   /* le total de pas en vermillon */
+@media(min-width:520px){.totaux{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* 2 colonnes sur petite tablette */
+@media(min-width:820px){.totaux{grid-template-columns:repeat(3,minmax(0,1fr))}}   /* 3 colonnes sur PC : 6 cases = 2 lignes pleines */
+.totaux span{font-size:14px}
+.totaux i{display:block;font-style:normal;font-size:13px;color:var(--muted);margin-top:4px}
+.totaux div:first-child i{color:#111}
+.records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.records div{border:1px solid var(--rule);border-radius:8px;padding:12px 14px}
+.records b{display:block;font:800 30px/1.1 "Sofia Sans Condensed",sans-serif;color:var(--acc)}
+.records span{font-size:14px;font-weight:600}
+.records i{display:block;font-style:normal;font-size:13px;color:var(--muted)}
+#annees button{font:600 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:22px;cursor:pointer}
+#annees button[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
+#annees button:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+.resume{display:flex;flex-direction:column;gap:6px;margin:0 0 22px}
+.resume div{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
+.lien h3{margin-bottom:2px}
+.lien .concl{font-size:15px;margin:8px 0 0;padding:10px 12px;border-inline-start:4px solid var(--acc);background:light-dark(#fff4f0,#1f1512)}
+.force{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--rule);color:var(--ink);margin-left:6px}
+footer{color:var(--muted);font-size:13px;padding-top:20px}
+/* ---- Écran de connexion et import de l'historique ---- */
+#connexion{max-width:420px;margin:12vh auto;padding:0 16px}
+#connexion form,#import{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+#connexion input{font:16px "Instrument Sans",sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.btn{font:600 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--acc);color:#111;cursor:pointer}
+.btn.sec{background:var(--bg);color:var(--ink);border:1px solid var(--rule)}
+.btn:focus-visible,#connexion input:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+#msg-cnx{color:var(--acc);font-size:14px;min-height:1.5em}
+[hidden]{display:none!important}
+@media(max-width:600px){.chart{height:200px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<!-- ======================= ÉCRAN DE CONNEXION ======================= -->
+<!-- Visible au départ ; caché dès que la connexion réussit -->
+<div id="connexion">
+  <h1>Tableau de bord santé</h1>
+  <p style="color:var(--muted)">Connecte-toi avec le compte Supabase créé pour tes données.</p>
+  <form id="f-cnx">
+    <input id="cnx-email" type="email" autocomplete="username" placeholder="E-mail" required>
+    <input id="cnx-mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" required>
+    <button class="btn" type="submit">Se connecter</button>
+    <div id="msg-cnx" role="status"></div>
+  </form>
+  <!-- Import de l'historique : affiché seulement si la table "archive" est vide -->
+  <div id="import" hidden>
+    <p>Aucun historique dans ta base. Choisis le fichier <b>donnees.json</b> de ton export pour l'importer (une seule fois).</p>
+    <input id="fichier" type="file" accept=".json,application/json">
+    <button class="btn sec" id="sans-archive" type="button">Continuer sans historique</button>
+  </div>
+</div>
+
+<div id="contenu" hidden>  <!-- tout le tableau de bord, caché tant qu'on n'est pas connecté -->
+<!-- ======================= BANDEAU D'EN-TÊTE ======================= -->
+<header><div class="in">
+  <h1 id="titre">Chargement de tes données…</h1>      <!-- le titre est remplacé par la conclusion du mois -->
+  <p id="soustitre">Galaxy Watch 8 et Galaxy S24 Ultra, via Samsung Health et Health Connect.</p>
+  <div class="kpis" id="kpis"></div>                   <!-- chiffres clés remplis par le script -->
+</div></header>
+
+<!-- ======================= CHOIX DE LA PÉRIODE ======================= -->
+<nav><div class="in" id="periodes">
+  <span style="font-size:14px;color:var(--muted)">Période :</span>
+  <button data-m="1">1 mois</button>
+  <button data-m="3">3 mois</button>
+  <button data-m="6">6 mois</button>
+  <button data-m="12">1 an</button>
+  <button data-m="0">Tout</button>
+</div></nav>
+
+<main>
+<!-- ======================= BILAN DE L'ANNÉE ======================= -->
+<section id="bilan">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+    <h2 id="t-bilan">Bilan de l'année</h2>
+    <div id="annees" style="display:flex;gap:8px;flex-wrap:wrap"></div>  <!-- un bouton par année, créé par le script -->
+  </div>
+  <p class="lead" id="l-bilan"></p>
+  <div class="totaux" id="totaux"></div>              <!-- grands chiffres de l'année -->
+  <h3 style="margin:28px 0 8px">Tes records</h3>
+  <div class="records" id="records"></div>            <!-- cartes de records -->
+  <h3 style="margin:28px 0 8px">Heures de sport par type</h3>
+  <div id="par-sport"></div>                          <!-- barres horizontales -->
+</section>
+
+<!-- ======================= CORRÉLATIONS ======================= -->
+<section id="liens">
+  <h2>Ce qui influence quoi</h2>
+  <p class="lead">Chaque graphique croise deux statistiques, jour par jour, sur <b>tout l'historique</b> (le choix de période ne s'applique pas ici, pour avoir assez de jours). Chaque point est un jour. La droite noire montre la tendance.</p>
+  <div class="resume" id="resume-liens"></div>        <!-- résumé : les liens classés du plus fort au plus faible -->
+  <div class="grid" id="liens-grille"></div>          <!-- un bloc graphique + conclusion par paire -->
+  <details><summary>Comment lire ces graphiques ?</summary>
+    <p style="font-size:14px;max-width:70ch">Le nombre <b>r</b> (coefficient de corrélation de Pearson) va de −1 à +1. Proche de 0 : les deux statistiques varient sans rapport. Vers +1 : quand l'une monte, l'autre monte aussi. Vers −1 : quand l'une monte, l'autre baisse. En dessous de 0,1 (en valeur absolue), on considère qu'il n'y a pas de lien ; 0,1 à 0,3 = faible ; 0,3 à 0,5 = modéré ; au-delà = fort.<br>
+    Pour rendre ça concret, chaque conclusion compare tes jours « bas » (le tiers le plus faible) à tes jours « hauts » (le tiers le plus élevé).<br>
+    Attention : un lien ne prouve pas une cause. Par exemple, une journée chargée peut à la fois te faire marcher plus et te stresser plus. Et avec moins de 30 jours, le résultat reste fragile.</p>
+  </details>
+</section>
+
+<!-- ======================= PAS ======================= -->
+<section id="pas">
+  <h2 id="t-pas">Pas</h2>
+  <p class="lead">Chaque barre est une journée (téléphone et montre fusionnés, sans double comptage). La courbe noire est la moyenne glissante sur 7 jours.</p>
+  <div class="grid">
+    <div class="card"><h3>Pas par jour</h3><div class="chart" id="g-pas"></div></div>
+    <div class="card"><h3>Moyenne par jour de la semaine</h3><div class="chart" id="g-semaine"></div></div>
+  </div>
+</section>
+
+<!-- ======================= BPM ======================= -->
+<section id="bpm">
+  <h2 id="t-bpm">Fréquence cardiaque</h2>
+  <p class="lead" id="l-bpm"></p>
+  <div class="grid">
+    <div class="card"><h3>BPM moyen et maximum par séance</h3>
+      <div class="legend"><span><i style="background:var(--c1)"></i>BPM moyen</span><span><i style="background:var(--acc)"></i>BPM maximum</span></div>
+      <div class="chart" id="g-bpm"></div></div>
+    <div class="card"><h3>BPM hors sport (cœur au calme)</h3>
+      <div class="note" id="n-repos"></div>
+      <div class="chart" id="g-repos"></div>
+      <p class="note" id="l-repos"></p></div>
+    <div class="card"><h3>Cœur au quotidien (mesure continue de la montre)</h3>
+      <div class="legend"><span><i style="background:var(--acc)"></i>Maximum</span><span><i style="background:var(--ink)"></i>Moyenne</span><span><i style="background:var(--c1)"></i>Minimum</span></div>
+      <div class="chart" id="g-bpmjour"></div>
+      <p class="note" id="l-bpmjour"></p></div>
+    <div class="card"><h3 id="t-bpmh">Profil heure par heure</h3>
+      <div class="chart" id="g-bpmh"></div></div>
+    <div class="card"><h3>Temps passé dans chaque zone cardiaque</h3>
+      <div class="note" id="n-zones"></div>
+      <div id="g-zones"></div></div>
+  </div>
+</section>
+
+<!-- ======================= SPORT ======================= -->
+<section id="sport">
+  <h2 id="t-sport">Sport</h2>
+  <p class="lead">Jusqu'à l'export, le type de sport est <b>estimé</b> d'après la vitesse (« Sans déplacement » = salle, sports sur place). Depuis la synchro en direct, c'est le <b>vrai</b> type choisi sur la montre.</p>
+  <div class="grid">
+    <div class="card"><h3>Minutes de sport par semaine</h3>
+      <div class="legend" id="leg-sport"></div>
+      <div class="chart" id="g-sport"></div></div>
+    <div class="card"><h3>Dernières séances</h3>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Type</th><th class="n">Durée</th><th class="n">km</th><th class="n">BPM moy.</th><th class="n">Max</th></tr></thead><tbody id="tab-sport"></tbody></table></div></div>
+  </div>
+</section>
+
+<!-- ======================= STRESS ET RÉCUPÉRATION ======================= -->
+<section id="stress">
+  <h2 id="t-stress">Stress et récupération</h2>
+  <p class="lead">Stress : score de 0 à 100 mesuré par la montre (moyenne de la journée). HRV : variabilité cardiaque nocturne (RMSSD, en ms) ; plus elle est haute, mieux tu récupères.</p>
+  <div class="grid">
+    <div class="card"><h3>Stress moyen par jour</h3><div class="chart" id="g-stress"></div></div>
+    <div class="card"><h3>Variabilité cardiaque (HRV)</h3><div class="chart" id="g-hrv"></div></div>
+  </div>
+</section>
+
+<!-- ======================= SOMMEIL ======================= -->
+<section id="sommeil">
+  <h2 id="t-sommeil">Sommeil</h2>
+  <p class="lead" id="l-sommeil"></p>
+  <div class="card"><h3>Heures par nuit, par phase</h3>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Profond</span><span><i style="background:var(--s2)"></i>Paradoxal</span><span><i style="background:var(--s3)"></i>Léger</span><span><i style="background:var(--s4)"></i>Éveil</span></div>
+    <div class="chart" id="g-sommeil"></div>
+  </div>
+</section>
+
+<!-- ======================= CORPS ET MESURES ======================= -->
+<section id="corps">
+  <h2>Corps et mesures vitales</h2>
+  <p class="lead">Mesures ponctuelles : la balance ou la montre ne mesurent pas tous les jours.</p>
+  <div class="grid">
+    <div class="card"><h3>Poids (kg)</h3><div class="chart" id="g-poids"></div></div>
+    <div class="card"><h3>Masse grasse (%)</h3><div class="chart" id="g-gras"></div></div>
+    <div class="card"><h3>Oxygène dans le sang, SpO2 (%)</h3><div class="chart" id="g-spo2"></div></div>
+    <div class="card"><h3>Respirations par minute (nuit)</h3><div class="chart" id="g-resp"></div></div>
+    <div class="card"><h3>Température cutanée (°C, nuit)</h3><div class="chart" id="g-temp"></div></div>
+    <div class="card"><h3>Tension artérielle (mmHg)</h3><div class="chart" id="g-tension"></div></div>
+  </div>
+</section>
+<footer id="pied"></footer>
+</main>
+</div>  <!-- fin de #contenu -->
+
+<script>
+{ // accolades : toutes les variables restent locales à ce bloc (pas de conflit)
+
+// ===================================================================
+// 1) OUTILS GÉNÉRAUX
+// ===================================================================
+const $ = id => document.getElementById(id);                 // raccourci : $('x') = élément d'id "x"
+const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.']; // noms courts des mois
+const JOURS = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];   // jours de la semaine (lundi en premier)
+const nf = n => Math.round(n).toLocaleString('fr-FR');       // 12345 -> "12 345"
+const enDate = s => { const [a,m,j] = s.slice(0,10).split('-').map(Number); return new Date(a, m-1, j); }; // "2026-11-10" -> date locale
+const fmtJour = d => d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear();   // date lisible
+const moyenne = t => t.length ? t.reduce((a,b) => a+b, 0) / t.length : null;         // moyenne d'un tableau
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');      // sécurité : neutralise le HTML
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim(); // lit une couleur CSS (non utilisé pour le dessin, gardé pour le débogage)
+
+let D = null;          // toutes les données (rempli au chargement)
+let mois = 6;          // période affichée en mois (0 = tout)
+let debut = null;      // date de début de la période
+
+// Garde seulement les éléments d'un tableau dont la date (champ cle) est dans la période
+const filtre = (tab, cle='d') => tab.filter(x => enDate(x[cle]) >= debut);
+
+// ===================================================================
+// 2) MOTEUR DE GRAPHIQUE SVG (barres, courbes, points, barres empilées)
+// -------------------------------------------------------------------
+// cfg = { x: [dates], series: [{nom, v:[valeurs], type:'barre'|'ligne'|'point'|'pile', coul}],
+//         unite: 'pas', yMin: nombre facultatif, etiquettes: [textes] pour un axe non temporel }
+// ===================================================================
+function graphe(el, cfg){
+  el.innerHTML = '';                                          // on vide la zone avant de redessiner
+  if (!cfg.x.length){ el.innerHTML = '<div class="vide">Aucune donnée sur cette période.</div>'; return; }
+  const W = el.clientWidth, H = el.clientHeight;              // taille réelle de la zone en pixels
+  const m = {g:44, d:8, h:10, b:26};                          // marges : gauche, droite, haut, bas
+  const w = W - m.g - m.d, h = H - m.h - m.b;                 // taille utile du tracé
+  const n = cfg.x.length;                                     // nombre de points sur l'axe X
+  // --- calcul de l'échelle verticale ---
+  let max = 0, min = Infinity;
+  for (const s of cfg.series) s.v.forEach((v,i) => {           // parcourt toutes les valeurs
+    if (v == null) return;                                    // valeur manquante : ignorée
+    const tot = s.type === 'pile' ? cfg.series.filter(z => z.type==='pile').reduce((a,z) => a + (z.v[i]||0), 0) : v; // pile = somme
+    max = Math.max(max, tot); min = Math.min(min, v);
+  });
+  const brut = cfg.yMin ?? (cfg.series.some(s => s.type==='barre'||s.type==='pile') ? 0 : min - (max-min)*0.15); // bas de l'axe provisoire
+  const pas = pasRond((max - brut) / 4 || 1);                 // écart "rond" entre graduations
+  const y0 = Math.floor(brut / pas) * pas;                    // bas de l'axe arrondi sur une graduation (ex. 60 et non 57)
+  const y1 = Math.ceil(max / pas) * pas;                      // haut de l'axe, arrondi
+  const Y = v => m.h + h - (v - y0) / (y1 - y0 || 1) * h;     // valeur -> position verticale (pixels)
+  const bw = w / n;                                           // largeur d'une case horizontale
+  const X = i => m.g + bw * i + bw / 2;                       // index -> centre de la case (pixels)
+  let svg = '';                                               // on construit le SVG en texte
+  // --- grille horizontale et graduations ---
+  for (let v = y0; v <= y1 + 1e-9; v += pas){
+    svg += `<line x1="${m.g}" x2="${W-m.d}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/>`;
+    svg += `<text x="${m.g-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${pas < 1 ? v.toFixed(1).replace('.', ',') : nf(v)}</text>`;  // décimale si graduations fines
+  }
+  // --- étiquettes de l'axe X (environ une tous les 70 px, pour éviter les chevauchements) ---
+  const tous = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / 70))));
+  for (let i = 0; i < n; i += tous){
+    const t = cfg.etiquettes ? cfg.etiquettes[i] : cfg.x[i].getDate() + ' ' + MOIS[cfg.x[i].getMonth()];
+    svg += `<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(t)}</text>`;
+  }
+  // --- dessin de chaque série ---
+  const base = new Array(n).fill(y0);                         // hauteur cumulée (pour les piles)
+  for (const s of cfg.series){
+    const larg = Math.max(1, Math.min(28, bw - 2));           // largeur de barre (2 px d'espace entre barres)
+    if (s.type === 'barre' || s.type === 'pile'){
+      s.v.forEach((v,i) => {
+        if (!v) return;                                       // rien à dessiner pour 0 ou vide
+        const bas = s.type==='pile' ? base[i] : y0;           // une pile démarre au sommet de la précédente
+        const yh = Y(bas + v), yb = Y(bas);                   // haut et bas de la barre
+        svg += `<rect x="${X(i)-larg/2}" y="${yh}" width="${larg}" height="${Math.max(0, yb-yh-(s.type==='pile'?1:0))}" rx="${larg>6?2:0}" fill="${s.coul}"/>`;
+        if (s.type==='pile') base[i] += v;                    // mémorise la hauteur atteinte
+      });
+    } else if (s.type === 'ligne'){
+      let d = '';                                             // chemin SVG ("M" = aller à, "L" = tracer jusqu'à)
+      s.v.forEach((v,i) => { if (v != null) d += (d ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); });
+      svg += `<path d="${d}" fill="none" stroke="${s.coul}" stroke-width="2" stroke-linejoin="round"/>`;
+      if (n < 60) s.v.forEach((v,i) => { if (v != null) svg += `<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="${s.coul}" stroke="var(--bg)" stroke-width="1.5"/>`; }); // points si peu de données
+    } else if (s.type === 'point'){
+      s.v.forEach((v,i) => { if (v != null) svg += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${s.coul}" fill-opacity=".8" stroke="var(--bg)" stroke-width="1"/>`; });
+    }
+  }
+  svg += `<line id="curseur" y1="${m.h}" y2="${m.h+h}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`; // ligne verticale du survol
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="graphique">${svg}</svg><div class="tip"></div>`;
+  // --- infobulle au survol (souris) ou au toucher (téléphone) ---
+  const tip = el.querySelector('.tip'), cur = el.querySelector('#curseur');
+  const montrer = e => {
+    const r = el.getBoundingClientRect();                     // position de la zone dans l'écran
+    const px = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;  // position X du doigt ou de la souris
+    const i = Math.max(0, Math.min(n-1, Math.floor((px - m.g) / bw)));  // case survolée
+    const titre = cfg.etiquettes ? cfg.etiquettes[i] : fmtJour(cfg.x[i]);
+    const lignes = cfg.series.filter(s => s.v[i] != null && s.nom).map(s => `<i style="display:inline-block;width:8px;height:8px;background:${s.coul};margin-right:5px"></i>${esc(s.nom)} : <b>${s.fmt ? s.fmt(s.v[i]) : nf(s.v[i])}</b>`);
+    tip.innerHTML = `<b>${esc(titre)}</b>` + (cfg.info ? '<br>' + esc(cfg.info(i)) : '') + lignes.map(l => '<br>' + l).join('');
+    tip.style.display = 'block';
+    tip.style.left = Math.min(Math.max(0, X(i) - tip.offsetWidth/2), W - tip.offsetWidth) + 'px';  // reste dans la zone
+    tip.style.top = '-8px';
+    cur.setAttribute('x1', X(i)); cur.setAttribute('x2', X(i)); cur.setAttribute('visibility', 'visible');
+  };
+  const cacher = () => { tip.style.display = 'none'; cur.setAttribute('visibility', 'hidden'); };
+  el.onmousemove = montrer; el.onmouseleave = cacher;          // souris
+  el.ontouchstart = montrer; el.ontouchmove = montrer;         // doigt
+}
+
+// Renvoie un pas de graduation "rond" (1, 2, 5, 10, 20, 50...) proche de la valeur brute
+function pasRond(brut){
+  if (!(brut > 0)) return 1;                                   // sécurité si tout est nul
+  const p = Math.pow(10, Math.floor(Math.log10(brut)));        // puissance de 10 inférieure
+  const r = brut / p;                                          // entre 1 et 10
+  return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p;
+}
+
+// Moyenne glissante sur k valeurs (lisse les variations jour à jour)
+const glissante = (v, k=7) => v.map((_, i) => i < k-1 ? null : Math.round(moyenne(v.slice(i-k+1, i+1))));
+
+// Petit graphe en courbe simple pour une série {d, v}
+function courbe(id, tab, nom, coul, cle='v', dec=1){
+  const t = filtre(tab).filter(x => x[cle] != null);           // période + valeurs présentes
+  graphe($(id), {x: t.map(x => enDate(x.d)), series: [{nom, v: t.map(x => x[cle]), type:'ligne', coul, fmt: v => v.toFixed(dec).replace('.', ',')}]});
+}
+
+// ===================================================================
+// 3) SECTIONS DE LA PAGE
+// ===================================================================
+
+// ---- En-tête : conclusion + chiffres clés (30 derniers jours vs 30 précédents) ----
+function entete(){
+  const fin = enDate(D.pas[D.pas.length-1].d);                 // dernier jour de données
+  const j30 = new Date(fin); j30.setDate(j30.getDate() - 30);  // il y a 30 jours
+  const j60 = new Date(fin); j60.setDate(j60.getDate() - 60);  // il y a 60 jours
+  const dans = (d, a, b) => enDate(d) > a && enDate(d) <= b;   // date dans l'intervalle ]a ; b]
+  const pasR = moyenne(D.pas.filter(x => dans(x.d, j30, fin)).map(x => x.p));  // pas moyens récents
+  const pasA = moyenne(D.pas.filter(x => dans(x.d, j60, j30)).map(x => x.p));  // pas moyens avant
+  const sR = D.seances.filter(x => dans(x.t, j30, fin));       // séances récentes
+  const sA = D.seances.filter(x => dans(x.t, j60, j30));       // séances avant
+  const minR = sR.reduce((a,s) => a + s.min, 0), minA = sA.reduce((a,s) => a + s.min, 0);  // minutes de sport
+  const bpmR = moyenne(sR.filter(s => s.bpm).map(s => s.bpm)), bpmA = moyenne(sA.filter(s => s.bpm).map(s => s.bpm));
+  const stR = moyenne(D.stress.filter(x => dans(x.d, j30, fin)).map(x => x.v)), stA = moyenne(D.stress.filter(x => dans(x.d, j60, j30)).map(x => x.v));
+  const ecart = (a, b, u='') => b ? ((a-b >= 0 ? '+' : '−') + nf(Math.abs(a-b)) + u + ' vs les 30 jours d\'avant') : '';  // texte d'évolution
+  $('titre').textContent = `${nf(pasR)} pas par jour en moyenne sur les 30 derniers jours`;
+  $('soustitre').textContent = `Données du ${fmtJour(enDate(D.pas[0].d))} au ${fmtJour(fin)}. Galaxy Watch 8 et Galaxy S24 Ultra.`;
+  const kpis = [
+    [nf(pasR), 'pas / jour', ecart(pasR, pasA)],
+    [nf(minR / 60) + ' h', 'de sport (' + sR.length + ' séances)', ecart(minR/60, minA/60, ' h')],
+    [bpmR ? nf(bpmR) : '–', 'BPM moyen en séance', bpmR && bpmA ? ecart(bpmR, bpmA) : ''],
+    [stR ? nf(stR) : '–', 'stress moyen / 100', stR && stA ? ecart(stR, stA) : ''],
+  ];
+  $('kpis').innerHTML = kpis.map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span><i>${k[2]}</i></div>`).join('');
+}
+
+// ---- Bilan de l'année (indépendant du choix de période) ----
+let annee = null;                                              // année affichée dans le bilan
+function sectionBilan(){
+  const ans = Object.keys(D.annees).sort();                    // années disponibles, ex. ["2025","2026"]
+  if (!annee || !D.annees[annee]) annee = ans[ans.length-1];   // par défaut : la plus récente
+  // boutons d'année
+  $('annees').innerHTML = ans.map(a => `<button data-a="${esc(a)}" aria-pressed="${a === annee}">${esc(a)}</button>`).join('');
+  $('annees').querySelectorAll('button').forEach(b => b.onclick = () => { annee = b.dataset.a; sectionBilan(); });
+  const A = D.annees[annee];                                   // données de l'année choisie
+  const dec = (v, n=1) => v.toFixed(n).replace('.', ',');      // nombre décimal à la française
+  const date = t => fmtJour(enDate(t));                        // "2026-05-02" -> "2 mai 2026"
+  const heure = t => t.length > 10 ? ' à ' + t.slice(11, 16).replace(':', 'h') : '';   // "… 19:31" -> " à 19h31"
+  $('t-bilan').textContent = `En ${annee}, tu as fait ${nf(A.pas)} pas`;
+  $('l-bilan').textContent = `Calculé sur ${A.jours} jours avec des données` + (A.jours < 360 ? ` (l'export ne couvre pas toute l'année ${annee}).` : '.');
+  // grands totaux : [valeur, libellé, précision]
+  const tot = [
+    [nf(A.pas), 'pas', `soit ${nf(A.pas / A.jours)} par jour en moyenne`],
+    [nf(A.km) + ' km', 'à pied', `${dec(A.km / 775)} fois Paris–Marseille`],
+    [nf(A.battements), 'battements de cœur en séance', 'BPM moyen × durée, pendant le sport uniquement'],
+    [nf(A.seances), 'séances de sport', `${nf(A.sport_h)} h au total, ${nf(A.sport_km)} km`],
+    [nf(A.obj10k), 'jours à 10 000 pas ou plus', `${Math.round(A.obj10k / A.jours * 100)} % des jours`],
+    [nf(A.actif) + ' h', 'actives', `${nf(A.kcal)} kcal dépensées en marchant`],
+  ];
+  $('totaux').innerHTML = tot.map(t => `<div><b>${t[0]}</b><span>${esc(t[1])}</span><i>${esc(t[2])}</i></div>`).join('');
+  // records : [valeur, titre, détail] ; on n'affiche que ceux qui existent
+  const R = [
+    A.rec_pas && [nf(A.rec_pas.v) + ' pas', 'Record de pas en un jour', date(A.rec_pas.d)],
+    A.rec_sem && A.rec_sem.d && [nf(A.rec_sem.v) + ' pas', 'Semaine la plus active', 'semaine du ' + date(A.rec_sem.d)],
+    A.rec_bpm_max && [A.rec_bpm_max.v + ' BPM', 'BPM le plus haut', date(A.rec_bpm_max.d) + heure(A.rec_bpm_max.d) + ' · ' + A.rec_bpm_max.s],
+    A.rec_bpm_repos && [A.rec_bpm_repos.v + ' BPM', 'BPM le plus bas hors sport', date(A.rec_bpm_repos.d) + heure(A.rec_bpm_repos.d) + ' · ' + A.rec_bpm_repos.s],
+    A.rec_bpm_min && [A.rec_bpm_min.v + ' BPM', 'BPM le plus bas mesuré en séance', date(A.rec_bpm_min.d) + heure(A.rec_bpm_min.d) + ' · ' + A.rec_bpm_min.s],
+    A.rec_long && [Math.floor(A.rec_long.v / 60) + ' h ' + String(A.rec_long.v % 60).padStart(2, '0'), 'Séance la plus longue', date(A.rec_long.d) + ' · ' + A.rec_long.s],
+    A.rec_dist && [dec(A.rec_dist.v) + ' km', 'Plus longue distance en séance', date(A.rec_dist.d) + ' · ' + A.rec_dist.s],
+    A.rec_calme && [A.rec_calme.v + ' / 100', 'Journée la plus calme (stress)', date(A.rec_calme.d)],
+    A.rec_hrv && [A.rec_hrv.v + ' ms', 'Meilleure récupération (HRV)', date(A.rec_hrv.d)],
+  ].filter(Boolean);                                           // retire les records absents (null)
+  $('records').innerHTML = R.map(r => `<div><b>${esc(r[0])}</b><span>${esc(r[1])}</span><i>${esc(r[2])}</i></div>`).join('');
+  // heures par sport : barres HTML dont la largeur est proportionnelle au maximum
+  const ps = SPORTS.filter(([n]) => A.par_sport[n]);           // sports pratiqués cette année, dans l'ordre fixe
+  const mx = Math.max(...ps.map(([n]) => A.par_sport[n]), 1);  // plus grande valeur = 100 %
+  $('par-sport').innerHTML = ps.map(([n, c]) => `
+    <div style="display:grid;grid-template-columns:9em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:6px 0;font-size:14px">
+      <span>${esc(n)}</span>
+      <div style="height:14px;background:var(--rule);border-radius:4px"><div style="height:100%;width:${A.par_sport[n] / mx * 100}%;background:${c};border-radius:4px"></div></div>
+      <b style="text-align:end">${dec(A.par_sport[n])} h</b>
+    </div>`).join('');
+}
+
+// ---- Pas ----
+function sectionPas(){
+  const t = filtre(D.pas);                                     // jours de la période
+  const v = t.map(x => x.p);                                   // nombre de pas
+  $('t-pas').textContent = t.length ? `Pas : ${nf(moyenne(v))} par jour en moyenne sur la période` : 'Pas';
+  graphe($('g-pas'), {
+    x: t.map(x => enDate(x.d)),
+    info: i => `${t[i].km.toString().replace('.', ',')} km, ${t[i].min} min actives`,   // ligne d'info dans l'infobulle
+    series: [
+      {nom: 'Pas', v, type: 'barre', coul: 'var(--acc)'},
+      {nom: 'Moyenne 7 j', v: glissante(v), type: 'ligne', coul: 'var(--ink)'},
+    ]});
+  // moyenne par jour de la semaine (getDay : 0 = dimanche, on décale pour commencer lundi)
+  const parJour = [[],[],[],[],[],[],[]];
+  t.forEach(x => parJour[(enDate(x.d).getDay() + 6) % 7].push(x.p));
+  graphe($('g-semaine'), {x: JOURS.map(() => new Date()), etiquettes: JOURS,
+    series: [{nom: 'Pas moyens', v: parJour.map(j => j.length ? Math.round(moyenne(j)) : null), type: 'barre', coul: 'var(--acc)'}]});
+}
+
+// ---- BPM ----
+function sectionBpm(){
+  const t = filtre(D.seances, 't').filter(s => s.bpm);          // séances avec mesure cardiaque
+  $('l-bpm').textContent = `Mesurée pendant les ${t.length} séances de la période. Zones calculées avec une FC max de ${D.fcmax} BPM (la plus haute valeur fiable relevée dans tes séances).`;
+  graphe($('g-bpm'), {
+    x: t.map(s => enDate(s.t)), etiquettes: t.map(s => { const d = enDate(s.t); return d.getDate() + ' ' + MOIS[d.getMonth()]; }),
+    info: i => `${t[i].t.slice(11)} · ${t[i].s}, ${t[i].min} min`,
+    series: [
+      {nom: 'BPM max', v: t.map(s => s.max), type: 'point', coul: 'var(--acc)'},
+      {nom: 'BPM moyen', v: t.map(s => s.bpm), type: 'point', coul: 'var(--c1)'},
+    ]});
+  // --- BPM hors sport : toutes les mesures disponibles (pas de filtre de période : elles sont rares) ---
+  const rp = D.fc_repos || [];                                 // liste vide si l'export n'en contient pas
+  if (rp.length){
+    const bas = rp.reduce((a, x) => x.v < a.v ? x : a);         // mesure la plus basse
+    const pon = rp.filter(x => x.src === 'Mesure ponctuelle').map(x => x.v);   // mesures ponctuelles
+    $('n-repos').textContent = `Le plus bas : ${bas.v} BPM (${bas.src.toLowerCase()}, ${fmtJour(enDate(bas.t))}) · moyenne des mesures ponctuelles : ${nf(moyenne(pon))} BPM`;
+    graphe($('g-repos'), {x: rp.map(x => enDate(x.t)), yMin: 30,
+      etiquettes: rp.map(x => { const d = enDate(x.t); return d.getDate() + ' ' + MOIS[d.getMonth()]; }),
+      info: i => rp[i].src + ' à ' + rp[i].t.slice(11).replace(':', 'h'),
+      series: [{nom: 'BPM', v: rp.map(x => x.v), type: 'point', coul: 'var(--c1)'}]});
+  }
+  $('l-repos').textContent = `${rp.length} mesures : minimum et moyenne de chaque nuit, BPM de repos de la montre et mesures ponctuelles. Toutes sont affichées, quelle que soit la période choisie.`;
+  sectionBpmJour();                                            // nouvelle partie : BPM en continu
+
+  // total des minutes par zone, dessiné en barres horizontales HTML (largeur en %)
+  const z = [0,0,0,0,0];
+  t.forEach(s => s.z.forEach((m, i) => z[i] += m));
+  const tot = z.reduce((a,b) => a+b, 0) || 1;
+  const noms = ['Zone 1 · échauffement', 'Zone 2 · endurance', 'Zone 3 · aérobie', 'Zone 4 · seuil', 'Zone 5 · maximum'];
+  const bornes = [50,60,70,80,90,100].map(p => Math.round(D.fcmax * p / 100));     // limites en BPM
+  $('n-zones').textContent = 'Sous la zone 1 (moins de ' + bornes[0] + ' BPM) : non compté.';
+  $('g-zones').innerHTML = z.map((m, i) => `
+    <div style="margin:10px 0">
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span>${noms[i]} <span style="color:var(--muted)">(${bornes[i]}–${bornes[i+1]} BPM)</span></span><b>${nf(m/60)} h · ${Math.round(m/tot*100)} %</b></div>
+      <div style="height:14px;background:var(--rule);border-radius:4px"><div style="height:100%;width:${m/tot*100}%;background:var(--z${i+1});border-radius:4px"></div></div>
+    </div>`).join('');
+}
+
+// ---- Sport ----
+const SPORTS = [['Marche','var(--c1)'], ['Sans déplacement','var(--c4)'], ['Vélo','var(--c2)'], ['Course','var(--c3)'], ['Natation','var(--c5)'],
+                ['Musculation','var(--c6)'], ['Autre sport','var(--c7)']]; // couleur fixe par sport (les 2 derniers viennent de Health Connect)
+function sectionSport(){
+  const t = filtre(D.seances, 't');
+  // regroupe les minutes par semaine (clé = date du lundi)
+  const semaines = new Map();
+  t.forEach(s => {
+    const d = enDate(s.t); d.setDate(d.getDate() - (d.getDay() + 6) % 7);      // recule au lundi
+    const k = d.getTime();
+    if (!semaines.has(k)) semaines.set(k, {});
+    semaines.get(k)[s.s] = (semaines.get(k)[s.s] || 0) + s.min;                // additionne par sport
+  });
+  // crée toutes les semaines de la période, même vides (sinon le temps serait déformé)
+  const cles = []; const d = new Date(debut); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  const fin = enDate(D.pas[D.pas.length-1].d);
+  for (; d <= fin; d.setDate(d.getDate() + 7)) cles.push(new Date(d));
+  const presents = SPORTS.filter(([n]) => t.some(s => s.s === n));             // sports réellement pratiqués
+  $('leg-sport').innerHTML = presents.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('');
+  $('t-sport').textContent = `Sport : ${t.length} séances, ${nf(t.reduce((a,s) => a+s.min, 0) / 60)} h sur la période`;
+  graphe($('g-sport'), {x: cles, info: () => 'Semaine du lundi',
+    series: presents.map(([n, c]) => ({nom: n, coul: c, type: 'pile', v: cles.map(k => (semaines.get(k.getTime()) || {})[n] || 0), fmt: v => nf(v) + ' min'}))});
+  // tableau des 15 dernières séances
+  $('tab-sport').innerHTML = t.slice(-15).reverse().map(s => `<tr><td>${esc(s.t.slice(8,10) + '/' + s.t.slice(5,7) + ' ' + s.t.slice(11))}</td><td>${esc(s.s)}</td><td class="n">${s.min} min</td><td class="n">${s.km ? String(s.km).replace('.', ',') : '–'}</td><td class="n">${s.bpm ?? '–'}</td><td class="n">${s.max ?? '–'}</td></tr>`).join('');
+}
+
+// ---- Stress et HRV ----
+function sectionStress(){
+  const t = filtre(D.stress), v = t.map(x => x.v);
+  $('t-stress').textContent = t.length ? `Stress et récupération : stress moyen de ${nf(moyenne(v))} sur 100` : 'Stress et récupération';
+  graphe($('g-stress'), {x: t.map(x => enDate(x.d)), series: [
+    {nom: 'Stress du jour', v, type: 'barre', coul: 'var(--c4)'},
+    {nom: 'Moyenne 7 j', v: glissante(v), type: 'ligne', coul: 'var(--ink)'}]});
+  courbe('g-hrv', D.hrv, 'HRV (ms)', 'var(--c2)', 'v', 0);
+}
+
+// ===================================================================
+// CORRÉLATIONS : nuages de points + conclusions rédigées automatiquement
+// ===================================================================
+
+// Décale une date "AAAA-MM-JJ" de k jours (k = -1 : la veille)
+const decale = (d, k) => { const x = enDate(d); x.setDate(x.getDate() + k); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
+
+// Coefficient de Pearson + droite de tendance pour une liste de points [x, y]
+function stats(pts){
+  const mx = moyenne(pts.map(p => p[0])), my = moyenne(pts.map(p => p[1]));    // moyennes de x et de y
+  let sxy = 0, sxx = 0, syy = 0;
+  pts.forEach(([x, y]) => { sxy += (x-mx)*(y-my); sxx += (x-mx)**2; syy += (y-my)**2; });  // sommes des écarts
+  const r = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0;      // formule de Pearson (0 si une série est constante)
+  const a = sxx ? sxy / sxx : 0, b = my - a * mx;             // droite des moindres carrés : y = a·x + b
+  return {r, a, b};
+}
+
+// Qualifie la force du lien à partir de |r|
+const force = r => Math.abs(r) < 0.1 ? 'aucun lien' : Math.abs(r) < 0.3 ? 'lien faible' : Math.abs(r) < 0.5 ? 'lien modéré' : 'lien fort';
+
+// Construit des dictionnaires "date -> valeur" pour chaque statistique (une seule fois)
+let J = null;
+function journaux(){
+  if (J) return J;                                             // déjà calculé : on réutilise
+  J = {pas: new Map(), sport: new Map(), stress: new Map(), hrv: new Map(), sommeil: new Map(), profond: new Map(), poids: new Map(), pas7: new Map()};
+  D.pas.forEach(x => { J.pas.set(x.d, x.p); J.sport.set(x.d, 0); });          // un jour avec des pas = la montre/le tel était là ; sport = 0 par défaut
+  D.seances.forEach(s => { const d = s.t.slice(0,10); J.sport.set(d, (J.sport.get(d) || 0) + s.min); });  // minutes de sport du jour
+  D.stress.forEach(x => { if (x.n >= 300) J.stress.set(x.d, x.v); });          // stress seulement si ≥ 300 mesures (5 h)
+  D.hrv.forEach(x => J.hrv.set(x.d, x.v));
+  D.sommeil.forEach(n => { J.sommeil.set(n.d, (n.profond + n.rem + n.leger) / 60); J.profond.set(n.d, n.profond); });  // heures dormies, minutes de profond
+  D.poids.forEach(x => J.poids.set(x.d, x.kg));
+  // moyenne des pas sur les 7 jours qui précèdent (pour le poids, qui réagit lentement)
+  D.pas.forEach(x => { const v = []; for (let k = 0; k < 7; k++){ const p = J.pas.get(decale(x.d, -k)); if (p != null) v.push(p); } if (v.length >= 5) J.pas7.set(x.d, moyenne(v)); });
+  return J;
+}
+
+// Liste des paires étudiées. dx = décalage en jours de la statistique X (−1 = la veille).
+// bon : +1 si une valeur haute de Y est "bonne" pour toi, −1 si basse est bonne, 0 si neutre.
+const PAIRES = [
+  {x:'pas', dx:0, y:'stress', titre:'Pas → stress du même jour', xn:'pas', yn:'stress', yu:'/100', bon:-1, coul:'var(--c4)',
+   pos:'les jours où tu marches beaucoup sont aussi tes jours les plus stressés (souvent des journées chargées, pas forcément la marche elle-même).',
+   neg:'bouger semble t\'aider à faire baisser ton stress.'},
+  {x:'sport', dx:0, y:'stress', titre:'Minutes de sport → stress du même jour', xn:'min de sport', yn:'stress', yu:'/100', bon:-1, coul:'var(--c4)',
+   pos:'les jours de sport affichent un stress plus élevé. C\'est normal : la montre confond en partie l\'effort physique et le stress (le cœur accélère dans les deux cas).',
+   neg:'le sport semble t\'aider à évacuer le stress.'},
+  {x:'sport', dx:-1, y:'hrv', titre:'Sport de la veille → récupération (HRV) la nuit', xn:'min de sport la veille', yn:'HRV', yu:' ms', bon:1, coul:'var(--c2)',
+   pos:'tes nuits après une journée sportive montrent une meilleure HRV : ton corps récupère bien de ton entraînement.',
+   neg:'après une grosse journée de sport, ta HRV baisse : ton corps est encore en récupération. C\'est un signal pour doser les séances qui suivent.'},
+  {x:'pas', dx:-1, y:'hrv', titre:'Pas de la veille → récupération (HRV) la nuit', xn:'pas la veille', yn:'HRV', yu:' ms', bon:1, coul:'var(--c2)',
+   pos:'les journées actives sont suivies de nuits mieux récupérées.',
+   neg:'les journées où tu marches beaucoup sont suivies d\'une récupération un peu moins bonne.'},
+  {x:'sport', dx:-1, y:'sommeil', titre:'Sport de la veille → durée de sommeil', xn:'min de sport la veille', yn:'sommeil', yu:' h', bon:1, coul:'var(--s2)',
+   pos:'tu dors plus longtemps après une journée de sport.',
+   neg:'tu dors moins longtemps après une journée de sport (séance tardive, excitation ?).'},
+  {x:'sport', dx:-1, y:'profond', titre:'Sport de la veille → sommeil profond', xn:'min de sport la veille', yn:'sommeil profond', yu:' min', bon:1, coul:'var(--s1)',
+   pos:'le sport augmente ton sommeil profond, la phase qui répare les muscles.',
+   neg:'ton sommeil profond baisse après le sport.'},
+  {x:'sommeil', dx:0, y:'stress', titre:'Durée de sommeil → stress de la journée', xn:'h de sommeil', yn:'stress', yu:'/100', bon:-1, coul:'var(--c4)',
+   pos:'les jours qui suivent une longue nuit sont plus stressés, ce qui est inhabituel : à surveiller avec plus de nuits enregistrées.',
+   neg:'mieux dormir te rend plus serein le lendemain.'},
+  {x:'pas7', dx:0, y:'poids', titre:'Pas des 7 derniers jours → poids', xn:'pas/jour sur 7 j', yn:'poids', yu:' kg', bon:0, coul:'var(--ink)',
+   pos:'les semaines actives coïncident avec un poids plus élevé (prise de muscle, ou simple hasard avec peu de pesées).',
+   neg:'les semaines où tu marches plus coïncident avec un poids plus bas.'},
+];
+
+// Format d'un nombre selon sa grandeur (décimale si petit)
+const fx = v => Number.isInteger(v) || Math.abs(v) >= 20 ? nf(v) : v.toFixed(1).replace('.', ',');  // entier tel quel, sinon 1 décimale
+
+function sectionLiens(){
+  const j = journaux();
+  const res = PAIRES.map(P => {
+    // points [x, y] : pour chaque jour où Y existe, on cherche X au bon décalage
+    const pts = [];
+    j[P.y].forEach((y, d) => { const x = j[P.x].get(decale(d, P.dx)); if (x != null) pts.push([x, y]); });
+    const st = pts.length >= 8 ? stats(pts) : null;           // au moins 8 jours pour calculer
+    // comparaison concrète : tiers bas contre tiers haut de X
+    let concl = '';
+    if (st){
+      const tri = [...pts].sort((a, b) => a[0] - b[0]);       // tri par X croissant
+      const t = Math.max(2, Math.floor(tri.length / 3));       // taille d'un tiers
+      const bas = tri.slice(0, t), haut = tri.slice(-t);       // tiers bas et tiers haut
+      const yb = moyenne(bas.map(p => p[1])), yh = moyenne(haut.map(p => p[1]));  // Y moyen dans chaque groupe
+      const xb = bas[bas.length-1][0], xh = haut[0][0];         // limites de X des deux groupes
+      // phrase du type : « Les jours avec plus de 12 000 pas, ton stress est en moyenne de 38/100, contre 45/100 les jours avec moins de 7 000 pas. »
+      const compare = `Les jours avec plus de ${fx(xh)} ${P.xn}, ton ${P.yn} est en moyenne de <b>${fx(yh)}${P.yu}</b>, contre <b>${fx(yb)}${P.yu}</b> les jours avec ${xb > 0 ? 'moins de ' + fx(xb) : '0'} ${P.xn}.`;
+      const verdict = Math.abs(st.r) < 0.1 ? 'Pas de lien net : ces deux statistiques évoluent indépendamment chez toi.'
+                    : (force(st.r).replace('lien', 'Lien') + ' : ' + (st.r > 0 ? P.pos : P.neg));
+      const fragile = pts.length < 30 ? ` <i>Seulement ${pts.length} jours : résultat à confirmer.</i>` : '';
+      concl = compare + ' ' + verdict + fragile;
+    }
+    return {P, pts, st, concl};
+  });
+  // --- résumé classé : liens du plus fort au plus faible ---
+  const ok = res.filter(x => x.st).sort((a, b) => Math.abs(b.st.r) - Math.abs(a.st.r));
+  $('resume-liens').innerHTML = '<h3 style="margin:0 0 4px">Les liens les plus marqués chez toi</h3>' + ok.map(x => `
+    <div><span>${esc(x.P.titre)} <span class="force">${force(x.st.r)}</span></span>
+      <span style="display:flex;align-items:center;gap:6px"><span style="flex:1;height:10px;background:var(--rule);border-radius:4px;position:relative"><span style="position:absolute;inset-block:0;left:${x.st.r < 0 ? 50 + x.st.r * 50 : 50}%;width:${Math.abs(x.st.r) * 50}%;background:${x.st.r < 0 ? 'var(--c1)' : 'var(--acc)'};border-radius:4px"></span><span style="position:absolute;left:50%;inset-block:-3px;width:1px;background:var(--muted)"></span></span><b style="width:3.2em;text-align:end">${x.st.r.toFixed(2).replace('.', ',')}</b></span></div>`).join('')
+    + '<div style="font-size:13px;color:var(--muted);display:block">Barre bleue vers la gauche : lien négatif (quand l\'un monte, l\'autre baisse). Barre vermillon vers la droite : lien positif.</div>';
+  // --- un bloc par paire, dans le même ordre que le résumé ---
+  const ordre = [...ok, ...res.filter(x => !x.st)];
+  $('liens-grille').innerHTML = ordre.map((x, i) => `
+    <div class="card lien"><h3>${esc(x.P.titre)}${x.st ? `<span class="force">r = ${x.st.r.toFixed(2).replace('.', ',')}</span>` : ''}</h3>
+      <div class="note">${x.pts.length} jours avec les deux mesures · horizontal : ${esc(x.P.xn)} · vertical : ${esc(x.P.yn)}${x.P.yu.trim() ? ' (' + esc(x.P.yu.replace('/', 'sur ').trim()) + ')' : ''}</div>
+      <div class="chart" id="nuage-${i}"></div>
+      <p class="concl">${x.st ? x.concl : 'Pas encore assez de jours avec les deux mesures (8 minimum). Porte ta montre la nuit pour alimenter ce graphique.'}</p></div>`).join('');
+  ordre.forEach((x, i) => { if (x.st) nuage($('nuage-' + i), x.pts, x.st, x.P); });
+}
+
+// Dessine un nuage de points avec sa droite de tendance
+function nuage(el, pts, st, P){
+  const W = el.clientWidth, H = el.clientHeight, m = {g:44, d:24, h:10, b:26}, w = W-m.g-m.d, h = H-m.h-m.b;  // marge droite large : la dernière graduation reste lisible
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const px = pasRond(Math.max(...xs) / 4 || 1), py = pasRond((Math.max(...ys) - Math.min(...ys)) / 4 || 1);   // graduations rondes
+  const x0 = Math.floor(Math.min(...xs) / px) * px, x1 = Math.ceil(Math.max(...xs) / px) * px || px;           // bornes de l'axe X
+  const y0 = Math.floor(Math.min(...ys) / py) * py, y1 = Math.ceil(Math.max(...ys) / py) * py || py;           // bornes de l'axe Y
+  const X = x => m.g + (x - x0) / (x1 - x0 || 1) * w, Y = y => m.h + h - (y - y0) / (y1 - y0 || 1) * h;        // valeur -> pixels
+  const lab = v => v < 10 && v % 1 ? v.toFixed(1).replace('.', ',') : nf(v);                                     // étiquette d'axe
+  let s = '';
+  for (let y = y0; y <= y1 + 1e-9; y += py) s += `<line x1="${m.g}" x2="${W-m.d}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--rule)"/><text x="${m.g-6}" y="${Y(y)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${lab(y)}</text>`;
+  for (let x = x0; x <= x1 + 1e-9; x += px) s += `<text x="${X(x)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${lab(x)}</text>`;
+  pts.forEach(([x, y]) => s += `<circle cx="${X(x)}" cy="${Y(y)}" r="4" fill="${P.coul}" fill-opacity=".55"><title>${fx(x)} ${esc(P.xn)} · ${esc(P.yn)} ${fx(y)}${esc(P.yu)}</title></circle>`);
+  const ya = st.a * x0 + st.b, yb = st.a * x1 + st.b;          // la droite de tendance aux deux bords
+  s += `<line x1="${X(x0)}" y1="${Y(ya)}" x2="${X(x1)}" y2="${Y(yb)}" stroke="var(--ink)" stroke-width="2"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(P.titre)}" style="overflow:hidden">${s}</svg>`;
+}
+
+// ---- Sommeil ----
+function sectionSommeil(){
+  const t = filtre(D.sommeil);
+  const dur = t.map(n => (n.profond + n.rem + n.leger) / 60);  // heures réellement dormies
+  $('t-sommeil').textContent = t.length ? `Sommeil : ${moyenne(dur).toFixed(1).replace('.', ',')} h par nuit en moyenne` : 'Sommeil';
+  $('l-sommeil').textContent = `${D.sommeil.length} nuits enregistrées au total (${t.length} sur la période) : la montre n'a pas souvent été portée la nuit. Plus tu la portes, plus cette partie sera riche.`;
+  const h = v => v.toFixed(1).replace('.', ',') + ' h';      // affichage "1,2 h"
+  const hr = m => Math.round(m / 6) / 10;                      // minutes -> heures, 1 décimale (axe en heures)
+  graphe($('g-sommeil'), {x: t.map(n => enDate(n.d)), info: i => `Couché ${t[i].couche}, levé ${t[i].leve}`,
+    etiquettes: t.map(n => { const d = enDate(n.d); return d.getDate() + ' ' + MOIS[d.getMonth()]; }),
+    series: [
+      {nom: 'Profond', v: t.map(n => hr(n.profond)), type: 'pile', coul: 'var(--s1)', fmt: h},
+      {nom: 'Paradoxal', v: t.map(n => hr(n.rem)), type: 'pile', coul: 'var(--s2)', fmt: h},
+      {nom: 'Léger', v: t.map(n => hr(n.leger)), type: 'pile', coul: 'var(--s3)', fmt: h},
+      {nom: 'Éveil', v: t.map(n => hr(n.eveil)), type: 'pile', coul: 'var(--s4)', fmt: h}]});
+}
+
+// ---- Corps et mesures vitales ----
+function sectionCorps(){
+  courbe('g-poids', D.poids, 'Poids (kg)', 'var(--ink)', 'kg');
+  courbe('g-gras', D.poids, 'Masse grasse (%)', 'var(--c3)', 'gras');
+  courbe('g-spo2', D.spo2, 'SpO2 (%)', 'var(--c1)', 'v', 0);
+  courbe('g-resp', D.resp, 'Respirations/min', 'var(--c2)');
+  courbe('g-temp', D.temp, 'Température (°C)', 'var(--acc)');
+  // Tension : deux courbes (systolique en haut, diastolique en bas), une mesure = un point
+  const t = filtre(D.tension, 't');
+  graphe($('g-tension'), {x: t.map(x => enDate(x.t)),
+    etiquettes: t.map(x => { const d = enDate(x.t); return d.getDate() + ' ' + MOIS[d.getMonth()]; }),
+    series: [{nom: 'Systolique', v: t.map(x => x.sys), type: 'ligne', coul: 'var(--acc)'},
+             {nom: 'Diastolique', v: t.map(x => x.dia), type: 'ligne', coul: 'var(--c1)'}]});
+}
+
+// ===================================================================
+// 4) DESSIN GLOBAL ET CHOIX DE PÉRIODE
+// ===================================================================
+function tout(){
+  const fin = enDate(D.pas[D.pas.length-1].d);                 // dernier jour connu
+  debut = new Date(fin);
+  if (mois) debut.setMonth(debut.getMonth() - mois); else debut = new Date(2000, 0, 1);  // 0 = tout
+  document.querySelectorAll('#periodes button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === mois)));  // bouton actif
+  sectionLiens(); sectionPas(); sectionBpm(); sectionSport(); sectionStress(); sectionSommeil(); sectionCorps();
+}
+
+// clic sur un bouton de période
+document.querySelectorAll('#periodes button').forEach(b => b.onclick = () => {
+  mois = +b.dataset.m;                                         // nouvelle période
+  try { localStorage.setItem('periode', mois); } catch(e) {}   // mémorise le choix (si le navigateur l'autorise)
+  tout();                                                      // redessine tout
+});
+
+// redessine quand la largeur change (rotation du téléphone, fenêtre redimensionnée)
+let attente = null, largeur = 0;
+const obs = new ResizeObserver(() => {
+  if (!D || document.body.clientWidth === largeur) return;     // ignore si rien n'a changé
+  largeur = document.body.clientWidth;
+  clearTimeout(attente); attente = setTimeout(tout, 150);      // petit délai pour ne pas redessiner 50 fois
+});
+obs.observe(document.body);
+
+// ===================================================================
+// 5) CHARGEMENT DES DONNÉES
+// ===================================================================
+// ---- BPM en continu (données Health Connect) ----
+function sectionBpmJour(){
+  const t = filtre(D.bpm_jour);                                // jours de la période ayant des BPM continus
+  if (!t.length){                                              // pas encore de données synchronisées
+    $('g-bpmjour').innerHTML = $('g-bpmh').innerHTML = '<div class="vide">Arrive avec la synchro en direct (l\'export n\'en contenait pas).</div>';
+    $('l-bpmjour').textContent = '';
+    return;
+  }
+  graphe($('g-bpmjour'), {x: t.map(x => enDate(x.d)), yMin: 30,
+    info: i => `${nf(t[i].n)} mesures ce jour-là`,
+    series: [
+      {nom: 'Maximum', v: t.map(x => x.max), type: 'ligne', coul: 'var(--acc)'},
+      {nom: 'Moyenne', v: t.map(x => x.moy), type: 'ligne', coul: 'var(--ink)'},
+      {nom: 'Minimum', v: t.map(x => x.min), type: 'ligne', coul: 'var(--c1)'},
+    ]});
+  $('l-bpmjour').textContent = `Sur la période : ${nf(moyenne(t.map(x => x.moy)))} BPM en moyenne, ${Math.min(...t.map(x => x.min))} au plus bas.`;
+  // Profil horaire : le dernier jour mesuré, comparé à la moyenne de la période pour chaque heure
+  const der = t[t.length - 1];                                 // dernier jour disponible
+  const moyH = [...Array(24).keys()].map(h => {                // pour chaque heure 0..23
+    const v = t.map(x => x.h[h]).filter(v => v != null);       // valeurs de cette heure sur la période
+    return v.length ? Math.round(moyenne(v)) : null;
+  });
+  $('t-bpmh').textContent = `Profil heure par heure : ${fmtJour(enDate(der.d))}`;
+  graphe($('g-bpmh'), {x: [...Array(24).keys()].map(() => new Date()), etiquettes: [...Array(24).keys()].map(h => h + 'h'), yMin: 30,
+    series: [
+      {nom: 'Ce jour-là', v: der.h, type: 'ligne', coul: 'var(--acc)'},
+      {nom: 'Moyenne de la période', v: moyH, type: 'ligne', coul: 'var(--muted)'},
+    ]});
+}
+
+// ===================================================================
+// 5) CONNEXION À SUPABASE ET CHARGEMENT DES DONNÉES
+// -------------------------------------------------------------------
+// Supabase se pilote par de simples requêtes web (fetch) :
+//   POST /auth/v1/token   -> connexion, renvoie un jeton d'accès
+//   GET  /rest/v1/<table> -> lit les lignes (seulement les tiennes, grâce à RLS)
+//   POST /rest/v1/archive -> enregistre l'historique
+// ===================================================================
+
+// >>>>>> LES 2 RÉGLAGES À REMPLIR (Supabase > Project Settings > Data API / API Keys) <<<<<<
+const SUPABASE_URL = 'https://hqirskicenvtuvvxqpzb.supabase.co';      // adresse de ton projet
+const SUPABASE_CLE = 'sb_publishable_GrsQkNMu659yOjKtEWw1Rg_UPhzGlIp';                           // clé publique "anon" / "publishable" (pas secrète)
+
+let session = null;                                            // jetons de connexion en mémoire
+
+// Requête générique vers Supabase ; renvoie la réponse décodée (JSON) ou lève une erreur
+async function api(chemin, {methode = 'GET', corps = null, prefer = null} = {}){
+  const entetes = {apikey: SUPABASE_CLE, 'Content-Type': 'application/json'};   // identifie le projet
+  if (session) entetes.Authorization = 'Bearer ' + session.access_token;       // prouve qui on est
+  if (prefer) entetes.Prefer = prefer;                                         // options d'écriture
+  const r = await fetch(SUPABASE_URL + chemin, {method: methode, headers: entetes, body: corps && JSON.stringify(corps)});
+  const texte = await r.text();                                                // réponse brute
+  if (!r.ok) throw new Error(r.status + ' ' + texte);                          // 400, 401... = erreur
+  return texte ? JSON.parse(texte) : null;                                     // vide = rien à décoder
+}
+
+// Mémorise la session ; le jeton de renouvellement est gardé dans le navigateur
+// pour ne pas retaper le mot de passe à chaque visite (jamais le mot de passe lui-même)
+function garderSession(s){
+  session = s;
+  try { localStorage.setItem('sb_refresh', s.refresh_token); } catch(e) {}
+}
+
+// Connexion avec e-mail + mot de passe
+async function connecter(email, mdp){
+  session = null;                                              // pas de jeton pour cette requête
+  garderSession(await api('/auth/v1/token?grant_type=password', {methode: 'POST', corps: {email, password: mdp}}));
+}
+
+// Reconnexion automatique avec le jeton de renouvellement mémorisé
+async function reprendre(){
+  let r = null;
+  try { r = localStorage.getItem('sb_refresh'); } catch(e) {}
+  if (!r) return false;                                        // jamais connecté sur ce navigateur
+  session = null;
+  try { garderSession(await api('/auth/v1/token?grant_type=refresh_token', {methode: 'POST', corps: {refresh_token: r}})); return true; }
+  catch(e){ deconnecter(); return false; }                     // jeton expiré : il faudra se reconnecter
+}
+
+function deconnecter(){
+  session = null;
+  try { localStorage.removeItem('sb_refresh'); } catch(e) {}
+}
+
+// Lit tous les relevés, 1000 par 1000 (limite de Supabase par requête)
+async function lireReleves(){
+  const tout = [];
+  for (let o = 0; ; o += 1000){
+    const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&order=categorie,cle&limit=1000&offset=${o}`);
+    tout.push(...lot);
+    if (lot.length < 1000) return tout;                        // dernier paquet : on s'arrête
+  }
+}
+
+// Champ qui porte la date selon la catégorie ('t' = date + heure, 'd' = date seule)
+const CLE_DATE = {seances: 't', fc_repos: 't', tension: 't'};
+
+// Fusionne l'historique (archive) et les relevés en direct en un seul objet D
+// Règle, catégorie par catégorie : l'archive fait foi jusqu'à son dernier jour,
+// les relevés en direct prennent le relais après (jamais de doublon).
+function fusionner(archive, releves){
+  const d = {pas:[], seances:[], stress:[], hrv:[], sommeil:[], poids:[], spo2:[], temp:[], resp:[], fc_repos:[], bpm_jour:[], tension:[], fcmax: 190};
+  Object.assign(d, archive || {});                             // l'historique remplace les listes vides
+  const parCat = {};                                           // catégorie -> liste de résumés
+  releves.forEach(r => (parCat[r.categorie] ||= []).push(r.donnees));
+  for (const [cat, liste] of Object.entries(parCat)){
+    const k = CLE_DATE[cat] || 'd';                            // champ de date à utiliser
+    const ancien = d[cat] || [];                               // listes de l'archive (déjà triées)
+    const fin = ancien.length ? ancien[ancien.length-1][k].slice(0,10) : '0000-00-00';   // dernier jour de l'archive pour cette catégorie
+    const neuf = liste.filter(x => x[k].slice(0,10) > fin);   // relevés en direct postérieurs
+    d[cat] = ancien.concat(neuf).sort((a, b) => a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0); // tri chronologique
+  }
+  // Zones cardiaques des séances en direct, à partir des BPM minute par minute ("bm")
+  const BORNES = [0.5, 0.6, 0.7, 0.8, 0.9];                    // 50-60-70-80-90 % de la FC max
+  d.seances.forEach(s => {
+    if (s.z) return;                                           // séance de l'export : zones déjà calculées
+    s.z = [0,0,0,0,0];
+    (s.bm || []).forEach(b => {                                // chaque valeur = 1 minute
+      for (let i = 4; i >= 0; i--) if (b / d.fcmax >= BORNES[i]){ s.z[i]++; break; }   // zone la plus haute atteinte
+    });
+  });
+  return d;
+}
+
+// Recalcule le bilan de chaque année (même calcul que preparer_donnees.py, section 7)
+function bilans(){
+  const iso = x => x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); // date -> "AAAA-MM-JJ"
+  // élément ayant la plus grande (ou plus petite) valeur du champ k ; null si aucun
+  const rec = (l, k, max = true) => { l = l.filter(x => x[k] != null); return l.length ? l.reduce((a, x) => (max ? x[k] > a[k] : x[k] < a[k]) ? x : a) : null; };
+  const somme = (l, f) => l.reduce((a, x) => a + (f(x) || 0), 0);
+  const res = {};
+  for (const an of [...new Set(D.pas.map(j => j.d.slice(0,4)))].sort()){   // chaque année présente
+    const p = D.pas.filter(j => j.d.startsWith(an));
+    const se = D.seances.filter(x => x.t.startsWith(an));
+    const st = D.stress.filter(x => x.d.startsWith(an));
+    const hv = D.hrv.filter(x => x.d.startsWith(an));
+    const sem = {};                                            // lundi -> pas de la semaine
+    p.forEach(j => { const x = enDate(j.d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); const k = iso(x); sem[k] = (sem[k] || 0) + j.p; });
+    const s = Object.entries(sem).reduce((a, e) => e[1] > a[1] ? e : a, [null, 0]);   // semaine record
+    const par = {};                                            // heures par sport
+    se.forEach(x => par[x.s] = (par[x.s] || 0) + x.min / 60);
+    Object.keys(par).forEach(k => par[k] = Math.round(par[k] * 10) / 10);
+    const rp = rec(p, 'p'), rmax = rec(se, 'max'), rmin = rec(se, 'mn', false), rlong = rec(se, 'min'), rdist = rec(se, 'km');
+    const rst = rec(st.filter(x => x.n >= 300), 'v', false), rhv = rec(hv, 'v');
+    const rrep = rec(D.fc_repos.filter(x => x.t.startsWith(an)), 'v', false);
+    res[an] = {
+      jours: p.length, pas: somme(p, j => j.p), km: Math.round(somme(p, j => j.km)), kcal: somme(p, j => j.kcal),
+      actif: Math.round(somme(p, j => j.min) / 60), obj10k: p.filter(j => j.p >= 10000).length,
+      seances: se.length, sport_h: Math.round(somme(se, x => x.min) / 60), sport_km: Math.round(somme(se, x => x.km)),
+      battements: somme(se, x => x.bat), par_sport: par,
+      rec_pas: rp && {d: rp.d, v: rp.p}, rec_sem: {d: s[0], v: s[1]},
+      rec_bpm_max: rmax && {d: rmax.t, v: rmax.max, s: rmax.s}, rec_bpm_min: rmin && {d: rmin.t, v: rmin.mn, s: rmin.s},
+      rec_long: rlong && {d: rlong.t, v: rlong.min, s: rlong.s}, rec_dist: rdist && {d: rdist.t, v: rdist.km, s: rdist.s},
+      rec_calme: rst && {d: rst.d, v: rst.v}, rec_hrv: rhv && {d: rhv.d, v: rhv.v},
+      rec_bpm_repos: rrep && {d: rrep.t, v: rrep.v, s: rrep.src},
+    };
+  }
+  return res;
+}
+
+// Charge les deux tables puis dessine tout le tableau de bord
+async function demarrer(sansArchive = false){
+  $('msg-cnx').textContent = 'Chargement des données…';
+  const lignes = await api('/rest/v1/archive?select=contenu'); // 0 ou 1 ligne (la tienne)
+  if (!lignes.length && !sansArchive){                         // pas d'historique : proposer l'import
+    $('f-cnx').hidden = true; $('import').hidden = false; $('msg-cnx').textContent = '';
+    return;
+  }
+  const releves = await lireReleves();
+  D = fusionner(lignes[0]?.contenu, releves);
+  if (!D.pas.length){ $('msg-cnx').textContent = 'Aucune donnée pour l\'instant : lance une synchro depuis l\'app Android.'; return; }
+  D.annees = bilans();
+  J = null;                                                    // force le recalcul des corrélations
+  $('connexion').hidden = true; $('contenu').hidden = false;   // affiche le tableau de bord
+  entete();
+  sectionBilan();
+  largeur = document.body.clientWidth;
+  tout();
+  // Pied de page : date de la dernière synchro + boutons
+  const der = releves.reduce((a, r) => r.maj > a ? r.maj : a, '');             // envoi le plus récent
+  $('pied').innerHTML = (der ? `Dernière synchro du téléphone : ${esc(new Date(der).toLocaleString('fr-FR'))}. ` : 'Aucune synchro du téléphone pour l\'instant. ') +
+    `Zones cardiaques estimées ; ceci n'est pas un avis médical. <button class="btn sec" id="b-maj" type="button">Actualiser</button> <button class="btn sec" id="b-deco" type="button">Se déconnecter</button>`;
+  $('b-maj').onclick = () => demarrer(true);                   // relit la base sans recharger la page
+  $('b-deco').onclick = () => { deconnecter(); location.reload(); };
+}
+
+// --- Formulaire de connexion ---
+$('f-cnx').addEventListener('submit', async e => {
+  e.preventDefault();                                          // empêche le rechargement de la page
+  $('msg-cnx').textContent = 'Connexion…';
+  try {
+    await connecter($('cnx-email').value.trim(), $('cnx-mdp').value);
+    $('cnx-mdp').value = '';                                   // efface le mot de passe de l'écran
+    await demarrer();
+  } catch(err){
+    $('msg-cnx').textContent = String(err.message).startsWith('400') ? 'E-mail ou mot de passe incorrect.' : 'Erreur : ' + err.message;
+  }
+});
+
+// --- Import de l'historique (fichier donnees.json choisi sur l'ordinateur) ---
+$('fichier').addEventListener('change', async () => {
+  const f = $('fichier').files[0];
+  if (!f) return;
+  try {
+    const contenu = JSON.parse(await f.text());                // lit et décode le fichier
+    if (!Array.isArray(contenu.pas)) throw new Error('ce fichier ne ressemble pas à donnees.json');
+    $('msg-cnx').textContent = 'Envoi de l\'historique…';
+    await api('/rest/v1/archive?on_conflict=user_id', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      corps: {user_id: session.user.id, contenu}});            // 1 ligne par utilisateur, remplacée si elle existe
+    $('import').hidden = true;
+    await demarrer();
+  } catch(err){ $('msg-cnx').textContent = 'Import impossible : ' + err.message; }
+});
+$('sans-archive').onclick = () => { $('import').hidden = true; demarrer(true).catch(err => $('msg-cnx').textContent = 'Erreur : ' + err.message); };
+
+// --- Au chargement de la page ---
+try { const p = localStorage.getItem('periode'); if (p !== null) mois = +p; } catch(e) {}  // période mémorisée
+reprendre().then(ok => ok && demarrer()).catch(err => $('msg-cnx').textContent = 'Erreur : ' + err.message);
+}
+</script>
+</body>
+</html>
