@@ -15,109 +15,138 @@
 <meta charset="utf-8"> <!-- encodage des caractères (accents) -->
 <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- adapte la largeur au téléphone -->
 <title>Tableau de bord santé</title> <!-- titre de l'onglet -->
-<meta name="claude:search" content="Tableau de bord personnel de santé et d'activité issu d'une montre connectée. Un bilan annuel donne les totaux et les records de chaque année, et des nuages de points croisent deux statistiques avec une conclusion rédigée. On y consulte les pas quotidiens, la fréquence cardiaque pendant le sport, les séances, le stress, le sommeil, le poids et les mesures vitales, sur une période choisie. Graphiques en barres et en courbes, chiffres clés en tête, style rapport annuel blanc, noir et vermillon.">
+<meta name="claude:search" content="Tableau de bord personnel de santé relié à une montre connectée, au style des applications santé : cartes arrondies, anneaux de progression et une couleur par thème. Une section Aujourd'hui montre les pas, le cœur, les calories, les séances et la nuit du jour même, puis des graphiques par période, un bilan annuel et des corrélations.">
 <!-- polices Google : titres condensés + texte lisible -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
-/* ---- Couleurs : light-dark(clair, sombre) suit automatiquement le thème de l'appareil ---- */
+/* =====================================================================
+   STYLE « APPLI SANTÉ » : fond gris très clair (noir la nuit), cartes
+   blanches arrondies, une couleur par thème, anneaux de progression.
+   light-dark(clair, sombre) suit automatiquement le thème de l'appareil.
+   ===================================================================== */
 :root{
   color-scheme:light dark;                          /* autorise les deux thèmes */
-  --bg:light-dark(#ffffff,#120d0b);                 /* fond de page */
-  --ink:light-dark(#111111,#f3eeeb);                /* texte principal */
-  --muted:light-dark(#5f5f5f,#a89f9a);              /* texte secondaire */
-  --rule:light-dark(#e4e4e4,#2e2522);               /* traits fins, grilles */
-  --acc:light-dark(#ff4a1c,#ff5a2e);                /* accent vermillon (les pas) */
-  --c1:light-dark(#257de0,#338ced);                 /* bleu */
-  --c2:light-dark(#00b894,#00a888);                 /* turquoise */
-  --c3:light-dark(#f2a600,#d28e05);                 /* jaune */
-  --c4:light-dark(#6a4ce2,#9887ef);                 /* violet */
-  --c5:light-dark(#ee7fac,#e24d8b);                 /* magenta */
+  --bg:light-dark(#f2f2f7,#000000);                 /* fond de page (gris clair / noir) */
+  --card:light-dark(#ffffff,#1c1c1e);               /* fond des cartes */
+  --ink:light-dark(#111111,#f5f5f7);                /* texte principal */
+  --muted:light-dark(#6e6e73,#98989d);              /* texte secondaire */
+  --rule:light-dark(#e5e5ea,#38383a);               /* traits fins, grilles, pistes des anneaux */
+  /* --- une couleur par thème --- */
+  --activite:light-dark(#21a453,#30d158);           /* vert : pas, activité */
+  --coeur:light-dark(#e5352b,#ff453a);              /* rouge : fréquence cardiaque */
+  --sommeil:light-dark(#5856d6,#7d7aff);            /* violet : sommeil */
+  --corps:light-dark(#0a7aff,#409cff);              /* bleu : poids, mesures */
+  --stress:light-dark(#e08600,#ff9f0a);             /* orange : stress */
+  --sport:light-dark(#00a3a3,#40c8c8);              /* turquoise : sport */
+  --acc:var(--activite);                            /* couleur d'accent historique = activité */
+  --c1:light-dark(#0a7aff,#409cff);                 /* bleu */
+  --c2:light-dark(#00a3a3,#40c8c8);                 /* turquoise */
+  --c3:light-dark(#e08600,#ff9f0a);                 /* orange */
+  --c4:light-dark(#5856d6,#7d7aff);                 /* violet */
+  --c5:light-dark(#d63384,#ff6fae);                 /* rose */
   --c6:light-dark(#8a5a2b,#c79a6b);                 /* brun (musculation) */
-  --c7:light-dark(#7a7a7a,#9a9a9a);                 /* gris (autres sports) */
-  --z1:light-dark(#ffd9c9,#5a2414);                 /* zones cardiaques : du plus clair... */
-  --z2:light-dark(#ffab8a,#8a2f14);
-  --z3:light-dark(#ff7a4d,#c23d16);
-  --z4:light-dark(#ff4a1c,#ff5a2e);
-  --z5:light-dark(#a82000,#ffa184);                 /* ...au plus intense */
-  --s1:light-dark(#0b3d91,#9cc3ff);                 /* sommeil profond */
-  --s2:light-dark(#3b7be0,#4f8ef0);                 /* sommeil paradoxal */
-  --s3:light-dark(#a9c8f5,#26508f);                 /* sommeil léger */
-  --s4:light-dark(#d7d7d7,#4a403c);                 /* éveil */
+  --c7:light-dark(#8e8e93,#8e8e93);                 /* gris (autres sports) */
+  --z1:light-dark(#ffd6d3,#4d1a17);                 /* zones cardiaques : du plus clair... */
+  --z2:light-dark(#ffaaa3,#7a221c);
+  --z3:light-dark(#ff7b70,#b32b22);
+  --z4:light-dark(#e5352b,#ff453a);
+  --z5:light-dark(#8f1a13,#ff9d96);                 /* ...au plus intense */
+  --s1:light-dark(#2e2ca8,#a5a3ff);                 /* sommeil profond */
+  --s2:light-dark(#5856d6,#7d7aff);                 /* sommeil paradoxal */
+  --s3:light-dark(#b9b8f3,#3d3b9e);                 /* sommeil léger */
+  --s4:light-dark(#e5e5ea,#48484a);                 /* éveil */
 }
 :root[data-theme=light]{color-scheme:light}         /* forcé en clair par le lecteur */
 :root[data-theme=dark]{color-scheme:dark}           /* forcé en sombre par le lecteur */
 *{box-sizing:border-box;min-width:0}                /* tailles prévisibles, pas de débordement */
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;line-height:1.05;margin:0}
-h1{font-size:clamp(34px,6vw,52px)}                  /* grand titre fluide */
-h2{font-size:clamp(26px,4vw,36px)}
-main{max-width:1240px;margin:0 auto;padding:0 16px 60px}   /* colonne centrale */
-header{background:var(--acc);color:#111;padding:28px 0 0}  /* bandeau vermillon pleine largeur */
-header .in{max-width:1240px;margin:0 auto;padding:0 16px}
-header p{margin:6px 0 0;max-width:62ch}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;margin-top:22px;background:#111}  /* rangée de chiffres clés */
-.kpi{background:var(--acc);padding:14px 12px}
-.kpi b{display:block;font:800 clamp(30px,5vw,44px)/1 "Sofia Sans Condensed",sans-serif}
-.kpi span{font-size:14px}
-.kpi i{display:block;font-style:normal;font-size:13px;margin-top:4px}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}  /* barre de période */
-nav .in{max-width:1240px;margin:0 auto;padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-nav button{font:600 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:22px;cursor:pointer}
-nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}   /* bouton actif */
-nav button:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
-section{padding:36px 0 8px;border-bottom:1px solid var(--rule)}
-section>p.lead{color:var(--muted);margin:8px 0 16px;max-width:70ch}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:24px}  /* 2 colonnes sur PC, 1 sur téléphone */
-.card h3{font-size:16px;margin:0 0 4px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.1;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,40px)}
+h2{font-size:clamp(22px,3.4vw,28px);display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--sc,var(--ink));flex:none}  /* pastille de couleur du thème */
+main,.haut{max-width:1240px;margin:0 auto;padding:0 16px}
+.haut{padding-top:24px}
+.date{color:var(--muted);font-weight:600;font-size:15px;margin:0 0 4px}
+/* ---- cartes ---- */
+.card{background:var(--card);border-radius:20px;padding:16px 18px}
+.card h3{font-size:15px;margin:0 0 6px;color:var(--muted);font-weight:600}
 .card .note{font-size:13px;color:var(--muted);margin:2px 0 6px}
-.chart{position:relative;height:240px}               /* zone de dessin */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:14px}  /* 2 colonnes sur PC, 1 sur téléphone */
+/* ---- section « Aujourd'hui » ---- */
+.auj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-top:16px}
+.auj .card{display:flex;flex-direction:column;gap:2px}
+.auj .grand{grid-column:1/-1;flex-direction:row;align-items:center;gap:18px}  /* la carte des pas prend toute la largeur */
+.auj b{font-size:30px;font-weight:800;line-height:1.1}
+.auj small{display:block;color:var(--muted);font-size:13px}
+.auj h3 span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.anneau{width:120px;height:120px;flex:none}            /* anneau de progression (SVG) */
+.anneau text{font-weight:800;fill:var(--ink)}
+/* ---- tendances 30 jours ---- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.kpi{background:var(--card);border-radius:16px;padding:12px 14px}
+.kpi b{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.kpi span{font-size:14px}
+.kpi i{display:block;font-style:normal;font-size:13px;color:var(--muted);margin-top:4px}
+#titre{font-size:18px;font-weight:700;margin-top:22px}
+#soustitre{color:var(--muted);font-size:14px;margin:2px 0 0}
+/* ---- barre de période ---- */
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);margin-top:18px}
+nav .in{max-width:1240px;margin:0 auto;padding:8px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+nav button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;background:var(--card);color:var(--ink);border-radius:22px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}   /* bouton actif */
+nav button:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+/* ---- sections ---- */
+section{padding:30px 0 4px}
+section>p.lead{color:var(--muted);margin:6px 0 14px;max-width:70ch;font-size:15px}
+#pas{--sc:var(--activite)} #bpm{--sc:var(--coeur)} #sport{--sc:var(--sport)} #stress{--sc:var(--stress)}
+#sommeil{--sc:var(--sommeil)} #corps{--sc:var(--corps)} #bilan{--sc:var(--activite)} #liens{--sc:var(--c4)} #coach{--sc:var(--sport)}
+.chart{position:relative;height:230px}               /* zone de dessin */
 .chart svg{width:100%;height:100%;display:block;overflow:visible}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:4px 0}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;white-space:nowrap;display:none;z-index:3}
-.big{font:800 40px/1 "Sofia Sans Condensed",sans-serif}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:10px;white-space:nowrap;display:none;z-index:3}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:start;padding:7px 6px;border-bottom:1px solid var(--rule)}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--rule)}
 th{color:var(--muted);font-weight:600}
 td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
 details{margin-top:12px}
 summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:32px}
 .vide{color:var(--muted);font-size:14px;padding:30px 0}
-.totaux{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;background:var(--rule);border:2px solid var(--rule)}  /* grille des totaux */
-.totaux div{background:var(--bg);padding:16px 14px}
-.totaux b{display:block;font:800 clamp(32px,5vw,46px)/1 "Sofia Sans Condensed",sans-serif}
-.totaux div:first-child{background:var(--acc);color:#111}   /* le total de pas en vermillon */
-@media(min-width:520px){.totaux{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* 2 colonnes sur petite tablette */
-@media(min-width:820px){.totaux{grid-template-columns:repeat(3,minmax(0,1fr))}}   /* 3 colonnes sur PC : 6 cases = 2 lignes pleines */
+/* ---- bilan annuel ---- */
+.totaux{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.totaux div{background:var(--card);border-radius:16px;padding:14px 16px}
+.totaux b{display:block;font-size:clamp(26px,4vw,34px);font-weight:800;line-height:1.1}
+.totaux div:first-child b{color:var(--activite)}
 .totaux span{font-size:14px}
 .totaux i{display:block;font-style:normal;font-size:13px;color:var(--muted);margin-top:4px}
-.totaux div:first-child i{color:#111}
-.records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
-.records div{border:1px solid var(--rule);border-radius:8px;padding:12px 14px}
-.records b{display:block;font:800 30px/1.1 "Sofia Sans Condensed",sans-serif;color:var(--acc)}
+.records{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.records div{background:var(--card);border-radius:16px;padding:12px 14px}
+.records b{display:block;font-size:24px;font-weight:800;color:var(--activite)}
 .records span{font-size:14px;font-weight:600}
 .records i{display:block;font-style:normal;font-size:13px;color:var(--muted)}
-#annees button{font:600 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:22px;cursor:pointer}
-#annees button[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
+#annees button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 18px;border:0;background:var(--card);color:var(--ink);border-radius:22px;cursor:pointer}
+#annees button[aria-pressed=true]{background:var(--activite);color:#fff}
 #annees button:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
-.resume{display:flex;flex-direction:column;gap:6px;margin:0 0 22px}
+/* ---- corrélations ---- */
+.resume{display:flex;flex-direction:column;gap:6px;margin:0 0 18px;background:var(--card);border-radius:20px;padding:16px 18px}
 .resume div{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
-.lien h3{margin-bottom:2px}
-.lien .concl{font-size:15px;margin:8px 0 0;padding:10px 12px;border-inline-start:4px solid var(--acc);background:light-dark(#fff4f0,#1f1512)}
+.lien h3{margin-bottom:2px;color:var(--ink)}
+.lien .concl{font-size:15px;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg)}
 .force{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--rule);color:var(--ink);margin-left:6px}
-footer{color:var(--muted);font-size:13px;padding-top:20px}
-/* ---- Écran de connexion et import de l'historique ---- */
+footer{color:var(--muted);font-size:13px;padding:24px 0}
+/* ---- bandeau d'erreur (affiche les bugs au lieu de les cacher) ---- */
+#erreurs{background:light-dark(#fff1f0,#3a1210);color:var(--coeur);border-radius:14px;padding:10px 14px;font-size:14px;margin-top:12px}
+/* ---- connexion ---- */
 #connexion{max-width:420px;margin:12vh auto;padding:0 16px}
 #connexion form,#import{display:flex;flex-direction:column;gap:10px;margin-top:18px}
-#connexion input{font:16px "Instrument Sans",sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
-.btn{font:600 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--acc);color:#111;cursor:pointer}
-.btn.sec{background:var(--bg);color:var(--ink);border:1px solid var(--rule)}
-.btn:focus-visible,#connexion input:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
-#msg-cnx{color:var(--acc);font-size:14px;min-height:1.5em}
+#connexion input,textarea{font:16px system-ui,sans-serif;min-height:44px;padding:10px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:var(--ink)}
+.btn{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--activite);color:#fff;cursor:pointer}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--rule)}
+.btn:focus-visible,#connexion input:focus-visible,textarea:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+#msg-cnx{color:var(--coeur);font-size:14px;min-height:1.5em}
 [hidden]{display:none!important}
 @media(max-width:600px){.chart{height:200px}table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.anneau circle.prog{transition:stroke-dashoffset .8s ease}}
 </style>
 </head>
 <body>
@@ -142,11 +171,15 @@ footer{color:var(--muted);font-size:13px;padding-top:20px}
 
 <div id="contenu" hidden>  <!-- tout le tableau de bord, caché tant qu'on n'est pas connecté -->
 <!-- ======================= BANDEAU D'EN-TÊTE ======================= -->
-<header><div class="in">
-  <h1 id="titre">Chargement de tes données…</h1>      <!-- le titre est remplacé par la conclusion du mois -->
-  <p id="soustitre">Galaxy Watch 8 et Galaxy S24 Ultra, via Samsung Health et Health Connect.</p>
-  <div class="kpis" id="kpis"></div>                   <!-- chiffres clés remplis par le script -->
-</div></header>
+<div class="haut">
+  <p class="date" id="date-auj"></p>                   <!-- ex. « vendredi 18 décembre » -->
+  <h1>Aujourd'hui</h1>
+  <div class="auj" id="auj"></div>                     <!-- cartes du jour, remplies par le script -->
+  <div id="erreurs" hidden></div>                      <!-- bandeau rouge si une partie plante -->
+  <p id="titre">Chargement de tes données…</p>         <!-- tendance des 30 derniers jours -->
+  <p id="soustitre"></p>
+  <div class="kpis" id="kpis"></div>                   <!-- chiffres clés 30 j vs 30 j précédents -->
+</div>
 
 <!-- ======================= CHOIX DE LA PÉRIODE ======================= -->
 <nav><div class="in" id="periodes">
@@ -287,6 +320,9 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim(); // lit une couleur CSS (non utilisé pour le dessin, gardé pour le débogage)
 
 let D = null;          // toutes les données (rempli au chargement)
+const OBJECTIF_PAS = 8000;   // objectif quotidien de pas (choisi par Paul)
+// Date du jour au format "AAAA-MM-JJ", en heure locale (pas en UTC)
+const isoJour = x => x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
 let mois = 6;          // période affichée en mois (0 = tout)
 let debut = null;      // date de début de la période
 
@@ -409,7 +445,7 @@ function entete(){
   const bpmR = moyenne(sR.filter(s => s.bpm).map(s => s.bpm)), bpmA = moyenne(sA.filter(s => s.bpm).map(s => s.bpm));
   const stR = moyenne(D.stress.filter(x => dans(x.d, j30, fin)).map(x => x.v)), stA = moyenne(D.stress.filter(x => dans(x.d, j60, j30)).map(x => x.v));
   const ecart = (a, b, u='') => b ? ((a-b >= 0 ? '+' : '−') + nf(Math.abs(a-b)) + u + ' vs les 30 jours d\'avant') : '';  // texte d'évolution
-  $('titre').textContent = `${nf(pasR)} pas par jour en moyenne sur les 30 derniers jours`;
+  $('titre').textContent = `Tendance : ${nf(pasR)} pas par jour en moyenne sur les 30 derniers jours`;
   $('soustitre').textContent = `Données du ${fmtJour(enDate(D.pas[0].d))} au ${fmtJour(fin)}. Galaxy Watch 8 et Galaxy S24 Ultra.`;
   const kpis = [
     [nf(pasR), 'pas / jour', ecart(pasR, pasA)],
@@ -541,7 +577,7 @@ function sectionSport(){
   });
   // crée toutes les semaines de la période, même vides (sinon le temps serait déformé)
   const cles = []; const d = new Date(debut); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
-  const fin = enDate(D.pas[D.pas.length-1].d);
+  const fin = new Date();                                       // jusqu'à aujourd'hui
   for (; d <= fin; d.setDate(d.getDate() + 7)) cles.push(new Date(d));
   const presents = SPORTS.filter(([n]) => t.some(s => s.s === n));             // sports réellement pratiqués
   $('leg-sport').innerHTML = presents.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('');
@@ -724,11 +760,70 @@ function sectionCorps(){
 // 4) DESSIN GLOBAL ET CHOIX DE PÉRIODE
 // ===================================================================
 function tout(){
-  const fin = enDate(D.pas[D.pas.length-1].d);                 // dernier jour connu
+  const fin = new Date(); fin.setHours(0, 0, 0, 0);            // aujourd'hui à minuit (et non plus le dernier jour de l'export)
   debut = new Date(fin);
   if (mois) debut.setMonth(debut.getMonth() - mois); else debut = new Date(2000, 0, 1);  // 0 = tout
   document.querySelectorAll('#periodes button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === mois)));  // bouton actif
-  sectionLiens(); sectionPas(); sectionBpm(); sectionSport(); sectionStress(); sectionSommeil(); sectionCorps();
+  // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
+  // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
+  $('erreurs').hidden = true; $('erreurs').textContent = '';
+  const sections = {Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  for (const [nom, f] of Object.entries(sections)){
+    try { f(); } catch(e){ signaler(nom, e); }
+  }
+}
+
+// Affiche une erreur dans le bandeau rouge (au lieu de la cacher dans la console)
+function signaler(nom, e){
+  console.error(nom, e);
+  $('erreurs').hidden = false;
+  $('erreurs').textContent += `Problème dans « ${nom} » : ${e.message}. `;
+}
+
+// Dessine un anneau de progression en SVG : pct de 0 à 1 (ou plus), couleur CSS, texte au centre
+function anneau(pct, coul, texte, sous){
+  const r = 50, C = 2 * Math.PI * r;                           // rayon et circonférence du cercle
+  const p = Math.min(pct, 1);                                  // l'anneau se remplit au maximum une fois
+  return `<svg class="anneau" viewBox="0 0 120 120" role="img" aria-label="${esc(texte)} ${esc(sous)}">
+    <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--rule)" stroke-width="12"/>
+    <circle class="prog" cx="60" cy="60" r="${r}" fill="none" stroke="${coul}" stroke-width="12" stroke-linecap="round"
+      stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}" transform="rotate(-90 60 60)"/>
+    <text x="60" y="60" text-anchor="middle" font-size="22">${esc(texte)}</text>
+    <text x="60" y="80" text-anchor="middle" font-size="12" style="fill:var(--muted);font-weight:600">${esc(sous)}</text>
+  </svg>`;
+}
+
+// ---- Section « Aujourd'hui » : les chiffres du jour même ----
+function aujourdhui(){
+  const maintenant = new Date();
+  const j = isoJour(maintenant);                               // ex. "2026-12-18"
+  const JOURS_LONGS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  $('date-auj').textContent = JOURS_LONGS[maintenant.getDay()] + ' ' + maintenant.getDate() + ' ' + MOIS[maintenant.getMonth()].replace('.', '');
+  const p = D.pas.find(x => x.d === j);                        // pas du jour (absent avant la 1re synchro du jour)
+  const c = D.bpm_jour.find(x => x.d === j);                   // cœur du jour
+  const se = D.seances.filter(s => s.t.startsWith(j));         // séances du jour
+  const nuit = D.sommeil.find(n => n.d === j);                 // nuit qui s'est terminée ce matin
+  const pasJ = p ? p.p : 0;
+  // Dernier BPM connu : la dernière heure remplie du profil horaire
+  const derH = c ? c.h.reduce((a, v, i) => v != null ? i : a, -1) : -1;
+  const hm = m => Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0');   // 95 -> "1 h 35"
+  const cartes = [
+    // [couleur, titre, valeur, détail] ; la carte des pas est dessinée à part (anneau)
+    ['var(--coeur)', 'Cœur', c ? (c.der ? c.der.v : c.h[derH]) + ' BPM' : '–',
+      c ? (c.der ? 'mesuré à ' + c.der.t.slice(11) : 'vers ' + derH + ' h') + ` · min ${c.min}, max ${c.max}` : 'pas encore de mesure aujourd\'hui'],
+    ['var(--activite)', 'Calories actives', p ? nf(p.kcal) + ' kcal' : '–', p ? `${String(p.km).replace('.', ',')} km parcourus` : ''],
+    ['var(--activite)', 'Minutes actives', p ? p.min + ' min' : '–', 'marche à plus de 60 pas/min'],
+    ['var(--sport)', 'Sport', se.length ? se.length + (se.length > 1 ? ' séances' : ' séance') : 'Aucune séance',
+      se.map(s => `${s.s} ${s.min} min`).join(' · ') || 'pour l\'instant'],
+    ['var(--sommeil)', 'Nuit dernière', nuit ? hm(nuit.profond + nuit.rem + nuit.leger) : '–',
+      nuit ? `couché ${nuit.couche}, levé ${nuit.leve}` : 'montre non portée cette nuit'],
+  ];
+  $('auj').innerHTML =
+    `<div class="card grand">${anneau(pasJ / OBJECTIF_PAS, 'var(--activite)', nf(pasJ), 'sur ' + nf(OBJECTIF_PAS))}
+       <div><h3><span style="background:var(--activite)"></span>Pas</h3>
+       <b>${Math.round(pasJ / OBJECTIF_PAS * 100)} %</b>
+       <small>${pasJ >= OBJECTIF_PAS ? 'Objectif atteint, bravo !' : 'encore ' + nf(OBJECTIF_PAS - pasJ) + ' pas pour l\'objectif'}</small></div></div>` +
+    cartes.map(([coul, t, v, d]) => `<div class="card"><h3><span style="background:${coul}"></span>${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
 }
 
 // clic sur un bouton de période
@@ -924,8 +1019,9 @@ async function demarrer(sansArchive = false){
   D.annees = bilans();
   J = null;                                                    // force le recalcul des corrélations
   $('connexion').hidden = true; $('contenu').hidden = false;   // affiche le tableau de bord
-  entete();
-  sectionBilan();
+  try { aujourdhui(); } catch(e){ signaler('Aujourd\'hui', e); }
+  try { entete(); } catch(e){ signaler('Tendances', e); }
+  try { sectionBilan(); } catch(e){ signaler('Bilan', e); }
   largeur = document.body.clientWidth;
   tout();
   // Pied de page : date de la dernière synchro + boutons
