@@ -15,12 +15,13 @@
 //   5) ranger la question et la réponse dans l'historique, puis répondre à la page
 // =============================================================================
 
-// Modèle Gemini utilisé : offre gratuite + recherche Google gratuite (500 par jour)
-const MODELE = "gemini-2.5-flash";
-// Adresse de l'API Gemini pour ce modèle
+// Modèles Gemini essayés dans l'ordre : Google retire régulièrement d'anciens
+// modèles, donc si le premier n'existe plus (erreur 404), on passe au suivant.
+const MODELES = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview"];
+// Adresse de l'API Gemini pour un modèle donné
 // (GEMINI_URL ne sert qu'aux tests : il remplace Gemini par un faux serveur)
-const GEMINI = Deno.env.get("GEMINI_URL") ??
-  `https://generativelanguage.googleapis.com/v1beta/models/${MODELE}:generateContent`;
+const adresse = (modele: string) => Deno.env.get("GEMINI_URL") ??
+  `https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`;
 // Nombre de messages d'historique renvoyés à Gemini (pour qu'il se souvienne de la discussion)
 const HISTORIQUE = 30;
 // Taille maximale du texte des documents envoyé à chaque question (en caractères)
@@ -134,16 +135,34 @@ Deno.serve(async (req) => {
 // -----------------------------------------------------------------------------
 // Appel de l'API Gemini ; renvoie le texte de la réponse et les liens utilisés
 // -----------------------------------------------------------------------------
-async function gemini(cle: string, corps: unknown) {
-  const r = await fetch(GEMINI, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": cle }, // la clé passe dans un en-tête
-    body: JSON.stringify(corps),
-  });
-  const d = await r.json();
-  if (!r.ok) throw new Error(`Gemini ${r.status} : ${d?.error?.message ?? "erreur inconnue"}`); // ex. quota dépassé
+async function gemini(cle: string, corps: Record<string, unknown>) {
+  let derniere = "aucun modèle disponible";                                  // dernière erreur rencontrée
+  for (const modele of MODELES) {                                            // essaie chaque modèle
+    // 1er essai avec la recherche Google ; si le modèle la refuse, 2e essai sans
+    for (const avecRecherche of corps.tools ? [true, false] : [false]) {
+      const essai = avecRecherche ? corps : { ...corps, tools: undefined };  // copie sans "tools" si besoin
+      const r = await fetch(adresse(modele), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": cle }, // la clé passe dans un en-tête
+        body: JSON.stringify(essai),
+      });
+      const d = await r.json();
+      if (r.ok) return lireReponse(d);                                       // succès : on s'arrête là
+      derniere = `Gemini ${r.status} (${modele}) : ${d?.error?.message ?? "erreur inconnue"}`;
+      if (r.status === 404) break;                                           // modèle retiré : modèle suivant
+      if (r.status === 429) throw new Error(derniere);                       // quota du jour dépassé : inutile d'insister
+      // autre erreur (souvent : recherche non autorisée pour ce modèle) : on réessaie sans recherche
+    }
+  }
+  throw new Error(derniere);
+}
+
+// Extrait le texte et les sources d'une réponse Gemini réussie
+function lireReponse(d: any) {
   const cand = d.candidates?.[0];                                             // première (et seule) réponse
-  const texte = (cand?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+  const texte = (cand?.content?.parts ?? [])
+    .filter((p: { thought?: boolean }) => !p.thought)                         // ignore la "réflexion" interne du modèle
+    .map((p: { text?: string }) => p.text ?? "").join("").trim();
   // Liens des pages web consultées (recherche Google), sans doublon
   const vus = new Set<string>();
   const sources = (cand?.groundingMetadata?.groundingChunks ?? [])
