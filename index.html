@@ -90,7 +90,7 @@ main,.haut{max-width:1240px;margin:0 auto;padding:0 16px}
 #soustitre{color:var(--muted);font-size:14px;margin:2px 0 0}
 /* ---- barre de période ---- */
 nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);margin-top:18px}
-nav .in{max-width:1240px;margin:0 auto;padding:8px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+nav .in{max-width:1240px;margin:0 auto;padding:8px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 nav button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;background:var(--card);color:var(--ink);border-radius:22px;cursor:pointer}
 nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}   /* bouton actif */
 nav button:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
@@ -145,6 +145,12 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
 .btn:focus-visible,#connexion input:focus-visible,textarea:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
 #msg-cnx{color:var(--coeur);font-size:14px;min-height:1.5em}
 [hidden]{display:none!important}
+/* ---- navigation dans le temps (jour et période) ---- */
+.navt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.navt button,.navt input{font:600 15px system-ui,sans-serif;min-height:44px;min-width:44px;padding:0 14px;border:0;background:var(--card);color:var(--ink);border-radius:22px;cursor:pointer}
+.navt button:disabled{opacity:.35;cursor:default}
+.navt button:focus-visible,.navt input:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+#lib-periode{font-weight:700;font-size:15px;margin-inline-start:4px}
 @media(max-width:600px){.chart{height:200px}table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.anneau circle.prog{transition:stroke-dashoffset .8s ease}}
 </style>
@@ -173,51 +179,46 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
 <!-- ======================= BANDEAU D'EN-TÊTE ======================= -->
 <div class="haut">
   <p class="date" id="date-auj"></p>                   <!-- ex. « vendredi 18 décembre » -->
-  <h1>Aujourd'hui</h1>
+  <h1 id="t-jour">Aujourd'hui</h1>                     <!-- « Aujourd'hui », « Hier » ou la date -->
+  <!-- Navigation jour par jour : jour précédent, choix d'une date, jour suivant, retour à aujourd'hui -->
+  <div class="navt" style="margin-top:12px">
+    <button id="j-prec" type="button" aria-label="Jour précédent">‹</button>
+    <input id="j-choix" type="date" aria-label="Choisir un jour">
+    <button id="j-suiv" type="button" aria-label="Jour suivant">›</button>
+    <button id="j-auj" type="button">Aujourd'hui</button>
+  </div>
   <div class="auj" id="auj"></div>                     <!-- cartes du jour, remplies par le script -->
   <div id="erreurs" hidden></div>                      <!-- bandeau rouge si une partie plante -->
-  <p id="titre">Chargement de tes données…</p>         <!-- tendance des 30 derniers jours -->
-  <p id="soustitre"></p>
-  <div class="kpis" id="kpis"></div>                   <!-- chiffres clés 30 j vs 30 j précédents -->
+
 </div>
 
 <!-- ======================= CHOIX DE LA PÉRIODE ======================= -->
-<nav><div class="in" id="periodes">
-  <span style="font-size:14px;color:var(--muted)">Période :</span>
+
+
+<main>
+<nav><div class="in navt" id="periodes">
+  <!-- Choix de la durée -->
   <button data-m="1">1 mois</button>
   <button data-m="3">3 mois</button>
   <button data-m="6">6 mois</button>
   <button data-m="12">1 an</button>
   <button data-m="0">Tout</button>
+  <!-- Déplacement de la fenêtre dans le temps : période précédente / suivante -->
+  <button id="p-prec" type="button" aria-label="Période précédente">‹</button>
+  <button id="p-suiv" type="button" aria-label="Période suivante">›</button>
+  <span id="lib-periode"></span>                       <!-- ex. « du 18 nov. au 18 déc. 2026 » -->
 </div></nav>
-
-<main>
-<!-- ======================= BILAN DE L'ANNÉE ======================= -->
-<section id="bilan">
-  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
-    <h2 id="t-bilan">Bilan de l'année</h2>
-    <div id="annees" style="display:flex;gap:8px;flex-wrap:wrap"></div>  <!-- un bouton par année, créé par le script -->
-  </div>
-  <p class="lead" id="l-bilan"></p>
-  <div class="totaux" id="totaux"></div>              <!-- grands chiffres de l'année -->
-  <h3 style="margin:28px 0 8px">Tes records</h3>
-  <div class="records" id="records"></div>            <!-- cartes de records -->
-  <h3 style="margin:28px 0 8px">Heures de sport par type</h3>
-  <div id="par-sport"></div>                          <!-- barres horizontales -->
+<!-- ======================= TENDANCES DE LA PÉRIODE ======================= -->
+<section id="tendance" style="--sc:var(--ink)">
+  <h2 id="titre">Tendance</h2>         <!-- tendance des 30 derniers jours -->
+  <p id="soustitre"></p>
+  <div class="kpis" id="kpis"></div>                   <!-- chiffres clés 30 j vs 30 j précédents -->
 </section>
+<!-- ======================= BILAN DE L'ANNÉE ======================= -->
+
 
 <!-- ======================= CORRÉLATIONS ======================= -->
-<section id="liens">
-  <h2>Ce qui influence quoi</h2>
-  <p class="lead">Chaque graphique croise deux statistiques, jour par jour, sur <b>tout l'historique</b> (le choix de période ne s'applique pas ici, pour avoir assez de jours). Chaque point est un jour. La droite noire montre la tendance.</p>
-  <div class="resume" id="resume-liens"></div>        <!-- résumé : les liens classés du plus fort au plus faible -->
-  <div class="grid" id="liens-grille"></div>          <!-- un bloc graphique + conclusion par paire -->
-  <details><summary>Comment lire ces graphiques ?</summary>
-    <p style="font-size:14px;max-width:70ch">Le nombre <b>r</b> (coefficient de corrélation de Pearson) va de −1 à +1. Proche de 0 : les deux statistiques varient sans rapport. Vers +1 : quand l'une monte, l'autre monte aussi. Vers −1 : quand l'une monte, l'autre baisse. En dessous de 0,1 (en valeur absolue), on considère qu'il n'y a pas de lien ; 0,1 à 0,3 = faible ; 0,3 à 0,5 = modéré ; au-delà = fort.<br>
-    Pour rendre ça concret, chaque conclusion compare tes jours « bas » (le tiers le plus faible) à tes jours « hauts » (le tiers le plus élevé).<br>
-    Attention : un lien ne prouve pas une cause. Par exemple, une journée chargée peut à la fois te faire marcher plus et te stresser plus. Et avec moins de 30 jours, le résultat reste fragile.</p>
-  </details>
-</section>
+
 
 <!-- ======================= PAS ======================= -->
 <section id="pas">
@@ -299,6 +300,31 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
     <div class="card"><h3>Tension artérielle (mmHg)</h3><div class="chart" id="g-tension"></div></div>
   </div>
 </section>
+<!-- Sections indépendantes de la période (bilan annuel, corrélations sur tout l'historique) -->
+<section id="bilan">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+    <h2 id="t-bilan">Bilan de l'année</h2>
+    <div id="annees" style="display:flex;gap:8px;flex-wrap:wrap"></div>  <!-- un bouton par année, créé par le script -->
+  </div>
+  <p class="lead" id="l-bilan"></p>
+  <div class="totaux" id="totaux"></div>              <!-- grands chiffres de l'année -->
+  <h3 style="margin:28px 0 8px">Tes records</h3>
+  <div class="records" id="records"></div>            <!-- cartes de records -->
+  <h3 style="margin:28px 0 8px">Heures de sport par type</h3>
+  <div id="par-sport"></div>                          <!-- barres horizontales -->
+</section>
+
+<section id="liens">
+  <h2>Ce qui influence quoi</h2>
+  <p class="lead">Chaque graphique croise deux statistiques, jour par jour, sur <b>tout l'historique</b> (le choix de période ne s'applique pas ici, pour avoir assez de jours). Chaque point est un jour. La droite noire montre la tendance.</p>
+  <div class="resume" id="resume-liens"></div>        <!-- résumé : les liens classés du plus fort au plus faible -->
+  <div class="grid" id="liens-grille"></div>          <!-- un bloc graphique + conclusion par paire -->
+  <details><summary>Comment lire ces graphiques ?</summary>
+    <p style="font-size:14px;max-width:70ch">Le nombre <b>r</b> (coefficient de corrélation de Pearson) va de −1 à +1. Proche de 0 : les deux statistiques varient sans rapport. Vers +1 : quand l'une monte, l'autre monte aussi. Vers −1 : quand l'une monte, l'autre baisse. En dessous de 0,1 (en valeur absolue), on considère qu'il n'y a pas de lien ; 0,1 à 0,3 = faible ; 0,3 à 0,5 = modéré ; au-delà = fort.<br>
+    Pour rendre ça concret, chaque conclusion compare tes jours « bas » (le tiers le plus faible) à tes jours « hauts » (le tiers le plus élevé).<br>
+    Attention : un lien ne prouve pas une cause. Par exemple, une journée chargée peut à la fois te faire marcher plus et te stresser plus. Et avec moins de 30 jours, le résultat reste fragile.</p>
+  </details>
+</section>
 <footer id="pied"></footer>
 </main>
 </div>  <!-- fin de #contenu -->
@@ -325,9 +351,12 @@ const OBJECTIF_PAS = 8000;   // objectif quotidien de pas (choisi par Paul)
 const isoJour = x => x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
 let mois = 6;          // période affichée en mois (0 = tout)
 let debut = null;      // date de début de la période
+let finP = null;       // date de fin de la période (aujourd'hui, ou plus tôt si on recule)
+let decalage = 0;      // nombre de périodes reculées (0 = période qui finit aujourd'hui)
+let jourVu = new Date(); jourVu.setHours(0, 0, 0, 0);   // jour affiché dans « Aujourd'hui »
 
 // Garde seulement les éléments d'un tableau dont la date (champ cle) est dans la période
-const filtre = (tab, cle='d') => tab.filter(x => enDate(x[cle]) >= debut);
+const filtre = (tab, cle='d') => tab.filter(x => { const d = enDate(x[cle]); return d >= debut && d <= finP; });  // entre début et fin
 
 // ===================================================================
 // 2) MOTEUR DE GRAPHIQUE SVG (barres, courbes, points, barres empilées)
@@ -433,9 +462,10 @@ function courbe(id, tab, nom, coul, cle='v', dec=1){
 
 // ---- En-tête : conclusion + chiffres clés (30 derniers jours vs 30 précédents) ----
 function entete(){
-  const fin = enDate(D.pas[D.pas.length-1].d);                 // dernier jour de données
-  const j30 = new Date(fin); j30.setDate(j30.getDate() - 30);  // il y a 30 jours
-  const j60 = new Date(fin); j60.setDate(j60.getDate() - 60);  // il y a 60 jours
+  // Période choisie ]j30 ; fin] comparée à la période précédente de même durée ]j60 ; j30]
+  const fin = finP;
+  const j30 = new Date(debut); j30.setDate(j30.getDate() - 1);
+  const j60 = new Date(j30); j60.setTime(j30.getTime() - (fin - j30));
   const dans = (d, a, b) => enDate(d) > a && enDate(d) <= b;   // date dans l'intervalle ]a ; b]
   const pasR = moyenne(D.pas.filter(x => dans(x.d, j30, fin)).map(x => x.p));  // pas moyens récents
   const pasA = moyenne(D.pas.filter(x => dans(x.d, j60, j30)).map(x => x.p));  // pas moyens avant
@@ -444,9 +474,9 @@ function entete(){
   const minR = sR.reduce((a,s) => a + s.min, 0), minA = sA.reduce((a,s) => a + s.min, 0);  // minutes de sport
   const bpmR = moyenne(sR.filter(s => s.bpm).map(s => s.bpm)), bpmA = moyenne(sA.filter(s => s.bpm).map(s => s.bpm));
   const stR = moyenne(D.stress.filter(x => dans(x.d, j30, fin)).map(x => x.v)), stA = moyenne(D.stress.filter(x => dans(x.d, j60, j30)).map(x => x.v));
-  const ecart = (a, b, u='') => b ? ((a-b >= 0 ? '+' : '−') + nf(Math.abs(a-b)) + u + ' vs les 30 jours d\'avant') : '';  // texte d'évolution
-  $('titre').textContent = `Tendance : ${nf(pasR)} pas par jour en moyenne sur les 30 derniers jours`;
-  $('soustitre').textContent = `Données du ${fmtJour(enDate(D.pas[0].d))} au ${fmtJour(fin)}. Galaxy Watch 8 et Galaxy S24 Ultra.`;
+  const ecart = (a, b, u='') => mois && b ? ((a-b >= 0 ? '+' : '−') + nf(Math.abs(a-b)) + u + ' vs la période d\'avant') : '';  // texte d'évolution
+  $('titre').textContent = `Tendance : ${nf(pasR)} pas par jour en moyenne sur la période`;
+  $('soustitre').textContent = `Historique complet : du ${fmtJour(enDate(D.pas[0].d))} à aujourd'hui. Galaxy Watch 8 et Galaxy S24 Ultra.`;
   const kpis = [
     [nf(pasR), 'pas / jour', ecart(pasR, pasA)],
     [nf(minR / 60) + ' h', 'de sport (' + sR.length + ' séances)', ecart(minR/60, minA/60, ' h')],
@@ -577,8 +607,7 @@ function sectionSport(){
   });
   // crée toutes les semaines de la période, même vides (sinon le temps serait déformé)
   const cles = []; const d = new Date(debut); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
-  const fin = new Date();                                       // jusqu'à aujourd'hui
-  for (; d <= fin; d.setDate(d.getDate() + 7)) cles.push(new Date(d));
+  for (; d <= finP; d.setDate(d.getDate() + 7)) cles.push(new Date(d));   // jusqu'à la fin de période
   const presents = SPORTS.filter(([n]) => t.some(s => s.s === n));             // sports réellement pratiqués
   $('leg-sport').innerHTML = presents.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('');
   $('t-sport').textContent = `Sport : ${t.length} séances, ${nf(t.reduce((a,s) => a+s.min, 0) / 60)} h sur la période`;
@@ -760,14 +789,19 @@ function sectionCorps(){
 // 4) DESSIN GLOBAL ET CHOIX DE PÉRIODE
 // ===================================================================
 function tout(){
-  const fin = new Date(); fin.setHours(0, 0, 0, 0);            // aujourd'hui à minuit (et non plus le dernier jour de l'export)
-  debut = new Date(fin);
-  if (mois) debut.setMonth(debut.getMonth() - mois); else debut = new Date(2000, 0, 1);  // 0 = tout
-  document.querySelectorAll('#periodes button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === mois)));  // bouton actif
+  // Fin de période = aujourd'hui, reculée de "decalage" fois la durée choisie
+  finP = new Date(); finP.setHours(0, 0, 0, 0);
+  if (mois) finP.setMonth(finP.getMonth() - mois * decalage); else decalage = 0;   // "Tout" ne se décale pas
+  debut = new Date(finP);
+  if (mois) { debut.setMonth(debut.getMonth() - mois); debut.setDate(debut.getDate() + 1); } else debut = new Date(2000, 0, 1);  // 0 = tout
+  document.querySelectorAll('#periodes button[data-m]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === mois)));  // bouton actif
+  $('p-prec').disabled = !mois;                                // pas de recul possible sur "Tout"
+  $('p-suiv').disabled = !mois || decalage === 0;              // pas d'avance au-delà d'aujourd'hui
+  $('lib-periode').textContent = mois ? `du ${fmtJour(debut)} au ${fmtJour(finP)}` : 'tout l\'historique';
   // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
   // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
   $('erreurs').hidden = true; $('erreurs').textContent = '';
-  const sections = {Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  const sections = {Tendance: entete, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
   for (const [nom, f] of Object.entries(sections)){
     try { f(); } catch(e){ signaler(nom, e); }
   }
@@ -795,10 +829,15 @@ function anneau(pct, coul, texte, sous){
 
 // ---- Section « Aujourd'hui » : les chiffres du jour même ----
 function aujourdhui(){
-  const maintenant = new Date();
+  const maintenant = jourVu;                                    // jour choisi (aujourd'hui par défaut)
   const j = isoJour(maintenant);                               // ex. "2026-12-18"
   const JOURS_LONGS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
-  $('date-auj').textContent = JOURS_LONGS[maintenant.getDay()] + ' ' + maintenant.getDate() + ' ' + MOIS[maintenant.getMonth()].replace('.', '');
+  $('date-auj').textContent = JOURS_LONGS[maintenant.getDay()] + ' ' + maintenant.getDate() + ' ' + MOIS[maintenant.getMonth()].replace('.', '') + ' ' + maintenant.getFullYear();
+  const ecartJ = Math.round((new Date().setHours(0,0,0,0) - maintenant) / 864e5);   // nombre de jours avant aujourd'hui
+  $('t-jour').textContent = ecartJ === 0 ? 'Aujourd\'hui' : ecartJ === 1 ? 'Hier' : 'Il y a ' + ecartJ + ' jours';
+  $('j-suiv').disabled = ecartJ === 0;                          // pas de jour suivant après aujourd'hui
+  $('j-choix').value = j;                                      // le calendrier affiche le jour choisi
+  $('j-choix').max = isoJour(new Date());                      // le calendrier n'autorise pas le futur
   const p = D.pas.find(x => x.d === j);                        // pas du jour (absent avant la 1re synchro du jour)
   const c = D.bpm_jour.find(x => x.d === j);                   // cœur du jour
   const se = D.seances.filter(s => s.t.startsWith(j));         // séances du jour
@@ -810,13 +849,13 @@ function aujourdhui(){
   const cartes = [
     // [couleur, titre, valeur, détail] ; la carte des pas est dessinée à part (anneau)
     ['var(--coeur)', 'Cœur', c ? (c.der ? c.der.v : c.h[derH]) + ' BPM' : '–',
-      c ? (c.der ? 'mesuré à ' + c.der.t.slice(11) : 'vers ' + derH + ' h') + ` · min ${c.min}, max ${c.max}` : 'pas encore de mesure aujourd\'hui'],
+      c ? (c.der ? 'dernier, à ' + c.der.t.slice(11) : 'vers ' + derH + ' h') + ` · moy. ${c.moy}, min ${c.min}, max ${c.max}` : 'pas de mesure ce jour-là'],
     ['var(--activite)', 'Calories actives', p ? nf(p.kcal) + ' kcal' : '–', p ? `${String(p.km).replace('.', ',')} km parcourus` : ''],
     ['var(--activite)', 'Minutes actives', p ? p.min + ' min' : '–', 'marche à plus de 60 pas/min'],
     ['var(--sport)', 'Sport', se.length ? se.length + (se.length > 1 ? ' séances' : ' séance') : 'Aucune séance',
-      se.map(s => `${s.s} ${s.min} min`).join(' · ') || 'pour l\'instant'],
+      se.map(s => `${s.s} ${s.min} min`).join(' · ') || 'ce jour-là'],
     ['var(--sommeil)', 'Nuit dernière', nuit ? hm(nuit.profond + nuit.rem + nuit.leger) : '–',
-      nuit ? `couché ${nuit.couche}, levé ${nuit.leve}` : 'montre non portée cette nuit'],
+      nuit ? `couché ${nuit.couche}, levé ${nuit.leve}` : 'montre non portée cette nuit-là'],
   ];
   $('auj').innerHTML =
     `<div class="card grand">${anneau(pasJ / OBJECTIF_PAS, 'var(--activite)', nf(pasJ), 'sur ' + nf(OBJECTIF_PAS))}
@@ -826,12 +865,28 @@ function aujourdhui(){
     cartes.map(([coul, t, v, d]) => `<div class="card"><h3><span style="background:${coul}"></span>${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
 }
 
-// clic sur un bouton de période
-document.querySelectorAll('#periodes button').forEach(b => b.onclick = () => {
+// clic sur un bouton de durée (1 mois, 3 mois...)
+document.querySelectorAll('#periodes button[data-m]').forEach(b => b.onclick = () => {
   mois = +b.dataset.m;                                         // nouvelle période
+  decalage = 0;                                                // on repart de la période qui finit aujourd'hui
   try { localStorage.setItem('periode', mois); } catch(e) {}   // mémorise le choix (si le navigateur l'autorise)
   tout();                                                      // redessine tout
 });
+
+// flèches de période : reculer ou avancer d'une période entière
+$('p-prec').onclick = () => { decalage++; tout(); };
+$('p-suiv').onclick = () => { if (decalage > 0){ decalage--; tout(); } };
+
+// navigation jour par jour dans « Aujourd'hui »
+const changerJour = d => {                                     // d = nouvelle date
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  jourVu = d > auj ? auj : d;                                  // impossible d'aller dans le futur
+  try { aujourdhui(); } catch(e){ signaler('Jour', e); }
+};
+$('j-prec').onclick = () => { const d = new Date(jourVu); d.setDate(d.getDate() - 1); changerJour(d); };
+$('j-suiv').onclick = () => { const d = new Date(jourVu); d.setDate(d.getDate() + 1); changerJour(d); };
+$('j-auj').onclick = () => changerJour(new Date(new Date().setHours(0, 0, 0, 0)));
+$('j-choix').onchange = () => { if ($('j-choix').value) changerJour(enDate($('j-choix').value)); };
 
 // redessine quand la largeur change (rotation du téléphone, fenêtre redimensionnée)
 let attente = null, largeur = 0;
@@ -1020,7 +1075,6 @@ async function demarrer(sansArchive = false){
   J = null;                                                    // force le recalcul des corrélations
   $('connexion').hidden = true; $('contenu').hidden = false;   // affiche le tableau de bord
   try { aujourdhui(); } catch(e){ signaler('Aujourd\'hui', e); }
-  try { entete(); } catch(e){ signaler('Tendances', e); }
   try { sectionBilan(); } catch(e){ signaler('Bilan', e); }
   largeur = document.body.clientWidth;
   tout();
