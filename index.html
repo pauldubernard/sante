@@ -1010,6 +1010,14 @@ function fusionner(archive, releves){
     const ancien = d[cat] || [];                               // listes de l'archive (déjà triées)
     const fin = ancien.length ? ancien[ancien.length-1][k].slice(0,10) : '0000-00-00';   // dernier jour de l'archive pour cette catégorie
     const neuf = liste.filter(x => x[k].slice(0,10) > fin);   // relevés en direct postérieurs
+    if (cat === 'pas'){                                        // jours présents dans l'archive ET en direct
+      const direct = Object.fromEntries(liste.map(x => [x.d, x])); // date -> relevé en direct
+      ancien.forEach(j => {
+        const v = direct[j.d]; if (!v) return;                 // pas de relevé en direct ce jour-là
+        if (v.kcal_tot != null) j.kcal = v.kcal;               // l'export ne compte que la marche : on prend marche + sport
+        j.p = Math.max(j.p, v.p);                              // pas : on garde le plus grand total
+      });
+    }
     d[cat] = ancien.concat(neuf).sort((a, b) => a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0); // tri chronologique
   }
   // Zones cardiaques des séances en direct, à partir des BPM minute par minute ("bm")
