@@ -296,7 +296,7 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
 <!-- ======================= SPORT ======================= -->
 <section id="sport">
   <h2 id="t-sport">Sport</h2>
-  <p class="lead">Jusqu'à l'export, le type de sport est <b>estimé</b> d'après la vitesse (« Sans déplacement » = salle, sports sur place). Depuis la synchro en direct, c'est le <b>vrai</b> type choisi sur la montre.</p>
+  <p class="lead">Le sport est celui choisi sur la montre (lu dans Health Connect). « Sans déplacement » ne reste que pour les anciennes séances que Health Connect ne connaît pas.</p>
   <div class="grid">
     <div class="card"><h3>Minutes de sport par semaine</h3>
       <div class="legend" id="leg-sport"></div>
@@ -1263,14 +1263,14 @@ async function lireReleves(){
 }
 
 // Champ qui porte la date selon la catégorie ('t' = date + heure, 'd' = date seule)
-const CLE_DATE = {seances: 't', fc_repos: 't', tension: 't', parcours: 't', glycemie: 't'};
+const CLE_DATE = {seances: 't', fc_repos: 't', tension: 't', parcours: 't', glycemie: 't', types: 't'};
 
 // Fusionne l'historique (archive) et les relevés en direct en un seul objet D
 // Règle, catégorie par catégorie : l'archive fait foi jusqu'à son dernier jour,
 // les relevés en direct prennent le relais après (jamais de doublon).
 function fusionner(archive, releves){
   const d = {pas:[], seances:[], stress:[], hrv:[], sommeil:[], poids:[], spo2:[], temp:[], resp:[], fc_repos:[], bpm_jour:[], tension:[],
-             parcours:[], nutrition:[], hydratation:[], etages:[], vo2:[], glycemie:[], corps:[], fcmax: 190};   // listes vides par défaut
+             parcours:[], types:[], nutrition:[], hydratation:[], etages:[], vo2:[], glycemie:[], corps:[], fcmax: 190};   // listes vides par défaut
   Object.assign(d, archive || {});                             // l'historique remplace les listes vides
   const parCat = {};                                           // catégorie -> liste de résumés
   releves.forEach(r => (parCat[r.categorie] ||= []).push(r.donnees));
@@ -1290,6 +1290,20 @@ function fusionner(archive, releves){
       });
     }
     d[cat] = ancien.concat(neuf).sort((a, b) => a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0); // tri chronologique
+  }
+  // Vrai sport des séances de l'export (estimé d'après la vitesse) : l'app envoie la liste
+  // "types" lue dans Health Connect ; on cherche la séance qui commence à la même minute (± 3 min).
+  if (d.types?.length){
+    const parMinute = new Map(d.types.map(x => [x.t, x]));    // "2026-03-12 18:04" -> type réel
+    const decaler = (t, k) => { const x = new Date(t.replace(' ', 'T')); x.setMinutes(x.getMinutes() + k);   // t + k minutes
+      return isoJour(x) + ' ' + String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
+    d.seances.forEach(se => {
+      if (se.type != null) return;                             // séance en direct : sport déjà exact
+      for (const k of [0, -1, 1, -2, 2, -3, 3]){               // même minute d'abord, puis autour
+        const vrai = parMinute.get(decaler(se.t, k));
+        if (vrai){ se.s = vrai.s; se.type = vrai.type; if (vrai.titre) se.titre = vrai.titre; break; }
+      }
+    });
   }
   // Zones cardiaques des séances en direct, à partir des BPM minute par minute ("bm")
   const BORNES = [0.5, 0.6, 0.7, 0.8, 0.9];                    // 50-60-70-80-90 % de la FC max
