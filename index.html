@@ -1057,7 +1057,8 @@ function tout(){
   finP = new Date(); finP.setHours(0, 0, 0, 0);
   if (mois) finP.setMonth(finP.getMonth() - mois * decalage); else decalage = 0;   // "Tout" ne se décale pas
   debut = new Date(finP);
-  if (mois) { debut.setMonth(debut.getMonth() - mois); debut.setDate(debut.getDate() + 1); } else debut = new Date(2000, 0, 1);  // 0 = tout
+  if (mois) { debut.setMonth(debut.getMonth() - mois); debut.setDate(debut.getDate() + 1); }
+  else debut = enDate([D.pas[0]?.d, D.seances[0]?.t].filter(Boolean).sort()[0] || '2025-01-01');   // "Tout" = depuis la 1re donnée
   document.querySelectorAll('#periodes button[data-m]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === mois)));  // bouton actif
   $('p-prec').disabled = !mois;                                // pas de recul possible sur "Tout"
   $('p-suiv').disabled = !mois || decalage === 0;              // pas d'avance au-delà d'aujourd'hui
