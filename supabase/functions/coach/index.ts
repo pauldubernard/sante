@@ -17,7 +17,9 @@
 
 // Modèles Gemini essayés dans l'ordre : Google retire régulièrement d'anciens
 // modèles, donc si le premier n'existe plus (erreur 404), on passe au suivant.
-const MODELES = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview"];
+// Un modèle peut aussi refuser (erreur 429) s'il n'est pas inclus dans l'offre gratuite.
+const MODELES = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.5-flash",
+  "gemini-2.5-flash-lite", "gemini-2.5-flash"];
 // Adresse de l'API Gemini pour un modèle donné
 // (GEMINI_URL ne sert qu'aux tests : il remplace Gemini par un faux serveur)
 const adresse = (modele: string) => Deno.env.get("GEMINI_URL") ??
@@ -150,8 +152,9 @@ async function gemini(cle: string, corps: Record<string, unknown>) {
       if (r.ok) return lireReponse(d);                                       // succès : on s'arrête là
       derniere = `Gemini ${r.status} (${modele}) : ${d?.error?.message ?? "erreur inconnue"}`;
       if (r.status === 404) break;                                           // modèle retiré : modèle suivant
-      if (r.status === 429) throw new Error(derniere);                       // quota du jour dépassé : inutile d'insister
-      // autre erreur (souvent : recherche non autorisée pour ce modèle) : on réessaie sans recherche
+      // 429 (quota) ou autre erreur : la recherche Google peut être la partie non gratuite,
+      // donc on réessaie sans elle, puis on passe au modèle suivant
+      console.log(derniere);                                                 // visible dans les journaux Supabase
     }
   }
   throw new Error(derniere);
