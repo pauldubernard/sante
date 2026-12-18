@@ -1275,7 +1275,9 @@ function fusionner(archive, releves){
   const parCat = {};                                           // catégorie -> liste de résumés
   releves.forEach(r => (parCat[r.categorie] ||= []).push(r.donnees));
   // Ancien nom donné par l'app ("Musculation") -> nom actuel ("Salle de sport")
-  (parCat.seances || []).forEach(x => { if (x.s === 'Musculation') x.s = 'Salle de sport'; });
+  // Samsung envoie la salle de sport en « autre sport » (code 0) : Paul a confirmé que c'est la salle
+  const renommer = x => { if (x.s === 'Musculation' || x.s === 'Autre sport') x.s = 'Salle de sport'; };
+  (parCat.seances || []).forEach(renommer); (parCat.types || []).forEach(renommer);
   for (const [cat, liste] of Object.entries(parCat)){
     const k = CLE_DATE[cat] || 'd';                            // champ de date à utiliser
     const ancien = d[cat] || [];                               // listes de l'archive (déjà triées)
