@@ -45,6 +45,11 @@
   --c5:light-dark(#d63384,#ff6fae);                 /* rose */
   --c6:light-dark(#8a5a2b,#c79a6b);                 /* brun (musculation) */
   --c7:light-dark(#8e8e93,#8e8e93);                 /* gris (autres sports) */
+  --c8:light-dark(#b38f00,#ffd60a);                 /* jaune (volley) */
+  --c9:light-dark(#6b8e23,#a4c639);                 /* olive (badminton) */
+  --c10:light-dark(#1b7f3b,#4cd964);                /* vert foncé (foot) */
+  --nutri:light-dark(#d9480f,#ff8a50);              /* orange : alimentation */
+  --eau:light-dark(#0a84ff,#64b5ff);                /* bleu : hydratation */
   --z1:light-dark(#ffd6d3,#4d1a17);                 /* zones cardiaques : du plus clair... */
   --z2:light-dark(#ffaaa3,#7a221c);
   --z3:light-dark(#ff7b70,#b32b22);
@@ -135,6 +140,15 @@ details{margin-top:12px}
 #coach-pj{background:var(--bg);color:var(--ink)}                               /* bouton trombone */
 #coach-env{background:var(--activite);color:#fff}                              /* bouton envoyer */
 #coach-fichier-nom{font-size:12px;color:var(--muted);padding:0 14px 6px}       /* fichier prêt à partir */
+/* ---- Comparaison des séances ---- */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}                      /* rangée de boutons arrondis */
+.chips button{border:0;border-radius:999px;padding:7px 14px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+.chips button[aria-pressed=true]{background:var(--sport);color:#fff}           /* choix actif */
+tr.choisi td{background:color-mix(in srgb,var(--sport) 18%,transparent)}       /* séance sélectionnée */
+#cmp-liste tr{cursor:pointer}
+.mieux{color:var(--activite);font-weight:600;white-space:nowrap} .moins{color:var(--coeur);font-weight:600;white-space:nowrap}   /* ↑ en vert, ↓ en rouge */
+.petit{height:150px}                                                           /* petits graphiques du détail */
+#cmp-carte{height:260px;border-radius:14px;margin-top:10px;overflow:hidden}    /* carte GPS */
 summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:32px}
 .vide{color:var(--muted);font-size:14px;padding:30px 0}
 /* ---- bilan annuel ---- */
@@ -292,6 +306,33 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
   </div>
 </section>
 
+<!-- ======================= COMPARER LES SÉANCES ======================= -->
+<section id="comparer">
+  <h2>Comparer les séances</h2>
+  <p class="lead">Choisis un sport puis une statistique : le graphique montre chaque séance de la période. Touche une séance dans la liste pour la comparer à ta moyenne et à ton record dans ce sport.</p>
+  <div class="chips" id="cmp-sports"></div>      <!-- un bouton par sport pratiqué -->
+  <div class="chips" id="cmp-stats"></div>       <!-- un bouton par statistique disponible -->
+  <div class="card"><h3 id="cmp-titre"></h3><div class="chart" id="g-cmp"></div></div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card"><h3>Séances (touche pour comparer)</h3>
+      <div class="scroll" style="max-height:380px;overflow-y:auto"><table><thead><tr><th>Date</th><th class="n">Durée</th><th class="n" id="cmp-col"></th><th class="n">vs moy.</th></tr></thead><tbody id="cmp-liste"></tbody></table></div></div>
+    <div class="card" id="cmp-detail"></div>    <!-- détail de la séance choisie -->
+  </div>
+</section>
+
+<!-- ======================= ALIMENTATION ET HYDRATATION ======================= -->
+<section id="nutrition" hidden>
+  <h2 id="t-nutri">Alimentation et hydratation</h2>
+  <p class="lead">Repas et boissons notés dans Samsung Health. Les calories dépensées = activité + métabolisme de repos.</p>
+  <div class="grid">
+    <div class="card"><h3>Calories mangées et dépensées par jour</h3>
+      <div class="legend"><span><i style="background:var(--nutri)"></i>Mangées</span><span><i style="background:var(--ink)"></i>Dépensées</span></div>
+      <div class="chart" id="g-nutri"></div></div>
+    <div class="card"><h3>Eau bue par jour (litres)</h3><div class="chart" id="g-eau"></div></div>
+    <div class="card"><h3>Moyennes par jour sur la période</h3><div class="totaux" id="macros"></div></div>
+  </div>
+</section>
+
 <!-- ======================= STRESS ET RÉCUPÉRATION ======================= -->
 <section id="stress">
   <h2 id="t-stress">Stress et récupération</h2>
@@ -323,6 +364,9 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
     <div class="card"><h3>Respirations par minute (nuit)</h3><div class="chart" id="g-resp"></div></div>
     <div class="card"><h3>Température cutanée (°C, nuit)</h3><div class="chart" id="g-temp"></div></div>
     <div class="card"><h3>Tension artérielle (mmHg)</h3><div class="chart" id="g-tension"></div></div>
+    <div class="card" id="c-vo2"><h3>VO2 max (ml/kg/min) : ton endurance</h3><div class="chart" id="g-vo2"></div></div>
+    <div class="card" id="c-gly"><h3>Glycémie (mmol/L)</h3><div class="chart" id="g-gly"></div></div>
+    <div class="card" id="c-maigre"><h3>Masse maigre (kg)</h3><div class="chart" id="g-maigre"></div></div>
   </div>
 </section>
 <!-- Sections indépendantes de la période (bilan annuel, corrélations sur tout l'historique) -->
@@ -636,7 +680,8 @@ function sectionBpm(){
 
 // ---- Sport ----
 const SPORTS = [['Marche','var(--c1)'], ['Sans déplacement','var(--c4)'], ['Vélo','var(--c2)'], ['Course','var(--c3)'], ['Natation','var(--c5)'],
-                ['Musculation','var(--c6)'], ['Autre sport','var(--c7)']]; // couleur fixe par sport (les 2 derniers viennent de Health Connect)
+                ['Musculation','var(--c6)'], ['Salle de sport','var(--c6)'], ['Volley','var(--c8)'], ['Badminton','var(--c9)'],
+                ['Foot','var(--c10)'], ['Tennis','var(--c3)'], ['Yoga / étirements','var(--c4)'], ['Autre sport','var(--c7)']]; // couleur fixe par sport
 function sectionSport(){
   const t = filtre(D.seances, 't');
   // regroupe les minutes par semaine (clé = date du lundi)
@@ -825,6 +870,183 @@ function sectionCorps(){
     etiquettes: t.map(x => { const d = enDate(x.t); return d.getDate() + ' ' + MOIS[d.getMonth()]; }),
     series: [{nom: 'Systolique', v: t.map(x => x.sys), type: 'ligne', coul: 'var(--acc)'},
              {nom: 'Diastolique', v: t.map(x => x.dia), type: 'ligne', coul: 'var(--c1)'}]});
+  $('c-vo2').hidden = !D.vo2.length;  if (D.vo2.length) courbe('g-vo2', D.vo2, 'VO2 max', 'var(--sport)');
+  $('c-maigre').hidden = !D.corps.some(c => c.maigre); if (!$('c-maigre').hidden) courbe('g-maigre', D.corps, 'Masse maigre (kg)', 'var(--c4)', 'maigre');
+  $('c-gly').hidden = !D.glycemie.length;
+  if (D.glycemie.length){                                     // une mesure = un point
+    const g = filtre(D.glycemie, 't');
+    graphe($('g-gly'), {x: g.map(x => enDate(x.t)), etiquettes: g.map(x => x.t.slice(8,10) + '/' + x.t.slice(5,7)),
+      series: [{nom: 'Glycémie', v: g.map(x => x.v), type: 'point', coul: 'var(--nutri)', fmt: v => v.toFixed(1).replace('.', ',') + ' mmol/L'}]});
+  }
+}
+
+// ===================================================================
+// 3 bis) COMPARAISON DES SÉANCES D'UN MÊME SPORT
+// ===================================================================
+// Noms français des exercices (codes Health Connect des "segments")
+const EXOS = {1:'Curl biceps',2:'Extension du dos',4:'Développé épaules barre',5:'Développé couché',6:'Relevé de buste',7:'Vélo',8:'Vélo d\'appartement',
+  9:'Burpees',10:'Crunchs',11:'Soulevé de terre',12:'Extension triceps',13:'Curl haltère gauche',14:'Curl haltère droit',15:'Élévation frontale',
+  16:'Élévation latérale',17:'Rowing haltère',20:'Extension triceps haltère',21:'Elliptique',24:'Fractionné (HIIT)',25:'Hip thrust',27:'Jumping jacks',
+  28:'Corde à sauter',29:'Kettlebell',30:'Élévation latérale',31:'Tirage vertical',32:'Leg curl',33:'Leg extension',34:'Presse à cuisses',35:'Relevé de jambes',
+  36:'Fentes',37:'Mountain climbers',38:'Autre exercice',39:'Pause',40:'Pilates',41:'Gainage',42:'Tractions',44:'Repos',45:'Rameur',46:'Course',
+  47:'Tapis de course',48:'Développé épaules',50:'Abdos',51:'Squat',52:'Escaliers',53:'Stepper',54:'Étirements',55:'Dos crawlé',56:'Brasse',
+  57:'Papillon',58:'Crawl',59:'Nage mixte',60:'Eau libre',61:'Autre nage',62:'Piscine',64:'Marche',65:'Haltérophilie',67:'Yoga'};
+
+// Statistiques comparables. sens : +1 = plus c'est haut mieux c'est, -1 = plus c'est bas mieux c'est, 0 = neutre
+const STATS = [
+  {k:'min',   nom:'Durée',             u:'min',   dec:0, sens: 1},
+  {k:'km',    nom:'Distance',          u:'km',    dec:2, sens: 1},
+  {k:'kmh',   nom:'Vitesse moyenne',   u:'km/h',  dec:1, sens: 1},
+  {k:'allure',nom:'Allure',            u:'min/km',dec:1, sens:-1, calc: s => s.km > 0.3 ? s.min / s.km : null, sports:['Marche','Course']},
+  {k:'a100',  nom:'Allure aux 100 m',  u:'min',   dec:1, sens:-1, calc: s => s.km > 0.05 ? s.min / (s.km * 10) : null, sports:['Natation']},
+  {k:'vmax',  nom:'Vitesse max',       u:'km/h',  dec:1, sens: 1},
+  {k:'tours', nom:'Longueurs',         u:'',      dec:0, sens: 1},
+  {k:'cad',   nom:'Cadence moyenne',   u:'/min',  dec:0, sens: 1},
+  {k:'dp',    nom:'Dénivelé',          u:'m',     dec:0, sens: 1},
+  {k:'w',     nom:'Puissance moyenne', u:'W',     dec:0, sens: 1},
+  {k:'kcal',  nom:'Calories',          u:'kcal',  dec:0, sens: 1},
+  {k:'eff',   nom:'Calories par minute',u:'kcal/min',dec:1, sens: 1, calc: s => s.kcal && s.min ? s.kcal / s.min : null},
+  {k:'bpm',   nom:'BPM moyen',         u:'BPM',   dec:0, sens: 0},
+  {k:'max',   nom:'BPM max',           u:'BPM',   dec:0, sens: 0},
+  {k:'fort',  nom:'Minutes en zones 4-5',u:'min', dec:0, sens: 1, calc: s => s.z ? s.z[3] + s.z[4] : null},
+  {k:'series',nom:'Séries',            u:'',      dec:0, sens: 1, calc: s => (s.ex || []).filter(e => e.ty !== 39 && e.ty !== 44).length || null},
+  {k:'reps',  nom:'Répétitions',       u:'',      dec:0, sens: 1, calc: s => (s.ex || []).reduce((a, e) => a + (e.n || 0), 0) || null},
+];
+// Valeur d'une statistique pour une séance (0 ou absent = pas de mesure)
+const valeur = (s, st) => { const v = st.calc ? st.calc(s) : s[st.k]; return v ? v : null; };
+const fmtV = (v, st) => v == null ? '–' : v.toFixed(st.dec).replace('.', ',') + (st.u ? ' ' + st.u : '');
+let cmpSport = null, cmpStat = 'min', cmpSel = null;           // choix en cours : sport, statistique, séance
+
+function sectionComparer(){
+  const t = filtre(D.seances, 't');                            // séances de la période
+  // Sports pratiqués, du plus fréquent au moins fréquent
+  const compte = {}; t.forEach(s => compte[s.s] = (compte[s.s] || 0) + 1);
+  const sports = Object.keys(compte).sort((a, b) => compte[b] - compte[a]);
+  if (!sports.length){ $('cmp-sports').innerHTML = '<div class="vide">Aucune séance sur cette période.</div>'; ['cmp-stats','g-cmp','cmp-liste','cmp-detail'].forEach(i => $(i).innerHTML = ''); $('cmp-titre').textContent = ''; return; }
+  if (!sports.includes(cmpSport)) cmpSport = sports[0];       // sport par défaut : le plus pratiqué
+  $('cmp-sports').innerHTML = sports.map(n => `<button type="button" data-s="${esc(n)}" aria-pressed="${n === cmpSport}">${esc(n)} (${compte[n]})</button>`).join('');
+  $('cmp-sports').querySelectorAll('button').forEach(b => b.onclick = () => { cmpSport = b.dataset.s; cmpSel = null; sectionComparer(); });
+
+  const liste = t.filter(s => s.s === cmpSport);               // séances du sport choisi (ordre chronologique)
+  // Statistiques disponibles : au moins une valeur dans ces séances (et réservées à certains sports si précisé)
+  const dispo = STATS.filter(st => (!st.sports || st.sports.includes(cmpSport)) && liste.some(s => valeur(s, st) != null));
+  if (!dispo.some(st => st.k === cmpStat)) cmpStat = dispo[0]?.k;
+  $('cmp-stats').innerHTML = dispo.map(st => `<button type="button" data-k="${st.k}" aria-pressed="${st.k === cmpStat}">${esc(st.nom)}</button>`).join('');
+  $('cmp-stats').querySelectorAll('button').forEach(b => b.onclick = () => { cmpStat = b.dataset.k; sectionComparer(); });
+  const st = STATS.find(x => x.k === cmpStat);
+
+  // Moyenne et record de chaque statistique dans ce sport (sur la période)
+  const resume = {};
+  dispo.forEach(x => {
+    const v = liste.map(s => valeur(s, x)).filter(v => v != null);
+    resume[x.k] = {moy: moyenne(v), rec: x.sens < 0 ? Math.min(...v) : Math.max(...v), n: v.length};
+  });
+
+  // --- Graphique : une case par séance + moyenne en pointillés ---
+  const coul = (SPORTS.find(([n]) => n === cmpSport) || [0, 'var(--sport)'])[1];
+  const vals = liste.map(s => valeur(s, st));
+  $('cmp-titre').textContent = `${st.nom} : moyenne ${fmtV(resume[st.k].moy, st)}, record ${fmtV(resume[st.k].rec, st)} (${resume[st.k].n} séances)`;
+  graphe($('g-cmp'), {x: liste.map(s => enDate(s.t)),
+    etiquettes: liste.map(s => s.t.slice(8, 10) + '/' + s.t.slice(5, 7)),
+    info: i => liste[i].t.slice(11) + ' · ' + liste[i].min + ' min',
+    series: [{nom: st.nom, v: vals, type: 'ligne', coul, fmt: v => fmtV(v, st)},
+             {nom: 'Moyenne', v: vals.map(() => resume[st.k].moy), type: 'ligne', coul: 'var(--muted)', fmt: v => fmtV(v, st)}]});
+
+  // --- Liste des séances, la plus récente en haut ---
+  if (!liste.some(s => s.t === cmpSel)) cmpSel = liste[liste.length - 1].t;   // par défaut : la dernière
+  $('cmp-col').textContent = st.nom;
+  $('cmp-liste').innerHTML = liste.slice().reverse().map(s => {
+    const v = valeur(s, st), e = ecart(v, resume[st.k].moy, st.sens);
+    return `<tr data-t="${esc(s.t)}" class="${s.t === cmpSel ? 'choisi' : ''}"><td>${esc(s.t.slice(8,10) + '/' + s.t.slice(5,7) + ' ' + s.t.slice(11))}</td><td class="n">${s.min} min</td><td class="n">${fmtV(v, st)}</td><td class="n">${e}</td></tr>`;
+  }).join('');
+  $('cmp-liste').querySelectorAll('tr').forEach(r => r.onclick = () => { cmpSel = r.dataset.t; sectionComparer(); });
+
+  detailSeance(liste.find(s => s.t === cmpSel), dispo, resume, coul);
+}
+
+// Écart en % par rapport à la moyenne, avec une flèche colorée (vert = mieux, rouge = moins bien)
+function ecart(v, moy, sens){
+  if (v == null || !moy) return '–';
+  const pc = Math.round((v - moy) / moy * 100);                // écart en pourcentage
+  if (!pc) return '=';
+  const cls = sens === 0 ? '' : (pc > 0) === (sens > 0) ? 'mieux' : 'moins';   // neutre pour les BPM
+  return `<span class="${cls}">${pc > 0 ? '↑ +' : '↓ '}${pc} %</span>`;
+}
+
+// Détail de la séance choisie : chaque statistique comparée à la moyenne et au record
+function detailSeance(s, dispo, resume, coul){
+  if (!s){ $('cmp-detail').innerHTML = ''; return; }
+  const lignes = dispo.map(st => {
+    const v = valeur(s, st);
+    const record = v != null && v === resume[st.k].rec && resume[st.k].n > 1 ? ' 🏆' : '';   // record battu ce jour-là
+    return `<tr><td>${esc(st.nom)}</td><td class="n"><b>${fmtV(v, st)}</b>${record}</td><td class="n">${fmtV(resume[st.k].moy, st)}</td><td class="n">${ecart(v, resume[st.k].moy, st.sens)}</td></tr>`;
+  }).join('');
+  // Exercices : séries consécutives du même exercice regroupées ("Squat : 3 séries, 36 rép.")
+  const groupes = [];
+  (s.ex || []).filter(e => e.ty !== 39 && e.ty !== 44).forEach(e => {
+    const g = groupes[groupes.length - 1];
+    if (g && g.ty === e.ty){ g.series++; g.reps += e.n || 0; } else groupes.push({ty: e.ty, series: 1, reps: e.n || 0});
+  });
+  const exos = groupes.length ? '<h3 style="margin-top:12px">Exercices</h3><ul style="margin:0;padding-left:20px;font-size:14px">' +
+    groupes.map(g => `<li>${esc(EXOS[g.ty] || 'Exercice ' + g.ty)} : ${g.series} série${g.series > 1 ? 's' : ''}${g.reps ? ', ' + g.reps + ' répétitions' : ''}</li>`).join('') + '</ul>' : '';
+  const tracé = D.parcours.find(p => p.t === s.t);             // parcours GPS de cette séance ?
+  $('cmp-detail').innerHTML = `<h3>${esc(s.s)} du ${esc(s.t.slice(8,10) + '/' + s.t.slice(5,7) + '/' + s.t.slice(0,4) + ' à ' + s.t.slice(11))}${s.titre ? ' · ' + esc(s.titre) : ''}</h3>
+    <div class="scroll"><table><thead><tr><th></th><th class="n">Séance</th><th class="n">Moyenne</th><th class="n">Écart</th></tr></thead><tbody>${lignes}</tbody></table></div>
+    ${s.bm?.length ? '<h3 style="margin-top:12px">BPM minute par minute</h3><div class="chart petit" id="g-det-bpm"></div>' : ''}
+    ${s.vm?.some(v => v != null) ? '<h3 style="margin-top:12px">Vitesse minute par minute (km/h)</h3><div class="chart petit" id="g-det-vit"></div>' : ''}
+    ${exos}${tracé ? '<h3 style="margin-top:12px">Parcours</h3><div id="cmp-carte"></div>' : ''}`;
+  const minutes = n => Array.from({length: n}, (_, i) => i + ' min');   // étiquettes "0 min", "1 min"...
+  if (s.bm?.length) graphe($('g-det-bpm'), {x: s.bm.map(() => 0), etiquettes: minutes(s.bm.length), series: [{nom: 'BPM', v: s.bm, type: 'ligne', coul: 'var(--coeur)'}]});
+  if (s.vm?.some(v => v != null)) graphe($('g-det-vit'), {x: s.vm.map(() => 0), etiquettes: minutes(s.vm.length), series: [{nom: 'km/h', v: s.vm, type: 'ligne', coul, fmt: v => v.toFixed(1).replace('.', ',')}]});
+  if (tracé) carte($('cmp-carte'), tracé, coul);
+}
+
+// ---- Carte GPS : bibliothèque Leaflet + fond OpenStreetMap, chargés seulement au besoin ----
+const LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/';
+function chargerLeaflet(){
+  if (window.L) return Promise.resolve();                      // déjà chargée
+  return new Promise((ok, ko) => {
+    const lien = document.createElement('link');               // feuille de style de la carte
+    lien.rel = 'stylesheet'; lien.href = LEAFLET + 'leaflet.css';
+    lien.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='; lien.crossOrigin = '';   // empreinte : garantit le bon fichier
+    document.head.appendChild(lien);
+    const sc = document.createElement('script');               // programme de la carte
+    sc.src = LEAFLET + 'leaflet.js';
+    sc.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='; sc.crossOrigin = '';
+    sc.onload = ok; sc.onerror = () => ko(new Error('carte indisponible (pas de connexion ?)'));
+    document.head.appendChild(sc);
+  });
+}
+function carte(el, tracé, coul){
+  chargerLeaflet().then(() => {
+    const c = L.map(el, {scrollWheelZoom: false});             // pas de zoom à la molette (évite les accidents en défilant)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(c);
+    el.style.color = coul; const vraie = getComputedStyle(el).color;   // couleur CSS du sport -> vraie couleur (Leaflet ne lit pas les variables CSS)
+    const ligne = L.polyline(tracé.pts, {color: vraie, weight: 4}).addTo(c);
+    L.circleMarker(tracé.pts[0], {radius: 6, color: '#34c759'}).addTo(c);               // départ (vert)
+    L.circleMarker(tracé.pts[tracé.pts.length - 1], {radius: 6, color: '#ff3b30'}).addTo(c);   // arrivée (rouge)
+    c.fitBounds(ligne.getBounds(), {padding: [16, 16]});       // cadre la carte sur le parcours
+  }).catch(e => el.innerHTML = '<div class="vide">' + esc(e.message) + '</div>');
+}
+
+// ---- Alimentation et hydratation ----
+function sectionNutrition(){
+  const a = filtre(D.nutrition), e = filtre(D.hydratation);
+  $('nutrition').hidden = !D.nutrition.length && !D.hydratation.length;   // section cachée si rien n'est noté
+  if ($('nutrition').hidden) return;
+  // Calories dépensées du jour = activité + métabolisme de repos (quand l'app les a envoyées)
+  const pas = new Map(D.pas.map(j => [j.d, j]));
+  graphe($('g-nutri'), {x: a.map(j => enDate(j.d)), series: [
+    {nom: 'Mangées', v: a.map(j => j.kcal), type: 'barre', coul: 'var(--nutri)', fmt: v => nf(v) + ' kcal'},
+    {nom: 'Dépensées', v: a.map(j => pas.get(j.d)?.kcal_tot ?? null), type: 'ligne', coul: 'var(--ink)', fmt: v => nf(v) + ' kcal'}]});
+  graphe($('g-eau'), {x: e.map(j => enDate(j.d)), series: [{nom: 'Eau', v: e.map(j => j.l), type: 'barre', coul: 'var(--eau)', fmt: v => v.toFixed(2).replace('.', ',') + ' L'}]});
+  const m = k => { const v = a.map(j => j[k]).filter(x => x != null); return v.length ? moyenne(v) : null; };
+  const poids = D.poids.length ? D.poids[D.poids.length - 1].kg : null;   // dernier poids connu
+  const cases = [['kcal mangées', m('kcal'), ''], ['protéines', m('prot'), ' g'], ['glucides', m('gluc'), ' g'], ['lipides', m('lip'), ' g'],
+                 ['fibres', m('fibres'), ' g'], ['sucres', m('sucre'), ' g'], ['eau', e.length ? moyenne(e.map(j => j.l)) : null, ' L']];
+  $('t-nutri').textContent = `Alimentation et hydratation : ${a.length} jours notés sur la période`;
+  $('macros').innerHTML = cases.filter(c => c[1] != null).map(([n, v, u]) =>
+    `<div class="kpi"><b>${u === ' L' ? v.toFixed(1).replace('.', ',') : nf(v)}${u}</b><i>${n}${n === 'protéines' && poids ? ' (' + (v / poids).toFixed(1).replace('.', ',') + ' g/kg)' : ''}</i></div>`).join('') || '<div class="vide">Rien de noté sur la période.</div>';
 }
 
 // ===================================================================
@@ -843,7 +1065,7 @@ function tout(){
   // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
   // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
   $('erreurs').hidden = true; $('erreurs').textContent = '';
-  const sections = {Tendance: entete, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  const sections = {Tendance: entete, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
   for (const [nom, f] of Object.entries(sections)){
     try { f(); } catch(e){ signaler(nom, e); }
   }
@@ -899,6 +1121,10 @@ function aujourdhui(){
     ['var(--sommeil)', 'Nuit dernière', nuit ? hm(nuit.profond + nuit.rem + nuit.leger) : '–',
       nuit ? `couché ${nuit.couche}, levé ${nuit.leve}` : 'montre non portée cette nuit-là'],
   ];
+  const repas = D.nutrition.find(x => x.d === j), eau = D.hydratation.find(x => x.d === j);   // alimentation du jour (si notée)
+  if (repas) cartes.push(['var(--nutri)', 'Alimentation', nf(repas.kcal) + ' kcal',
+    [repas.prot != null && `prot. ${repas.prot} g`, repas.gluc != null && `gluc. ${repas.gluc} g`, repas.lip != null && `lip. ${repas.lip} g`].filter(Boolean).join(' · ')]);
+  if (eau) cartes.push(['var(--eau)', 'Hydratation', String(eau.l).replace('.', ',') + ' L', 'eau bue']);
   $('auj').innerHTML =
     `<div class="card grand">${anneau(pasJ / OBJECTIF_PAS, 'var(--activite)', nf(pasJ), 'sur ' + nf(OBJECTIF_PAS))}
        <div><h3><span style="background:var(--activite)"></span>Pas</h3>
@@ -1037,16 +1263,19 @@ async function lireReleves(){
 }
 
 // Champ qui porte la date selon la catégorie ('t' = date + heure, 'd' = date seule)
-const CLE_DATE = {seances: 't', fc_repos: 't', tension: 't'};
+const CLE_DATE = {seances: 't', fc_repos: 't', tension: 't', parcours: 't', glycemie: 't'};
 
 // Fusionne l'historique (archive) et les relevés en direct en un seul objet D
 // Règle, catégorie par catégorie : l'archive fait foi jusqu'à son dernier jour,
 // les relevés en direct prennent le relais après (jamais de doublon).
 function fusionner(archive, releves){
-  const d = {pas:[], seances:[], stress:[], hrv:[], sommeil:[], poids:[], spo2:[], temp:[], resp:[], fc_repos:[], bpm_jour:[], tension:[], fcmax: 190};
+  const d = {pas:[], seances:[], stress:[], hrv:[], sommeil:[], poids:[], spo2:[], temp:[], resp:[], fc_repos:[], bpm_jour:[], tension:[],
+             parcours:[], nutrition:[], hydratation:[], etages:[], vo2:[], glycemie:[], corps:[], fcmax: 190};   // listes vides par défaut
   Object.assign(d, archive || {});                             // l'historique remplace les listes vides
   const parCat = {};                                           // catégorie -> liste de résumés
   releves.forEach(r => (parCat[r.categorie] ||= []).push(r.donnees));
+  // Ancien nom donné par l'app ("Musculation") -> nom actuel ("Salle de sport")
+  (parCat.seances || []).forEach(x => { if (x.s === 'Musculation') x.s = 'Salle de sport'; });
   for (const [cat, liste] of Object.entries(parCat)){
     const k = CLE_DATE[cat] || 'd';                            // champ de date à utiliser
     const ancien = d[cat] || [];                               // listes de l'archive (déjà triées)
@@ -1190,7 +1419,12 @@ function resumeCoach(){
     if (n) morceaux.push(`nuit ${h(n.profond + n.rem + n.leger)} (couché ${n.couche}, levé ${n.leve}, profond ${n.profond} min, paradoxal ${n.rem} min, éveil ${n.eveil} min)`);
     if (st) morceaux.push(`stress ${st.v}/100`);
     const se = D.seances.filter(s => s.t.startsWith(j));     // séances du jour
-    if (se.length) morceaux.push('séances : ' + se.map(s => `${s.s} ${s.t.slice(11)} ${s.min} min${s.km ? ' ' + s.km + ' km' : ''}${s.bpm ? ' BPM moy ' + s.bpm + ' max ' + s.max : ''}${s.kcal ? ' ' + s.kcal + ' kcal' : ''}`).join(' ; '));
+    if (se.length) morceaux.push('séances : ' + se.map(s => `${s.s} ${s.t.slice(11)} ${s.min} min${s.km ? ' ' + s.km + ' km' : ''}${s.kmh ? ' ' + s.kmh + ' km/h' : ''}${s.vmax ? ' (max ' + s.vmax + ')' : ''}` +
+      `${s.bpm ? ' BPM moy ' + s.bpm + ' max ' + s.max : ''}${s.kcal ? ' ' + s.kcal + ' kcal' : ''}${s.cad ? ' cadence ' + s.cad : ''}${s.dp ? ' D+ ' + s.dp + ' m' : ''}${s.tours ? ' ' + s.tours + ' longueurs' : ''}` +
+      `${s.ex?.length ? ' exercices : ' + s.ex.filter(e => e.ty !== 39 && e.ty !== 44).map(e => (EXOS[e.ty] || 'exo') + (e.n ? ' ' + e.n + ' rép' : '')).join(', ') : ''}`).join(' ; '));
+    const nu = D.nutrition.find(x => x.d === j), hy = D.hydratation.find(x => x.d === j);
+    if (nu) morceaux.push(`mangé ${nu.kcal} kcal (prot ${nu.prot ?? '?'} g, gluc ${nu.gluc ?? '?'} g, lip ${nu.lip ?? '?'} g)` + (nu.repas?.length ? ' : ' + nu.repas.map(r => `${r.h} ${r.nom || 'repas'}${r.kcal ? ' ' + r.kcal + ' kcal' : ''}`).join(', ') : ''));
+    if (hy) morceaux.push(`eau ${hy.l} L`);
     if (morceaux.length) L.push(`${j} : ${morceaux.join(' | ')}`);
   }
   // --- b) Tout l'historique, mois par mois ---
@@ -1213,6 +1447,19 @@ function resumeCoach(){
   L.push('Tension : ' + derniers(D.tension || [], x => `${x.t} ${x.sys}/${x.dia}`));
   L.push('Respiration nocturne : ' + derniers(D.resp, x => `${x.d} ${x.v}/min`));
   L.push('Température cutanée : ' + derniers(D.temp, x => `${x.d} ${x.v} °C`));
+  L.push('VO2 max : ' + derniers(D.vo2, x => `${x.d} ${x.v}`));
+  L.push('Glycémie : ' + derniers(D.glycemie, x => `${x.t} ${x.v} mmol/L`, 10));
+  L.push('Composition : ' + derniers(D.corps, x => `${x.d}${x.maigre ? ' maigre ' + x.maigre + ' kg' : ''}${x.os ? ' os ' + x.os + ' kg' : ''}${x.eau ? ' eau ' + x.eau + ' kg' : ''}${x.taille ? ' taille ' + x.taille + ' cm' : ''}`));
+  // --- d) Bilan par sport : 3 derniers mois comparés aux 3 mois d'avant ---
+  L.push('\n### Par sport (3 derniers mois vs 3 mois précédents)');
+  const il = k => { const x = new Date(); x.setMonth(x.getMonth() - k); return isoJour(x); };
+  const recent = D.seances.filter(s => s.t >= il(3)), avant = D.seances.filter(s => s.t >= il(6) && s.t < il(3));
+  for (const sp of [...new Set(recent.concat(avant).map(s => s.s))]){
+    const bilan = l => { const x = l.filter(s => s.s === sp); if (!x.length) return 'aucune';
+      const m = (f) => { const v = x.map(f).filter(v => v); return v.length ? (Math.round(moyenne(v) * 10) / 10) : '–'; };
+      return `${x.length} séances, durée moy ${m(s => s.min)} min, km moy ${m(s => s.km)}, vitesse moy ${m(s => s.kmh)} km/h, BPM moy ${m(s => s.bpm)}, kcal moy ${m(s => s.kcal)}`; };
+    L.push(`${sp} : récent ${bilan(recent)} | avant ${bilan(avant)}`);
+  }
   return L.join('\n');
 }
 
