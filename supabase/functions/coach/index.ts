@@ -1,0 +1,154 @@
+// =============================================================================
+// coach/index.ts : le "cerveau" du coach santé, qui tourne chez Supabase
+// (une "Edge Function" = un petit programme lancé à chaque question).
+// -----------------------------------------------------------------------------
+// Pourquoi un programme côté serveur ? La clé Gemini doit rester secrète :
+// si elle était dans la page web, n'importe qui pourrait la lire. Ici, elle est
+// rangée dans les "secrets" Supabase (GEMINI_API_KEY) et la page ne la voit jamais.
+//
+// Déroulement d'une question (comme un grafcet) :
+//   1) vérifier qui pose la question (jeton de connexion de la page)
+//   2) si un document est joint : en extraire le texte et le ranger
+//   3) relire l'historique de la discussion et tous les documents
+//   4) envoyer à Gemini : consignes + tes stats + documents + historique + question,
+//      avec la recherche Google activée
+//   5) ranger la question et la réponse dans l'historique, puis répondre à la page
+// =============================================================================
+
+// Modèle Gemini utilisé : offre gratuite + recherche Google gratuite (500 par jour)
+const MODELE = "gemini-2.5-flash";
+// Adresse de l'API Gemini pour ce modèle
+// (GEMINI_URL ne sert qu'aux tests : il remplace Gemini par un faux serveur)
+const GEMINI = Deno.env.get("GEMINI_URL") ??
+  `https://generativelanguage.googleapis.com/v1beta/models/${MODELE}:generateContent`;
+// Nombre de messages d'historique renvoyés à Gemini (pour qu'il se souvienne de la discussion)
+const HISTORIQUE = 30;
+// Taille maximale du texte des documents envoyé à chaque question (en caractères)
+const MAX_DOCS = 60000;
+
+// En-têtes "CORS" : autorisent la page GitHub Pages (autre site) à appeler ce programme
+const CORS = {
+  "Access-Control-Allow-Origin": "*",                                           // tout site (la sécurité vient du jeton)
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", // en-têtes acceptés
+  "Access-Control-Allow-Methods": "POST, OPTIONS",                              // méthodes acceptées
+};
+
+// Petite fonction pour répondre en JSON avec les en-têtes CORS
+const json = (corps: unknown, statut = 200) =>
+  new Response(JSON.stringify(corps), { status: statut, headers: { ...CORS, "Content-Type": "application/json" } });
+
+// Consignes permanentes données au coach (son "rôle")
+const CONSIGNES = `Tu es le coach santé personnel de Paul, étudiant en automatisme en France.
+Tu réponds toujours en français, de façon claire, bienveillante et concrète.
+Tu t'appuies D'ABORD sur ses statistiques réelles (fournies ci-dessous, issues de sa Galaxy Watch 8 et de Samsung Health) :
+cite des chiffres précis, des dates et des tendances. Ensuite seulement sur des connaissances générales et la recherche internet.
+Quand tu utilises internet, privilégie les sources fiables (organismes de santé, études, sites médicaux reconnus).
+Tu peux analyser les documents qu'il t'envoie (analyses de sang, comptes rendus, programmes...).
+Tu n'es pas médecin : pas de diagnostic. Si une donnée ou un symptôme paraît inquiétant, conseille de consulter un professionnel, sans dramatiser.
+Réponds de façon concise (listes courtes, **gras** pour l'essentiel). Pas de tableau.`;
+
+// -----------------------------------------------------------------------------
+// Programme principal : appelé à chaque requête de la page
+// -----------------------------------------------------------------------------
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS }); // "pré-vol" du navigateur
+  try {
+    // ---------- 1) Qui pose la question ? ----------
+    const url = Deno.env.get("SUPABASE_URL")!;                  // adresse du projet (fournie par Supabase)
+    const auth = req.headers.get("Authorization") ?? "";       // "Bearer <jeton de connexion>"
+    const apikey = req.headers.get("apikey") ?? "";             // clé publique envoyée par la page
+    const entetes = { apikey, Authorization: auth };            // en-têtes réutilisés pour lire/écrire la base
+    const moi = await fetch(`${url}/auth/v1/user`, { headers: entetes }); // demande à Supabase qui est connecté
+    if (!moi.ok) return json({ erreur: "Non connecté" }, 401);  // jeton absent ou expiré : refus
+
+    const cle = Deno.env.get("GEMINI_API_KEY");                // clé Gemini rangée dans les secrets
+    if (!cle) return json({ erreur: "Clé GEMINI_API_KEY absente des secrets Supabase" }, 500);
+
+    // Contenu envoyé par la page
+    const { question, stats, fichier } = await req.json() as {
+      question: string;                                          // texte de la question
+      stats: string;                                             // résumé de tes stats calculé par la page
+      fichier?: { nom: string; mime: string; data: string };    // document joint (encodé en base64), facultatif
+    };
+    if (!question?.trim() && !fichier) return json({ erreur: "Question vide" }, 400);
+
+    // Raccourcis pour lire et écrire dans la base (les règles RLS s'appliquent : seulement TES lignes)
+    const lireBase = (chemin: string) =>
+      fetch(`${url}/rest/v1/${chemin}`, { headers: entetes }).then((r) => r.json());
+    const ecrireBase = (table: string, lignes: unknown) =>
+      fetch(`${url}/rest/v1/${table}`, {
+        method: "POST",
+        headers: { ...entetes, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify(lignes),
+      });
+
+    // ---------- 2) Document joint : on extrait son texte une fois pour toutes ----------
+    if (fichier) {
+      const extrait = await gemini(cle, {
+        contents: [{
+          role: "user",
+          parts: [
+            { inline_data: { mime_type: fichier.mime, data: fichier.data } },  // le fichier lui-même
+            { text: "Retranscris fidèlement tout le contenu utile de ce document (valeurs, unités, normes, dates, conclusions), en texte simple, sans commentaire." },
+          ],
+        }],
+      });
+      await ecrireBase("coach_documents", { nom: fichier.nom, texte: extrait.texte }); // rangé pour les prochaines questions
+    }
+
+    // ---------- 3) Historique + documents ----------
+    const anciens = (await lireBase(
+      `coach_messages?select=role,texte&order=id.desc&limit=${HISTORIQUE}`,   // les 30 derniers, du plus récent au plus ancien
+    ) as { role: string; texte: string }[]).reverse();                         // remis dans l'ordre chronologique
+    const docs = await lireBase("coach_documents?select=nom,texte,cree&order=id.asc") as
+      { nom: string; texte: string; cree: string }[];
+    let texteDocs = docs.map((d) => `### ${d.nom} (envoyé le ${d.cree.slice(0, 10)})\n${d.texte}`).join("\n\n");
+    if (texteDocs.length > MAX_DOCS) texteDocs = texteDocs.slice(-MAX_DOCS);   // garde les plus récents si trop long
+
+    // ---------- 4) Appel de Gemini avec la recherche Google ----------
+    const q = question?.trim() || `Voici le document « ${fichier!.nom} ». Analyse-le en lien avec mes statistiques.`;
+    const contenus: { role: string; parts: unknown[] }[] =
+      anciens.map((m) => ({ role: m.role, parts: [{ text: m.texte }] }));      // la discussion passée
+    const parts: unknown[] = [{ text: q }];                                               // la nouvelle question
+    if (fichier) parts.unshift({ inline_data: { mime_type: fichier.mime, data: fichier.data } }); // + le fichier
+    contenus.push({ role: "user", parts });
+    const rep = await gemini(cle, {
+      system_instruction: {                                     // consignes + données personnelles
+        parts: [{ text: `${CONSIGNES}\n\nDate du jour : ${new Date().toISOString().slice(0, 10)}\n\n## Statistiques de Paul\n${stats}\n\n## Documents de Paul\n${texteDocs || "(aucun)"}` }],
+      },
+      contents: contenus,
+      tools: [{ google_search: {} }],                           // autorise Gemini à chercher sur internet
+    });
+
+    // ---------- 5) Historique + réponse ----------
+    await ecrireBase("coach_messages", [
+      { role: "user", texte: q, document: fichier?.nom ?? null },             // ta question
+      { role: "model", texte: rep.texte, sources: rep.sources },              // la réponse et ses sources
+    ]);
+    return json({ texte: rep.texte, sources: rep.sources });
+  } catch (e) {
+    return json({ erreur: String((e as Error).message ?? e) }, 500);         // toute erreur est renvoyée à la page
+  }
+});
+
+// -----------------------------------------------------------------------------
+// Appel de l'API Gemini ; renvoie le texte de la réponse et les liens utilisés
+// -----------------------------------------------------------------------------
+async function gemini(cle: string, corps: unknown) {
+  const r = await fetch(GEMINI, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": cle }, // la clé passe dans un en-tête
+    body: JSON.stringify(corps),
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(`Gemini ${r.status} : ${d?.error?.message ?? "erreur inconnue"}`); // ex. quota dépassé
+  const cand = d.candidates?.[0];                                             // première (et seule) réponse
+  const texte = (cand?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+  // Liens des pages web consultées (recherche Google), sans doublon
+  const vus = new Set<string>();
+  const sources = (cand?.groundingMetadata?.groundingChunks ?? [])
+    .map((c: { web?: { uri: string; title: string } }) => c.web)
+    .filter((w: { uri: string } | undefined) => w && !vus.has(w.uri) && vus.add(w.uri))
+    .map((w: { uri: string; title: string }) => ({ titre: w.title, lien: w.uri }));
+  return { texte: texte || "Désolé, je n'ai pas pu répondre. Réessaie.", sources };
+}

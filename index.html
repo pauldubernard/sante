@@ -110,6 +110,31 @@ th{color:var(--muted);font-weight:600}
 td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
 details{margin-top:12px}
+/* ---- Coach virtuel : bulle ronde en bas à droite + panneau de discussion ---- */
+#coach-btn{position:fixed;right:18px;bottom:18px;z-index:20;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;
+  background:var(--ink);color:var(--bg);font-size:26px;box-shadow:0 6px 20px rgb(0 0 0/.25)}                 /* bouton rond flottant */
+#coach{position:fixed;right:18px;bottom:88px;z-index:21;width:min(420px,calc(100vw - 36px));height:min(640px,calc(100dvh - 110px));
+  background:var(--card);border-radius:22px;box-shadow:0 10px 40px rgb(0 0 0/.3);display:flex;flex-direction:column;overflow:hidden}
+#coach[hidden]{display:none}                                                   /* panneau fermé */
+@media (max-width:560px){#coach{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}}                  /* plein écran sur téléphone */
+.c-tete{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+.c-tete b{flex:1;font-size:17px}                                               /* titre "Coach santé" */
+.c-tete button{border:0;background:none;color:var(--muted);font-size:14px;cursor:pointer;min-height:32px}
+#coach-fil{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}                 /* zone des messages */
+.c-msg{max-width:88%;padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.c-msg.user{align-self:flex-end;background:var(--activite);color:#fff;border-bottom-right-radius:6px}      /* tes messages, à droite */
+.c-msg.model{align-self:flex-start;background:var(--bg);border-bottom-left-radius:6px}                       /* réponses du coach, à gauche */
+.c-msg ul{margin:4px 0;padding-left:20px}
+.c-msg a{color:inherit}
+.c-src{font-size:12px;color:var(--muted);margin-top:6px}                      /* liste des sources internet */
+.c-doc{font-size:12px;opacity:.85;margin-bottom:4px}                           /* "📎 nom du document" */
+.c-attente{align-self:flex-start;color:var(--muted);font-size:14px}            /* "Le coach réfléchit…" */
+#coach-f{display:flex;gap:6px;align-items:flex-end;padding:10px;border-top:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+#coach-q{flex:1;resize:none;border:0;border-radius:18px;padding:9px 13px;background:var(--bg);color:var(--ink);font:inherit;max-height:120px}
+#coach-f .rond{width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;flex:none;display:grid;place-items:center;font-size:18px}
+#coach-pj{background:var(--bg);color:var(--ink)}                               /* bouton trombone */
+#coach-env{background:var(--activite);color:#fff}                              /* bouton envoyer */
+#coach-fichier-nom{font-size:12px;color:var(--muted);padding:0 14px 6px}       /* fichier prêt à partir */
 summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:32px}
 .vide{color:var(--muted);font-size:14px;padding:30px 0}
 /* ---- bilan annuel ---- */
@@ -327,6 +352,23 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
 </section>
 <footer id="pied"></footer>
 </main>
+<!-- ===== Coach virtuel ===== -->
+<button id="coach-btn" type="button" aria-label="Ouvrir le coach santé">💬</button>   <!-- bulle ronde -->
+<aside id="coach" hidden aria-label="Coach santé">
+  <div class="c-tete">
+    <b>Coach santé</b>
+    <button id="coach-nouv" type="button">Nouvelle discussion</button>   <!-- efface l'historique -->
+    <button id="coach-x" type="button" aria-label="Fermer">✕</button>    <!-- ferme le panneau -->
+  </div>
+  <div id="coach-fil"></div>                                              <!-- messages -->
+  <div id="coach-fichier-nom" hidden></div>                               <!-- document prêt à être envoyé -->
+  <form id="coach-f">
+    <label class="rond" id="coach-pj" title="Joindre un document (PDF, photo, texte)">📎
+      <input type="file" id="coach-fichier" accept=".pdf,image/*,.txt,.csv" hidden></label>
+    <textarea id="coach-q" rows="1" placeholder="Pose ta question…"></textarea>
+    <button class="rond" id="coach-env" type="submit" aria-label="Envoyer">➤</button>
+  </form>
+</aside>
 </div>  <!-- fin de #contenu -->
 
 <script>
@@ -1122,6 +1164,155 @@ $('fichier').addEventListener('change', async () => {
   } catch(err){ $('msg-cnx').textContent = 'Import impossible : ' + err.message; }
 });
 $('sans-archive').onclick = () => { $('import').hidden = true; demarrer(true).catch(err => $('msg-cnx').textContent = 'Erreur : ' + err.message); };
+
+// ===================================================================
+// 7) COACH VIRTUEL
+// La page envoie la question + un résumé de tes stats au programme "coach"
+// hébergé chez Supabase, qui interroge Gemini (avec recherche Google) et
+// garde l'historique. La clé Gemini n'est jamais dans cette page.
+// ===================================================================
+
+// Résumé texte de tes statistiques, envoyé au coach à chaque question
+function resumeCoach(){
+  const L = [];                                                // lignes du résumé
+  const h = m => (m / 60).toFixed(1).replace('.', ',') + ' h'; // minutes -> "6,8 h"
+  const parJour = (tab, cle = 'd') => new Map(tab.map(x => [x[cle].slice(0, 10), x]));   // date -> élément
+  const pas = parJour(D.pas), coeur = parJour(D.bpm_jour), nuit = parJour(D.sommeil), stress = parJour(D.stress);
+  L.push(`FC max utilisée pour les zones : ${D.fcmax} BPM. Objectif de pas : ${OBJECTIF_PAS}/jour.`);
+  // --- a) Les 30 derniers jours, jour par jour ---
+  L.push('\n### 30 derniers jours (jour par jour)');
+  for (let i = 0; i < 30; i++){
+    const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - i);   // jour i avant aujourd'hui
+    const j = isoJour(x), morceaux = [];
+    const p = pas.get(j), c = coeur.get(j), n = nuit.get(j), st = stress.get(j);
+    if (p) morceaux.push(`${p.p} pas, ${p.km} km, ${p.kcal} kcal d'activité, ${p.min} min actives`);
+    if (c) morceaux.push(`cœur moy ${c.moy} (min ${c.min}, max ${c.max})`);
+    if (n) morceaux.push(`nuit ${h(n.profond + n.rem + n.leger)} (couché ${n.couche}, levé ${n.leve}, profond ${n.profond} min, paradoxal ${n.rem} min, éveil ${n.eveil} min)`);
+    if (st) morceaux.push(`stress ${st.v}/100`);
+    const se = D.seances.filter(s => s.t.startsWith(j));     // séances du jour
+    if (se.length) morceaux.push('séances : ' + se.map(s => `${s.s} ${s.t.slice(11)} ${s.min} min${s.km ? ' ' + s.km + ' km' : ''}${s.bpm ? ' BPM moy ' + s.bpm + ' max ' + s.max : ''}${s.kcal ? ' ' + s.kcal + ' kcal' : ''}`).join(' ; '));
+    if (morceaux.length) L.push(`${j} : ${morceaux.join(' | ')}`);
+  }
+  // --- b) Tout l'historique, mois par mois ---
+  L.push('\n### Historique mois par mois (moyennes)');
+  const moisListe = [...new Set(D.pas.map(x => x.d.slice(0, 7)))].sort();   // "2025-08", "2025-09"...
+  const moy = (tab, f) => { const v = tab.map(f).filter(x => x != null && !isNaN(x)); return v.length ? Math.round(moyenne(v) * 10) / 10 : '–'; };
+  for (const m of moisListe){
+    const dans = t => t.filter(x => (x.d || x.t).startsWith(m)); // éléments du mois m
+    const se = dans(D.seances);
+    L.push(`${m} : ${moy(dans(D.pas), x => x.p)} pas/jour ; ${se.length} séances (${h(se.reduce((a, s) => a + s.min, 0))}, BPM moy ${moy(se, s => s.bpm)}) ; ` +
+      `sommeil ${moy(dans(D.sommeil), n => (n.profond + n.rem + n.leger) / 60)} h ; stress ${moy(dans(D.stress), x => x.v)} ; poids ${moy(dans(D.poids), x => x.kg)} kg`);
+  }
+  // --- c) Dernières mesures ponctuelles ---
+  L.push('\n### Dernières mesures');
+  const derniers = (tab, f, k = 5) => tab.slice(-k).map(f).join(' ; ') || 'aucune';
+  L.push('Poids : ' + derniers(D.poids, x => `${x.d} ${x.kg} kg${x.gras != null ? ', gras ' + x.gras + ' %' : ''}${x.muscle != null ? ', muscle ' + x.muscle + ' kg' : ''}`));
+  L.push('SpO2 : ' + derniers(D.spo2, x => `${x.d} ${x.v} %`));
+  L.push('HRV : ' + derniers(D.hrv, x => `${x.d} ${x.v} ms`));
+  L.push('BPM au repos : ' + derniers(D.fc_repos, x => `${x.t} ${x.v}`));
+  L.push('Tension : ' + derniers(D.tension || [], x => `${x.t} ${x.sys}/${x.dia}`));
+  L.push('Respiration nocturne : ' + derniers(D.resp, x => `${x.d} ${x.v}/min`));
+  L.push('Température cutanée : ' + derniers(D.temp, x => `${x.d} ${x.v} °C`));
+  return L.join('\n');
+}
+
+// Mise en forme très simple du texte du coach (gras, listes, liens), après neutralisation du HTML
+function miseEnForme(t){
+  let x = esc(t);                                              // sécurité : aucun HTML venu de l'extérieur
+  x = x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');                // **gras**
+  x = x.replace(/^#{1,4} (.+)$/gm, '<b>$1</b>');               // ### titre -> gras
+  x = x.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');   // [texte](lien)
+  x = x.replace(/((?:^[ \t]*[-*] .+(?:\n|$))+)/gm, bloc =>      // suite de lignes "- ..." -> liste à puces
+    '<ul>' + bloc.trim().split('\n').map(l => '<li>' + l.replace(/^[ \t]*[-*] /, '') + '</li>').join('') + '</ul>');
+  return x.replace(/\n/g, '<br>').replace(/<\/ul><br>/g, '</ul>');   // retours à la ligne
+}
+
+// Ajoute une bulle de message dans le fil
+function bulle(m){
+  const div = document.createElement('div');
+  div.className = 'c-msg ' + m.role;                           // "user" (toi) ou "model" (coach)
+  div.innerHTML = (m.document ? `<div class="c-doc">📎 ${esc(m.document)}</div>` : '') +
+    (m.role === 'model' ? miseEnForme(m.texte) : esc(m.texte).replace(/\n/g, '<br>')) +
+    (m.sources?.length ? '<div class="c-src">Sources : ' + m.sources.map(s => `<a href="${esc(s.lien)}" target="_blank" rel="noopener">${esc(s.titre)}</a>`).join(', ') + '</div>' : '');
+  $('coach-fil').appendChild(div);
+  $('coach-fil').scrollTop = $('coach-fil').scrollHeight;    // fait défiler jusqu'en bas
+}
+
+let coachCharge = false;                                       // historique déjà lu ?
+let coachFichier = null;                                       // document en attente {nom, mime, data}
+
+// Ouvre le panneau ; la première fois, relit l'historique de la discussion
+$('coach-btn').onclick = async () => {
+  $('coach').hidden = !$('coach').hidden;                      // ouvre / ferme
+  if ($('coach').hidden || coachCharge) return;
+  coachCharge = true;
+  try {
+    const anciens = await api('/rest/v1/coach_messages?select=role,texte,sources,document&order=id.asc&limit=300');
+    if (!anciens.length) bulle({role: 'model', texte: 'Salut Paul ! Je connais toutes tes statistiques. Pose-moi une question, ou joins un document (analyse de sang, programme…) avec le trombone 📎.'});
+    anciens.forEach(bulle);
+  } catch(e){ bulle({role: 'model', texte: 'Impossible de lire l\'historique : ' + e.message}); }
+  $('coach-q').focus();
+};
+$('coach-x').onclick = () => $('coach').hidden = true;         // bouton ✕
+
+// "Nouvelle discussion" : efface l'historique (les documents restent connus du coach)
+$('coach-nouv').onclick = async () => {
+  if (!confirm('Effacer toute la discussion ? Les documents envoyés restent connus du coach.')) return;
+  try { await api('/rest/v1/coach_messages?id=gt.0', {methode: 'DELETE'}); $('coach-fil').innerHTML = ''; }
+  catch(e){ bulle({role: 'model', texte: 'Effacement impossible : ' + e.message}); }
+};
+
+// Choix d'un document : lu et encodé en base64 (texte transportable dans du JSON)
+$('coach-fichier').onchange = () => {
+  const f = $('coach-fichier').files[0];
+  if (!f) return;
+  if (f.size > 8e6){ alert('Fichier trop lourd (8 Mo maximum).'); return; }
+  const lecteur = new FileReader();
+  lecteur.onload = () => {
+    coachFichier = {nom: f.name, mime: f.type || 'application/pdf', data: String(lecteur.result).split(',')[1]};   // retire "data:...;base64,"
+    $('coach-fichier-nom').textContent = '📎 ' + f.name + ' (sera envoyé avec ton message)';
+    $('coach-fichier-nom').hidden = false;
+  };
+  lecteur.readAsDataURL(f);                                    // lecture asynchrone
+  $('coach-fichier').value = '';                               // permet de rechoisir le même fichier
+};
+
+// Entrée = envoyer ; Maj + Entrée = retour à la ligne
+$('coach-q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('coach-f').requestSubmit(); } });
+
+// Appel du programme "coach" chez Supabase ; renouvelle la connexion une fois si elle a expiré
+async function appelCoach(corps, essai = 1){
+  const r = await fetch(SUPABASE_URL + '/functions/v1/coach', {
+    method: 'POST',
+    headers: {apikey: SUPABASE_CLE, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json'},
+    body: JSON.stringify(corps)});
+  if (r.status === 401 && essai === 1 && await reprendre()) return appelCoach(corps, 2);   // jeton expiré : on renouvelle
+  const d = await r.json().catch(() => ({erreur: 'réponse illisible (' + r.status + ')'}));
+  if (!r.ok || d.erreur) throw new Error(d.erreur || d.message || r.status);
+  return d;
+}
+
+// Envoi d'une question
+$('coach-f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const question = $('coach-q').value.trim();
+  if (!question && !coachFichier) return;                      // rien à envoyer
+  const fichier = coachFichier;
+  bulle({role: 'user', texte: question || 'Analyse ce document.', document: fichier?.nom});
+  $('coach-q').value = ''; coachFichier = null; $('coach-fichier-nom').hidden = true;
+  $('coach-env').disabled = true;                              // évite les doubles envois
+  const attente = document.createElement('div');
+  attente.className = 'c-attente'; attente.textContent = fichier ? 'Le coach lit ton document…' : 'Le coach réfléchit…';
+  $('coach-fil').appendChild(attente); $('coach-fil').scrollTop = $('coach-fil').scrollHeight;
+  try {
+    const rep = await appelCoach({question, stats: resumeCoach(), fichier});
+    bulle({role: 'model', texte: rep.texte, sources: rep.sources});
+  } catch(err){
+    bulle({role: 'model', texte: '⚠️ ' + err.message});
+  } finally {
+    attente.remove(); $('coach-env').disabled = false;
+  }
+});
 
 // --- Au chargement de la page ---
 try { const p = localStorage.getItem('periode'); if (p !== null) mois = +p; } catch(e) {}  // période mémorisée
