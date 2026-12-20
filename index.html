@@ -190,6 +190,41 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
 .navt button:disabled{opacity:.35;cursor:default}
 .navt button:focus-visible,.navt input:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
 #lib-periode{font-weight:700;font-size:15px;margin-inline-start:4px}
+/* ---- calendrier (fenêtre de choix des dates, façon site de réservation) ---- */
+#cal{border:0;border-radius:20px;padding:18px;background:var(--card);color:var(--ink);max-width:96vw}   /* boîte arrondie */
+#cal::backdrop{background:rgba(0,0,0,.45)}                     /* fond assombri derrière la boîte */
+.cal-tete{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}   /* ‹ mois année › */
+.cal-tete select{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--rule);background:var(--card);color:var(--ink);padding:0 8px}
+.cal-tete button,.cal-pied button{min-height:44px;min-width:44px}
+.cal-tete>button{font:600 20px system-ui,sans-serif;border:0;border-radius:22px;background:var(--bg);color:var(--ink);cursor:pointer}
+.cal-tete>button:disabled{opacity:.3;cursor:default}
+#cal-grilles{display:flex;gap:28px;margin-top:12px;justify-content:center}   /* 1 ou 2 mois côte à côte */
+.cal-mois h4{text-align:center;margin:4px 0 8px;font-size:16px}
+.cal-grille{display:grid;grid-template-columns:repeat(7,44px);row-gap:2px}  /* 7 colonnes = lundi → dimanche */
+.cal-j{text-align:center;font-size:12px;color:var(--muted);padding-bottom:4px}   /* initiales des jours */
+.cal-grille button{height:44px;border:0;background:none;color:var(--ink);font:15px system-ui,sans-serif;cursor:pointer;padding:0}
+.cal-grille button:disabled{opacity:.3;cursor:default}         /* jours futurs : non cliquables */
+.cal-grille button.dans{background:color-mix(in srgb,var(--c1) 20%,transparent)}   /* jours compris dans la période : surlignés */
+.cal-grille button.debut{border-radius:22px 0 0 22px}          /* arrondi à gauche du 1er jour */
+.cal-grille button.fin{border-radius:0 22px 22px 0}            /* arrondi à droite du dernier jour */
+.cal-grille button.debut.fin{border-radius:22px}               /* un seul jour : rond complet */
+.cal-grille button.bout{background:var(--c1);color:#fff;font-weight:700}   /* 1er et dernier jour : pastille pleine */
+.cal-grille button.auj{text-decoration:underline;text-underline-offset:4px}   /* aujourd'hui souligné */
+.cal-grille button:focus-visible{outline:3px solid var(--c1);outline-offset:-3px}
+#cal-info{text-align:center;font-size:15px;min-height:1.4em;margin:12px 0 4px}
+.cal-pied{display:flex;gap:10px;justify-content:flex-end}
+/* ---- comparaison avec la population ---- */
+.pop .card{display:flex;flex-direction:column;gap:6px}
+.pop b.v{font-size:28px;font-weight:800;line-height:1.1}
+.jauge{position:relative;height:12px;border-radius:6px;margin:10px 0 4px;background:linear-gradient(90deg,var(--z2),var(--stress) 45%,var(--activite))}   /* rouge → orange → vert */
+.jauge i{position:absolute;top:-5px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}   /* curseur « toi » */
+.jauge-leg{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.pop .def{font-size:14px;color:var(--muted);margin:0}
+.pop .avis{font-size:15px;margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.pop .src{font-size:12px;color:var(--muted);margin:0}
+.profil{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px;font-size:15px}
+.profil select{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--rule);background:var(--card);color:var(--ink);padding:0 8px}
+details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
 @media(max-width:600px){.chart{height:200px}table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.anneau circle.prog{transition:stroke-dashoffset .8s ease}}
 </style>
@@ -222,7 +257,7 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
   <!-- Navigation jour par jour : jour précédent, choix d'une date, jour suivant, retour à aujourd'hui -->
   <div class="navt" style="margin-top:12px">
     <button id="j-prec" type="button" aria-label="Jour précédent">‹</button>
-    <input id="j-choix" type="date" aria-label="Choisir un jour">
+    <button id="j-choix" type="button" aria-haspopup="dialog">📅 Choisir un jour</button>   <!-- ouvre le calendrier -->
     <button id="j-suiv" type="button" aria-label="Jour suivant">›</button>
     <button id="j-auj" type="button">Aujourd'hui</button>
   </div>
@@ -234,14 +269,37 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
 <!-- ======================= CHOIX DE LA PÉRIODE ======================= -->
 
 
+<!-- ======================= FENÊTRE CALENDRIER ======================= -->
+<!-- <dialog> = fenêtre qui passe au-dessus de la page ; ouverte par « Choisir un jour » ou « Dates… » -->
+<dialog id="cal" aria-labelledby="cal-titre">
+  <h3 id="cal-titre" style="margin:0 0 10px;text-align:center">Choisir des dates</h3>
+  <div class="cal-tete">
+    <button id="cal-prec" type="button" aria-label="Mois précédent">‹</button>
+    <select id="cal-mois" aria-label="Mois"></select>      <!-- saut direct à un mois -->
+    <select id="cal-an" aria-label="Année"></select>       <!-- saut direct à une année -->
+    <button id="cal-suiv" type="button" aria-label="Mois suivant">›</button>
+  </div>
+  <div id="cal-grilles"></div>                             <!-- 1 mois (téléphone) ou 2 mois (PC) -->
+  <p id="cal-info" role="status"></p>                      <!-- « du 3 au 9 mars 2025 (7 jours) » -->
+  <div class="cal-pied">
+    <button class="btn sec" id="cal-annuler" type="button">Annuler</button>
+    <button class="btn" id="cal-ok" type="button">Valider</button>
+  </div>
+</dialog>
+
 <main>
 <nav><div class="in navt" id="periodes">
-  <!-- Choix de la durée -->
+  <!-- Périodes du calendrier : semaine (lundi → dimanche), mois (1er → fin), année (1er janvier → 31 décembre) -->
+  <button data-p="semaine">Cette semaine</button>
+  <button data-p="moiscal">Ce mois-ci</button>
+  <button data-p="annee">Cette année</button>
+  <!-- Durées glissantes : les N derniers mois jusqu'à aujourd'hui -->
   <button data-m="1">1 mois</button>
   <button data-m="3">3 mois</button>
   <button data-m="6">6 mois</button>
   <button data-m="12">1 an</button>
   <button data-m="0">Tout</button>
+  <button id="p-cal" type="button" aria-haspopup="dialog">📅 Dates…</button>   <!-- dates libres : un jour ou une plage -->
   <!-- Déplacement de la fenêtre dans le temps : période précédente / suivante -->
   <button id="p-prec" type="button" aria-label="Période précédente">‹</button>
   <button id="p-suiv" type="button" aria-label="Période suivante">›</button>
@@ -252,6 +310,21 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
   <h2 id="titre">Tendance</h2>         <!-- tendance des 30 derniers jours -->
   <p id="soustitre"></p>
   <div class="kpis" id="kpis"></div>                   <!-- chiffres clés 30 j vs 30 j précédents -->
+</section>
+<!-- ======================= TOI ET LA POPULATION ======================= -->
+<section id="population" style="--sc:var(--ink)">
+  <h2>Toi et la population</h2>
+  <p class="lead">Où te situes-tu par rapport aux autres adultes, sur la période choisie ? Ce sont des <b>estimations</b> à partir de grandes études (sources sous chaque carte), pas un diagnostic médical.</p>
+  <!-- Profil : la VO2 max dépend beaucoup du sexe et de l'âge, on compare donc avec le bon groupe -->
+  <div class="profil">Comparer avec :
+    <select id="pop-sexe" aria-label="Sexe pour la comparaison">
+      <option value="">sexe ?</option><option value="h">hommes</option><option value="f">femmes</option></select>
+    <select id="pop-age" aria-label="Âge pour la comparaison">
+      <option value="20">20-29 ans</option><option value="30">30-39 ans</option></select>
+  </div>
+  <div class="grid pop" id="pop"></div>                 <!-- une carte par statistique -->
+  <h3 style="margin:22px 0 10px">Ta période en images</h3>
+  <div class="totaux" id="equiv"></div>                 <!-- équivalences parlantes (Paris–Marseille, croissants...) -->
 </section>
 <!-- ======================= BILAN DE L'ANNÉE ======================= -->
 
@@ -280,7 +353,13 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
     <div class="card"><h3>BPM hors sport (cœur au calme)</h3>
       <div class="note" id="n-repos"></div>
       <div class="chart" id="g-repos"></div>
-      <p class="note" id="l-repos"></p></div>
+      <p class="note" id="l-repos"></p>
+      <!-- Explication repliable : pourquoi la montre affiche un minimum plus bas que ce tableau -->
+      <details class="note"><summary>Pourquoi ma montre affiche plus bas (32 à 36 BPM) ?</summary>
+        <p>La montre mesure ton cœur en continu, plusieurs fois par minute. Pendant le sommeil profond, il peut descendre très bas pendant quelques secondes : c'est ce creux que l'écran de la montre affiche comme « minimum ».</p>
+        <p>Mais Samsung Health ne partage pas toutes ces mesures avec Health Connect (le « coffre » Android que notre app lit). Il n'y envoie qu'une valeur lissée, en gros une par minute, ce qui efface les creux de quelques secondes.</p>
+        <p id="l-creux">J'ai vérifié dans ta base : aucune mesure de nuit n'y descend sous 39 BPM. Le tableau affiche donc bien la plus petite valeur qu'il reçoit ; ce n'est pas une erreur de calcul, la valeur la plus basse n'arrive simplement jamais jusqu'à lui.</p>
+      </details></div>
     <div class="card"><h3>Cœur au quotidien (mesure continue de la montre)</h3>
       <div class="legend"><span><i style="background:var(--acc)"></i>Maximum</span><span><i style="background:var(--ink)"></i>Moyenne</span><span><i style="background:var(--c1)"></i>Minimum</span></div>
       <div class="chart" id="g-bpmjour"></div>
@@ -438,7 +517,9 @@ const isoJour = x => x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'
 let mois = 6;          // période affichée en mois (0 = tout)
 let debut = null;      // date de début de la période
 let finP = null;       // date de fin de la période (aujourd'hui, ou plus tôt si on recule)
-let decalage = 0;      // nombre de périodes reculées (0 = période qui finit aujourd'hui)
+let decalage = 0;      // nombre de périodes reculées (0 = période qui finit aujourd'hui ; négatif = avancée, pour les dates libres)
+let mode = 'glissant'; // type de période : 'glissant' (N derniers mois), 'tout', 'semaine', 'moiscal', 'annee', 'plage' (dates libres)
+let plage = null;      // dates libres choisies dans le calendrier : {a: 1er jour, b: dernier jour}
 let jourVu = new Date(); jourVu.setHours(0, 0, 0, 0);   // jour affiché dans « Aujourd'hui »
 
 // Garde seulement les éléments d'un tableau dont la date (champ cle) est dans la période
@@ -505,9 +586,10 @@ function graphe(el, cfg){
     }
   }
   svg += `<line id="curseur" y1="${m.h}" y2="${m.h+h}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`; // ligne verticale du survol
+  svg += `<circle id="repere" r="6" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>`;   // anneau autour du point visé
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="graphique">${svg}</svg><div class="tip"></div>`;
   // --- infobulle au survol (souris) ou au toucher (téléphone) ---
-  const tip = el.querySelector('.tip'), cur = el.querySelector('#curseur');
+  const tip = el.querySelector('.tip'), cur = el.querySelector('#curseur'), rep = el.querySelector('#repere');
   const montrer = e => {
     const r = el.getBoundingClientRect();                     // position de la zone dans l'écran
     const px = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;  // position X du doigt ou de la souris
@@ -516,11 +598,20 @@ function graphe(el, cfg){
     const lignes = cfg.series.filter(s => s.v[i] != null && s.nom).map(s => `<i style="display:inline-block;width:8px;height:8px;background:${s.coul};margin-right:5px"></i>${esc(s.nom)} : <b>${s.fmt ? s.fmt(s.v[i]) : nf(s.v[i])}</b>`);
     tip.innerHTML = `<b>${esc(titre)}</b>` + (cfg.info ? '<br>' + esc(cfg.info(i)) : '') + lignes.map(l => '<br>' + l).join('');
     tip.style.display = 'block';
-    tip.style.left = Math.min(Math.max(0, X(i) - tip.offsetWidth/2), W - tip.offsetWidth) + 'px';  // reste dans la zone
-    tip.style.top = '-8px';
+    // L'infobulle se place À CÔTÉ de la ligne verticale (à droite, ou à gauche s'il n'y a pas la place) :
+    // elle ne cache jamais le moment visé.
+    const droite = X(i) + 14;                                  // position à droite du curseur
+    tip.style.left = (droite + tip.offsetWidth <= W ? droite : Math.max(0, X(i) - 14 - tip.offsetWidth)) + 'px';
+    tip.style.top = m.h + 'px';                                // calée en haut de la zone de tracé
     cur.setAttribute('x1', X(i)); cur.setAttribute('x2', X(i)); cur.setAttribute('visibility', 'visible');
+    // Repère : un anneau autour de la valeur de la 1re série (pour les piles : le haut de la pile)
+    const piles = cfg.series.filter(z => z.type === 'pile');
+    const vRep = piles.length ? piles.reduce((a, z) => a + (z.v[i] || 0), 0) : cfg.series.map(z => z.v[i]).find(v => v != null);
+    if (vRep != null){ rep.setAttribute('cx', X(i)); rep.setAttribute('cy', Y(vRep)); rep.setAttribute('visibility', 'visible'); }
+    else rep.setAttribute('visibility', 'hidden');
   };
-  const cacher = () => { tip.style.display = 'none'; cur.setAttribute('visibility', 'hidden'); };
+  const cacher = () => { tip.style.display = 'none'; cur.setAttribute('visibility', 'hidden'); rep.setAttribute('visibility', 'hidden'); };
+  el.style.touchAction = 'pan-y';                              // au doigt : glisser à l'horizontale déplace le curseur au lieu de la page
   el.onmousemove = montrer; el.onmouseleave = cacher;          // souris
   el.ontouchstart = montrer; el.ontouchmove = montrer;         // doigt
 }
@@ -560,7 +651,7 @@ function entete(){
   const minR = sR.reduce((a,s) => a + s.min, 0), minA = sA.reduce((a,s) => a + s.min, 0);  // minutes de sport
   const bpmR = moyenne(sR.filter(s => s.bpm).map(s => s.bpm)), bpmA = moyenne(sA.filter(s => s.bpm).map(s => s.bpm));
   const stR = moyenne(D.stress.filter(x => dans(x.d, j30, fin)).map(x => x.v)), stA = moyenne(D.stress.filter(x => dans(x.d, j60, j30)).map(x => x.v));
-  const ecart = (a, b, u='') => mois && b ? ((a-b >= 0 ? '+' : '−') + nf(Math.abs(a-b)) + u + ' vs la période d\'avant') : '';  // texte d'évolution
+  const ecart = (a, b, u='') => mode !== 'tout' && b ? ((a-b >= 0 ? '+' : '−') + nf(Math.abs(a-b)) + u + ' vs la période d\'avant') : '';  // texte d'évolution
   $('titre').textContent = `Tendance : ${nf(pasR)} pas par jour en moyenne sur la période`;
   $('soustitre').textContent = `Historique complet : du ${fmtJour(enDate(D.pas[0].d))} à aujourd'hui. Galaxy Watch 8 et Galaxy S24 Ultra.`;
   const kpis = [
@@ -662,6 +753,9 @@ function sectionBpm(){
       series: [{nom: 'BPM', v: rp.map(x => x.v), type: 'point', coul: 'var(--c1)'}]});
   }
   $('l-repos').textContent = `${rp.length} mesures : minimum et moyenne de chaque nuit, BPM de repos de la montre et mesures ponctuelles. Toutes sont affichées, quelle que soit la période choisie.`;
+  // Plus petite valeur de BPM reçue de Health Connect (minimums de nuit et minimums quotidiens)
+  const mins = [...rp.filter(x => x.src === 'Minimum de la nuit').map(x => x.v), ...D.bpm_jour.map(x => x.min)].filter(v => v > 0);
+  if (mins.length) $('l-creux').textContent = `J'ai vérifié dans ta base : la plus petite valeur reçue est ${Math.min(...mins)} BPM. Le tableau affiche donc bien le minimum qu'il reçoit ; ce n'est pas une erreur de calcul, le creux de la montre n'arrive simplement jamais jusqu'à lui.`;
   sectionBpmJour();                                            // nouvelle partie : BPM en continu
 
   // total des minutes par zone, dessiné en barres horizontales HTML (largeur en %)
@@ -1052,21 +1146,55 @@ function sectionNutrition(){
 // ===================================================================
 // 4) DESSIN GLOBAL ET CHOIX DE PÉRIODE
 // ===================================================================
+// Renvoie [premier jour, dernier jour] de la période choisie, reculée de "dec" périodes entières.
+// Exemple : mode 'semaine' et dec = 2 -> la semaine d'il y a 15 jours, du lundi au dimanche.
+function bornes(dec){
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);            // aujourd'hui à minuit
+  let a, b;                                                    // a = premier jour, b = dernier jour
+  if (mode === 'tout'){                                        // tout l'historique : depuis la 1re donnée
+    a = enDate([D.pas[0]?.d, D.seances[0]?.t].filter(Boolean).sort()[0] || '2025-01-01');
+    b = new Date(auj);
+  } else if (mode === 'semaine'){                              // semaine du calendrier
+    a = new Date(auj); a.setDate(a.getDate() - (a.getDay() + 6) % 7 - 7 * dec);   // lundi (getDay : 0 = dimanche), reculé de dec semaines
+    b = new Date(a); b.setDate(b.getDate() + 6);              // dimanche de la même semaine
+  } else if (mode === 'moiscal'){                              // mois du calendrier
+    a = new Date(auj.getFullYear(), auj.getMonth() - dec, 1);  // le 1er du mois
+    b = new Date(auj.getFullYear(), auj.getMonth() - dec + 1, 0);   // "jour 0" du mois suivant = dernier jour du mois
+  } else if (mode === 'annee'){                                // année civile
+    a = new Date(auj.getFullYear() - dec, 0, 1);               // 1er janvier
+    b = new Date(auj.getFullYear() - dec, 11, 31);             // 31 décembre
+  } else if (mode === 'plage'){                                // dates libres choisies dans le calendrier
+    const n = Math.round((plage.b - plage.a) / 864e5) + 1;    // durée en jours (864e5 ms = 1 jour)
+    a = new Date(plage.a); a.setDate(a.getDate() - n * dec);  // on décale d'une durée entière
+    b = new Date(plage.b); b.setDate(b.getDate() - n * dec);
+  } else {                                                     // 'glissant' : les N derniers mois
+    b = new Date(auj); b.setMonth(b.getMonth() - mois * dec);  // fin = aujourd'hui, reculée de dec × N mois
+    a = new Date(b); a.setMonth(a.getMonth() - mois); a.setDate(a.getDate() + 1);   // début = N mois avant la fin
+  }
+  return [a, b];
+}
+
 function tout(){
-  // Fin de période = aujourd'hui, reculée de "decalage" fois la durée choisie
-  finP = new Date(); finP.setHours(0, 0, 0, 0);
-  if (mois) finP.setMonth(finP.getMonth() - mois * decalage); else decalage = 0;   // "Tout" ne se décale pas
-  debut = new Date(finP);
-  if (mois) { debut.setMonth(debut.getMonth() - mois); debut.setDate(debut.getDate() + 1); }
-  else debut = enDate([D.pas[0]?.d, D.seances[0]?.t].filter(Boolean).sort()[0] || '2025-01-01');   // "Tout" = depuis la 1re donnée
-  document.querySelectorAll('#periodes button[data-m]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === mois)));  // bouton actif
-  $('p-prec').disabled = !mois;                                // pas de recul possible sur "Tout"
-  $('p-suiv').disabled = !mois || decalage === 0;              // pas d'avance au-delà d'aujourd'hui
-  $('lib-periode').textContent = mois ? `du ${fmtJour(debut)} au ${fmtJour(finP)}` : 'tout l\'historique';
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);            // aujourd'hui à minuit
+  if (mode === 'tout') decalage = 0;                           // "Tout" ne se décale pas
+  const [a, b] = bornes(decalage);                             // période demandée
+  debut = a;
+  finP = b > auj ? auj : b;                                    // on ne compte pas les jours futurs (ex. fin de la semaine en cours)
+  // Boutons enfoncés : celui qui correspond à la période en cours
+  document.querySelectorAll('#periodes button[data-m]').forEach(x => x.setAttribute('aria-pressed',
+    String((mode === 'glissant' && +x.dataset.m === mois) || (mode === 'tout' && x.dataset.m === '0'))));
+  document.querySelectorAll('#periodes button[data-p]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.p === mode)));
+  $('p-cal').setAttribute('aria-pressed', String(mode === 'plage'));
+  $('p-prec').disabled = mode === 'tout';                      // pas de recul possible sur "Tout"
+  $('p-suiv').disabled = mode === 'tout' || bornes(decalage - 1)[0] > auj;   // pas d'avance si la période suivante commence dans le futur
+  // Libellé : un seul jour, ou « du … au … »
+  $('lib-periode').textContent = mode === 'tout' ? 'tout l\'historique'
+    : isoJour(debut) === isoJour(finP) ? 'le ' + fmtJour(debut)
+    : `du ${fmtJour(debut)} au ${fmtJour(finP)}`;
   // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
   // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
   $('erreurs').hidden = true; $('erreurs').textContent = '';
-  const sections = {Tendance: entete, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  const sections = {Tendance: entete, Population: sectionPopulation, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
   for (const [nom, f] of Object.entries(sections)){
     try { f(); } catch(e){ signaler(nom, e); }
   }
@@ -1101,8 +1229,6 @@ function aujourdhui(){
   const ecartJ = Math.round((new Date().setHours(0,0,0,0) - maintenant) / 864e5);   // nombre de jours avant aujourd'hui
   $('t-jour').textContent = ecartJ === 0 ? 'Aujourd\'hui' : ecartJ === 1 ? 'Hier' : 'Il y a ' + ecartJ + ' jours';
   $('j-suiv').disabled = ecartJ === 0;                          // pas de jour suivant après aujourd'hui
-  $('j-choix').value = j;                                      // le calendrier affiche le jour choisi
-  $('j-choix').max = isoJour(new Date());                      // le calendrier n'autorise pas le futur
   const p = D.pas.find(x => x.d === j);                        // pas du jour (absent avant la 1re synchro du jour)
   const c = D.bpm_jour.find(x => x.d === j);                   // cœur du jour
   const se = D.seances.filter(s => s.t.startsWith(j));         // séances du jour
@@ -1136,15 +1262,28 @@ function aujourdhui(){
 
 // clic sur un bouton de durée (1 mois, 3 mois...)
 document.querySelectorAll('#periodes button[data-m]').forEach(b => b.onclick = () => {
-  mois = +b.dataset.m;                                         // nouvelle période
+  mois = +b.dataset.m;                                         // nouvelle durée
+  mode = mois ? 'glissant' : 'tout';                           // 0 = « Tout »
   decalage = 0;                                                // on repart de la période qui finit aujourd'hui
-  try { localStorage.setItem('periode', mois); } catch(e) {}   // mémorise le choix (si le navigateur l'autorise)
-  tout();                                                      // redessine tout
+  memoriser(); tout();                                         // mémorise puis redessine tout
 });
+// clic sur « Cette semaine », « Ce mois-ci », « Cette année »
+document.querySelectorAll('#periodes button[data-p]').forEach(b => b.onclick = () => {
+  mode = b.dataset.p; decalage = 0; memoriser(); tout();
+});
+// clic sur « Dates… » : calendrier en mode plage, prérempli avec la période affichée
+$('p-cal').onclick = () => ouvrirCal('plage', debut, finP, (a, b2) => {
+  mode = 'plage'; plage = {a, b: b2}; decalage = 0;            // la plage choisie devient la période
+  memoriser(); tout();
+});
+// Mémorise le choix dans le navigateur (retrouvé au prochain chargement)
+function memoriser(){
+  try { localStorage.setItem('periode', JSON.stringify({mode, mois, plage: plage && [isoJour(plage.a), isoJour(plage.b)]})); } catch(e) {}
+}
 
 // flèches de période : reculer ou avancer d'une période entière
 $('p-prec').onclick = () => { decalage++; tout(); };
-$('p-suiv').onclick = () => { if (decalage > 0){ decalage--; tout(); } };
+$('p-suiv').onclick = () => { decalage--; tout(); };          // le bouton est grisé quand on atteindrait le futur
 
 // navigation jour par jour dans « Aujourd'hui »
 const changerJour = d => {                                     // d = nouvelle date
@@ -1155,7 +1294,7 @@ const changerJour = d => {                                     // d = nouvelle d
 $('j-prec').onclick = () => { const d = new Date(jourVu); d.setDate(d.getDate() - 1); changerJour(d); };
 $('j-suiv').onclick = () => { const d = new Date(jourVu); d.setDate(d.getDate() + 1); changerJour(d); };
 $('j-auj').onclick = () => changerJour(new Date(new Date().setHours(0, 0, 0, 0)));
-$('j-choix').onchange = () => { if ($('j-choix').value) changerJour(enDate($('j-choix').value)); };
+$('j-choix').onclick = () => ouvrirCal('jour', jourVu, null, d => changerJour(d));   // calendrier : un clic = un jour
 
 // redessine quand la largeur change (rotation du téléphone, fenêtre redimensionnée)
 let attente = null, largeur = 0;
@@ -1165,6 +1304,283 @@ const obs = new ResizeObserver(() => {
   clearTimeout(attente); attente = setTimeout(tout, 150);      // petit délai pour ne pas redessiner 50 fois
 });
 obs.observe(document.body);
+
+// ===================================================================
+// CALENDRIER (comme sur un site de réservation de vols)
+// -------------------------------------------------------------------
+// Mode 'plage' : 1er clic = premier jour, 2e clic = dernier jour, les jours entre les deux sont surlignés.
+//                « Valider » après un seul clic = ce jour seul.
+// Mode 'jour'  : un seul clic choisit le jour et ferme la fenêtre.
+// ===================================================================
+const MOIS_LONGS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const cal = {mode: 'plage', vue: null, a: null, b: null, survol: null, fini: null};   // état du calendrier
+const largeEcran = () => window.innerWidth >= 700;             // PC : deux mois côte à côte ; téléphone : un seul
+const nbMoisCal = () => cal.mode === 'plage' && largeEcran() ? 2 : 1;
+
+// Ouvre le calendrier. a, b = dates déjà choisies (ou null) ; fini = fonction appelée avec le résultat
+function ouvrirCal(modeCal, a, b, fini){
+  cal.mode = modeCal; cal.fini = fini; cal.survol = null;
+  cal.a = a ? new Date(a) : null;                              // copie pour ne pas modifier la date d'origine
+  cal.b = modeCal === 'plage' && b ? new Date(b) : null;
+  if (cal.a && cal.b && +cal.a === +cal.b) cal.b = null;       // même jour : un seul jour choisi
+  const ref = cal.b || cal.a || new Date();                    // mois à montrer : celui de la fin choisie
+  cal.vue = new Date(ref.getFullYear(), ref.getMonth() - (nbMoisCal() - 1), 1);   // 1er mois affiché (le mois d'avant si 2 mois)
+  $('cal-titre').textContent = modeCal === 'jour' ? 'Choisir un jour' : 'Choisir une période ou un jour';
+  $('cal-ok').hidden = modeCal === 'jour';                     // en mode jour, le clic suffit
+  dessinerCal();
+  $('cal').showModal();                                        // ouvre la fenêtre par-dessus la page
+}
+
+// Construit les listes mois/année et la grille des jours
+function dessinerCal(){
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  const an0 = Math.min(2025, enDate([D.pas[0]?.d, D.seances[0]?.t].filter(Boolean).sort()[0] || '2025-01-01').getFullYear());   // 1re année de données
+  // listes déroulantes : saut direct, par ex. vers mars 2025
+  $('cal-mois').innerHTML = MOIS_LONGS.map((m, i) => `<option value="${i}"${i === cal.vue.getMonth() ? ' selected' : ''}>${m}</option>`).join('');
+  let ans = ''; for (let y = an0; y <= auj.getFullYear(); y++) ans += `<option${y === cal.vue.getFullYear() ? ' selected' : ''}>${y}</option>`;
+  $('cal-an').innerHTML = ans;
+  let html = '';
+  for (let k = 0; k < nbMoisCal(); k++){                       // un bloc par mois affiché
+    const m = new Date(cal.vue.getFullYear(), cal.vue.getMonth() + k, 1);   // 1er jour du mois k
+    html += `<div class="cal-mois"><h4>${MOIS_LONGS[m.getMonth()]} ${m.getFullYear()}</h4><div class="cal-grille">`;
+    html += ['L','M','M','J','V','S','D'].map(j => `<span class="cal-j" aria-hidden="true">${j}</span>`).join('');   // en-têtes
+    html += '<span></span>'.repeat((m.getDay() + 6) % 7);      // cases vides avant le 1er (la semaine commence le lundi)
+    const nbJ = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();   // nombre de jours du mois
+    for (let d = 1; d <= nbJ; d++){
+      const x = new Date(m.getFullYear(), m.getMonth(), d);
+      html += `<button type="button" data-d="${isoJour(x)}"${x > auj ? ' disabled' : ''} aria-label="${d} ${MOIS_LONGS[m.getMonth()]} ${m.getFullYear()}">${d}</button>`;
+    }
+    html += '</div></div>';
+  }
+  $('cal-grilles').innerHTML = html;
+  // clic et survol de chaque jour
+  $('cal-grilles').querySelectorAll('button').forEach(bt => {
+    bt.onclick = () => choisirJourCal(enDate(bt.dataset.d));
+    bt.onmouseenter = () => { if (cal.a && !cal.b){ cal.survol = enDate(bt.dataset.d); surligner(); } };   // aperçu de la plage
+  });
+  // flèche « mois suivant » grisée si le dernier mois affiché est le mois en cours
+  const dernier = new Date(cal.vue.getFullYear(), cal.vue.getMonth() + nbMoisCal() - 1, 1);
+  $('cal-suiv').disabled = dernier.getFullYear() * 12 + dernier.getMonth() >= auj.getFullYear() * 12 + auj.getMonth();
+  surligner();
+}
+
+// Met à jour le surlignage (sans reconstruire la grille) et le texte d'information
+function surligner(){
+  let lo = cal.a, hi = cal.b || (cal.mode === 'plage' && cal.a && cal.survol) || cal.a;   // fin provisoire = jour survolé
+  if (lo && hi && hi < lo) [lo, hi] = [hi, lo];                // on peut cliquer la fin avant le début
+  const auj = isoJour(new Date());
+  $('cal-grilles').querySelectorAll('button').forEach(bt => {
+    const x = enDate(bt.dataset.d);
+    const dans = lo && x >= lo && x <= hi;                     // jour compris dans la période
+    bt.classList.toggle('dans', !!dans);
+    bt.classList.toggle('debut', !!lo && +x === +lo);
+    bt.classList.toggle('fin', !!hi && +x === +hi);
+    bt.classList.toggle('bout', !!lo && (+x === +lo || +x === +hi));   // pastille pleine sur le 1er et le dernier jour
+    bt.classList.toggle('auj', bt.dataset.d === auj);
+    bt.setAttribute('aria-pressed', String(!!dans));
+  });
+  // texte sous la grille
+  const n = lo && hi ? Math.round((hi - lo) / 864e5) + 1 : 0;  // nombre de jours
+  $('cal-info').textContent = cal.mode === 'jour' ? 'Touche un jour.'
+    : !cal.a ? 'Touche le premier jour.'
+    : !cal.b ? `${fmtJour(cal.a)} : touche le dernier jour, ou « Valider » pour ce jour seul.`
+    : `Du ${fmtJour(lo)} au ${fmtJour(hi)} (${n} jours).`;
+  $('cal-ok').disabled = !cal.a;                               // rien à valider tant qu'aucun jour n'est choisi
+}
+
+// Clic sur un jour
+function choisirJourCal(x){
+  if (cal.mode === 'jour'){ $('cal').close(); cal.fini(x); return; }   // mode jour : terminé
+  if (!cal.a || cal.b){ cal.a = x; cal.b = null; }             // 1er clic (ou on recommence une nouvelle plage)
+  else if (x < cal.a){ cal.b = cal.a; cal.a = x; }             // 2e clic avant le 1er : on inverse
+  else cal.b = x;                                              // 2e clic : fin de la plage
+  cal.survol = null; surligner();
+}
+
+// Boutons de la fenêtre
+$('cal-prec').onclick = () => { cal.vue.setMonth(cal.vue.getMonth() - 1); dessinerCal(); };
+$('cal-suiv').onclick = () => { cal.vue.setMonth(cal.vue.getMonth() + 1); dessinerCal(); };
+$('cal-mois').onchange = $('cal-an').onchange = () => {        // saut direct par les listes
+  cal.vue = new Date(+$('cal-an').value, +$('cal-mois').value - (nbMoisCal() - 1), 1);   // le mois choisi est le dernier affiché
+  dessinerCal();
+};
+$('cal-annuler').onclick = () => $('cal').close();
+$('cal-ok').onclick = () => {
+  if (!cal.a) return;
+  $('cal').close();
+  cal.fini(cal.a, cal.b || cal.a);                             // un seul clic = un seul jour
+};
+$('cal').onclick = e => { if (e.target === $('cal')) $('cal').close(); };   // clic sur le fond sombre = fermer
+
+// ===================================================================
+// TOI ET LA POPULATION
+// -------------------------------------------------------------------
+// Pour chaque statistique : ta valeur, ton rang estimé parmi les adultes (percentile),
+// une définition, un avis (encourageant ou d'alerte) et la source.
+// ===================================================================
+
+// Loi normale : probabilité qu'une valeur soit inférieure à z écarts-types de la moyenne
+// (approximation d'Abramowitz et Stegun, précise à 0,0001 près)
+function phi(z){
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp(-z * z / 2);                  // densité de la loi normale en z
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+// Rang dans une table de percentiles [[percentile, valeur], ...] par interpolation linéaire
+function pctTable(v, tab){
+  if (v <= tab[0][1]) return Math.max(1, tab[0][0] * v / tab[0][1]);   // sous le 1er repère
+  for (let k = 1; k < tab.length; k++){
+    const [p0, v0] = tab[k-1], [p1, v1] = tab[k];
+    if (v <= v1) return p0 + (p1 - p0) * (v - v0) / (v1 - v0); // entre deux repères
+  }
+  return Math.min(99, tab[tab.length-1][0] + 2);               // au-dessus du dernier repère
+}
+// VO2 max (ml/kg/min) sur tapis de course, registre FRIEND (Kaminsky et al., 2015) : valeurs approximatives
+const VO2_TABLE = {
+  h20: [[5,29.0],[10,32.1],[25,40.1],[50,48.0],[75,55.2],[90,61.8],[95,66.3]],
+  h30: [[5,27.2],[10,30.2],[25,35.9],[50,42.4],[75,49.2],[90,56.5],[95,59.8]],
+  f20: [[5,21.7],[10,23.9],[25,30.5],[50,37.6],[75,44.7],[90,51.3],[95,56.0]],
+  f30: [[5,19.0],[10,20.9],[25,25.3],[50,30.2],[75,36.1],[90,41.4],[95,45.8]],
+};
+
+function sectionPopulation(){
+  // --- profil de comparaison (mémorisé dans le navigateur) ---
+  let prof = {sexe: '', age: '20'};
+  try { prof = Object.assign(prof, JSON.parse(localStorage.getItem('profil_pop')) || {}); } catch(e) {}
+  $('pop-sexe').value = prof.sexe; $('pop-age').value = prof.age;
+  $('pop-sexe').onchange = $('pop-age').onchange = () => {     // changement de profil : on mémorise et on redessine
+    try { localStorage.setItem('profil_pop', JSON.stringify({sexe: $('pop-sexe').value, age: $('pop-age').value})); } catch(e) {}
+    sectionPopulation();
+  };
+  const jours = Math.round((finP - debut) / 864e5) + 1;        // nombre de jours de la période
+  const cartes = [];                                           // cartes à afficher
+  // Ajoute une carte. pct = rang (0-100) ou null si pas de jauge ; leg = textes sous la jauge
+  const carte = (coul, titre, valeur, pct, phrase, def, avis, src, leg = ['moins bien', 'mieux']) => cartes.push(
+    `<div class="card"><h3><span style="background:${coul}"></span>${esc(titre)}</h3>
+      <b class="v">${esc(valeur)}</b>
+      ${pct == null ? '' : `<div class="jauge" role="img" aria-label="${esc(phrase)}"><i style="left:${Math.max(1, Math.min(99, pct))}%"></i></div>
+      <div class="jauge-leg"><span>${esc(leg[0])}</span><span>${esc(leg[1])}</span></div>`}
+      <p><b>${esc(phrase)}</b></p>
+      <p class="def">${esc(def)}</p>
+      <p class="avis">${esc(avis)}</p>
+      <p class="src">Source : ${esc(src)}</p></div>`);
+
+  // 1) PAS : loi log-normale, médiane ≈ 5 000 pas/jour (moyenne mondiale mesurée par smartphone)
+  const pas = filtre(D.pas).filter(x => x.p > 0).map(x => x.p);
+  if (pas.length){
+    const v = moyenne(pas);
+    const pct = phi((Math.log(v) - Math.log(5000)) / 0.6) * 100;   // rang estimé
+    carte('var(--activite)', 'Pas par jour', nf(v) + ' pas', pct,
+      `Tu marches plus qu'environ ${Math.round(pct)} % des adultes.`,
+      'Moyenne de tes pas quotidiens sur la période. Un adulte en fait environ 5 000 par jour.',
+      v < 5000 ? 'En dessous de la moyenne. Une marche de 20 minutes ajoute environ 2 000 pas : c\'est le levier le plus simple.'
+      : v < 7500 ? 'Dans la moyenne. Les études montrent que le risque de maladie baisse nettement à partir de 7 000 à 8 000 pas par jour : tu y es presque.'
+      : v < 10000 ? 'Très bien ! Tu es au-dessus de la plupart des gens et dans la zone où les bénéfices pour la santé sont nets.'
+      : 'Excellent : niveau « très actif ». Continue comme ça !',
+      'Althoff et al., Nature 2017 (717 000 personnes) ; Paluch et al., Lancet Public Health 2022.');
+  }
+
+  // 2) SOMMEIL : loi normale, moyenne 6 h 42 (adultes français), écart-type ≈ 1 h
+  const nuits = filtre(D.sommeil).map(n => (n.profond + n.rem + n.leger) / 60);   // heures dormies
+  if (nuits.length >= 3){
+    const v = moyenne(nuits);
+    const pct = phi((v - 6.7) / 1.0) * 100;
+    carte('var(--sommeil)', 'Sommeil par nuit', v.toFixed(1).replace('.', ',') + ' h', pct,
+      `Tu dors plus longtemps qu'environ ${Math.round(pct)} % des adultes français (${nuits.length} nuits mesurées).`,
+      'Temps réellement dormi par nuit, sans les réveils. Les Français dorment en moyenne 6 h 42 ; il est recommandé de dormir 7 à 9 h.',
+      v < 6 ? 'Trop court : le manque de sommeil joue sur la récupération, le poids et la concentration. Essaie de te coucher plus tôt.'
+      : v < 7 ? 'Un peu court : l\'idéal pour un adulte est entre 7 et 9 h. Une demi-heure de plus ferait la différence.'
+      : v <= 9 ? 'Parfait : tu es dans la zone recommandée de 7 à 9 h.'
+      : 'Long : si tu te sens fatigué malgré tout, parles-en à un médecin.',
+      'Santé publique France, Bulletin épidémiologique 2019 ; National Sleep Foundation.', ['court', 'long']);
+  } else carte('var(--sommeil)', 'Sommeil par nuit', '–', null, 'Pas assez de nuits mesurées sur la période (3 minimum).',
+    'Porte ta montre la nuit pour obtenir cette comparaison.', 'Plus tu la portes, plus la comparaison sera fiable.', 'Santé publique France 2019.');
+
+  // 3) CŒUR AU REPOS : loi normale, moyenne 65 BPM, écart-type 8 ; plus bas = mieux
+  const rep = D.fc_repos.filter(x => x.src === 'Repos (montre)' || x.src === 'Moyenne de la nuit');
+  const repP = filtre(rep, 't');                               // mesures de la période
+  const repV = (repP.length ? repP : rep.slice(-30)).map(x => x.v);   // sinon : les 30 dernières
+  if (repV.length){
+    const v = moyenne(repV);
+    const pct = (1 - phi((v - 65) / 8)) * 100;                 // part des adultes qui ont un cœur au repos PLUS HAUT
+    carte('var(--coeur)', 'Cœur au repos', nf(v) + ' BPM', pct,
+      `Ton cœur au repos est plus bas que celui d'environ ${Math.round(pct)} % des adultes.`,
+      'Battements par minute au calme complet' + (repP.length ? '' : ' (dernières mesures, aucune sur la période)') + '. Plus il est bas, plus le cœur est efficace : c\'est typique des sportifs. Normale adulte : 50 à 90, moyenne 65. Ici mesuré surtout la nuit, donc un peu plus bas qu\'au réveil.',
+      v < 50 ? 'Très bas : c\'est fréquent chez les sportifs. Seulement si tu as des vertiges ou des malaises, parles-en à un médecin.'
+      : v < 60 ? 'Excellent : un cœur entraîné, signe d\'une bonne endurance.'
+      : v < 70 ? 'Bon : dans la moyenne. L\'endurance (vélo, natation, marche rapide) le fera encore baisser.'
+      : v < 80 ? 'Un peu élevé : le stress, la fatigue ou le manque d\'endurance peuvent jouer. Le sport régulier le fait baisser.'
+      : 'Élevé : si c\'est le cas tous les jours, parles-en à un médecin.',
+      'Avram et al., npj Digital Medicine 2019 (92 000 adultes suivis par montre).', ['plus haut', 'plus bas (mieux)']);
+  }
+
+  // 4) VO2 MAX : table FRIEND selon le sexe et l'âge
+  const vo = D.vo2.length ? (filtre(D.vo2).slice(-1)[0] || D.vo2[D.vo2.length - 1]) : null;   // dernière mesure (de la période si possible)
+  if (vo){
+    const tab = prof.sexe ? VO2_TABLE[prof.sexe + prof.age] : null;
+    const pct = tab ? pctTable(vo.v, tab) : null;
+    carte('var(--sport)', 'VO2 max', String(vo.v).replace('.', ',') + ' ml/kg/min', pct,
+      pct == null ? 'Choisis ton profil ci-dessus pour te comparer.' : `Meilleure que celle d'environ ${Math.round(pct)} % des ${prof.sexe === 'h' ? 'hommes' : 'femmes'} de ${prof.age} à ${+prof.age + 9} ans.`,
+      `Quantité maximale d'oxygène que ton corps utilise à l'effort, estimée par la montre (mesure du ${fmtJour(enDate(vo.d))}). C'est l'un des meilleurs indicateurs de santé à long terme.`,
+      pct == null ? 'La VO2 max dépend beaucoup du sexe et de l\'âge.'
+      : pct < 25 ? 'À travailler : 2 à 3 séances de cardio par semaine (vélo, natation, foot) la font monter vite.'
+      : pct < 50 ? 'Correcte : un peu sous la moyenne de ton groupe. Le cardio régulier la fera progresser.'
+      : pct < 75 ? 'Bonne : au-dessus de la moyenne de ton groupe.'
+      : pct < 90 ? 'Très bonne : tu fais partie du quart le plus endurant.'
+      : 'Excellente : niveau de sportif entraîné !',
+      'Registre FRIEND, Kaminsky et al., Mayo Clinic Proceedings 2015 (valeurs approximatives, test sur tapis).');
+  }
+
+  // 5) SPORT : minutes par semaine comparées à la recommandation de l'OMS (150 à 300 min)
+  const se = filtre(D.seances, 't');
+  if (jours >= 7){                                             // n'a de sens que sur au moins une semaine
+    const minSem = se.reduce((a, s) => a + s.min, 0) / (jours / 7);
+    carte('var(--sport)', 'Sport par semaine', nf(minSem) + ' min', Math.min(100, minSem / 300 * 100),
+      `${Math.round(minSem / 150 * 100)} % de la recommandation minimale de l'OMS (150 min).`,
+      'Minutes de séances enregistrées par semaine en moyenne. L\'OMS recommande 150 à 300 minutes d\'activité modérée par semaine (ou 75 à 150 minutes intense).',
+      minSem < 75 ? 'En dessous de la recommandation : ajoute une séance par semaine, même courte.'
+      : minSem < 150 ? 'Presque : encore une séance de 30 à 45 minutes par semaine et tu atteins la recommandation.'
+      : minSem < 300 ? 'Très bien : tu respectes la recommandation de l\'OMS. Moins d\'un adulte sur deux y arrive.'
+      : 'Excellent : au-delà de 300 minutes, les bénéfices sont maximaux. Pense aussi à la récupération.',
+      'Organisation mondiale de la santé, recommandations 2020.', ['0', '300 min']);
+  }
+
+  // 6) CALORIES ACTIVES : pas de comparaison fiable à la population -> on donne des repères
+  const kc = filtre(D.pas).filter(x => x.kcal > 0).map(x => x.kcal);
+  if (kc.length){
+    const v = moyenne(kc);
+    carte('var(--activite)', 'Calories actives par jour', nf(v) + ' kcal', null,
+      `Soit environ ${(v / 230).toFixed(1).replace('.', ',')} croissants par jour brûlés en bougeant.`,
+      'Énergie dépensée en bougeant (marche et sport), en plus de ce que ton corps brûle au repos. Pour situer : 30 min de marche rapide ≈ 150 kcal, 1 h de vélo tranquille ≈ 400 kcal, 1 h de foot ≈ 600 kcal.',
+      v < 300 ? 'Plutôt calme : chaque marche ou séance fait vite monter ce chiffre.'
+      : v < 600 ? 'Actif : un bon niveau de dépense au quotidien.'
+      : 'Très actif : pense à manger suffisamment pour récupérer.',
+      'Repères Compendium of Physical Activities (Ainsworth et al., 2011). Pas d\'étude de population fiable pour ce chiffre.');
+  }
+  $('pop').innerHTML = cartes.join('');
+
+  // --- Équivalences parlantes sur la période ---
+  const pasP = filtre(D.pas);
+  const km = pasP.reduce((a, x) => a + (x.km || 0), 0);        // kilomètres à pied
+  const kcal = pasP.reduce((a, x) => a + (x.kcal || 0), 0);    // calories actives
+  const hSport = se.reduce((a, s) => a + s.min, 0) / 60;       // heures de sport
+  const batt = se.reduce((a, s) => a + (s.bpm || 0) * s.min, 0);   // battements de cœur en séance (BPM moyen × minutes)
+  const dp = filtre(D.etages).reduce((a, x) => a + (x.dp || 0), 0);   // dénivelé grimpé (mètres)
+  const dormi = filtre(D.sommeil).reduce((a, n) => a + n.profond + n.rem + n.leger, 0) / 60;   // heures dormies
+  const dec = (v, n = 1) => v.toFixed(n).replace('.', ',');
+  const eq = [
+    km > 0 && [nf(km) + ' km', 'à pied', km >= 775 ? `${dec(km / 775)} fois Paris–Marseille` : `${dec(km / 35)} tours du périphérique parisien (35 km)`],
+    km > 0 && [dec(km / 40075 * 100, 2) + ' %', 'du tour de la Terre', '40 075 km à l\'équateur'],
+    kcal > 0 && [nf(kcal / 230), 'croissants brûlés', `${nf(kcal)} kcal actives (≈ 230 kcal le croissant)`],
+    hSport > 0 && [nf(hSport) + ' h', 'de sport', `l'équivalent de ${dec(hSport / 2)} films de 2 h`],
+    batt > 0 && [nf(batt), 'battements de cœur en séance', `ton cœur a pompé environ ${nf(batt * 0.07 / 1000)} m³ de sang pendant le sport (≈ 70 ml par battement)`],
+    dp > 0 && [nf(dp) + ' m', 'de dénivelé grimpé', `${dec(dp / 330)} fois la tour Eiffel (330 m)`],
+    dormi > 0 && [nf(dormi) + ' h', 'de sommeil mesuré', `${dec(dormi / 24)} jours entiers passés à dormir`],
+  ].filter(Boolean);
+  $('equiv').innerHTML = eq.length ? eq.map(t => `<div><b>${esc(t[0])}</b><span>${esc(t[1])}</span><i>${esc(t[2])}</i></div>`).join('')
+    : '<div><span>Pas encore de données sur cette période.</span></div>';
+}
 
 // ===================================================================
 // 5) CHARGEMENT DES DONNÉES
@@ -1579,7 +1995,14 @@ $('coach-f').addEventListener('submit', async e => {
 });
 
 // --- Au chargement de la page ---
-try { const p = localStorage.getItem('periode'); if (p !== null) mois = +p; } catch(e) {}  // période mémorisée
+try {                                                          // période mémorisée
+  const p = JSON.parse(localStorage.getItem('periode'));
+  if (typeof p === 'number'){ mois = p; mode = p ? 'glissant' : 'tout'; }   // ancien format : juste un nombre de mois
+  else if (p && p.mode){
+    mode = p.mode; mois = p.mois || 6;
+    if (mode === 'plage'){ if (p.plage) plage = {a: enDate(p.plage[0]), b: enDate(p.plage[1])}; else mode = 'glissant'; }
+  }
+} catch(e) {}
 reprendre().then(ok => ok && demarrer()).catch(err => $('msg-cnx').textContent = 'Erreur : ' + err.message);
 }
 </script>
