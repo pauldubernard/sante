@@ -15,6 +15,10 @@
 <meta charset="utf-8"> <!-- encodage des caractères (accents) -->
 <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- adapte la largeur au téléphone -->
 <title>Tableau de bord santé</title> <!-- titre de l'onglet -->
+<!-- Page installable comme une appli (icône sur l'écran d'accueil du téléphone) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#21a453">
+<link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Tableau de bord personnel de santé relié à une montre connectée, au style des applications santé : cartes arrondies, anneaux de progression et une couleur par thème. Une section Aujourd'hui montre les pas, le cœur, les calories, les séances et la nuit du jour même, puis des graphiques par période, un bilan annuel et des corrélations.">
 <!-- polices Google : titres condensés + texte lisible -->
 <style>
@@ -225,6 +229,19 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
 .profil{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px;font-size:15px}
 .profil select{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--rule);background:var(--card);color:var(--ink);padding:0 8px}
 details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
+/* ---- badges ---- */
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.badge .ic{font-size:30px}                                     /* l'emoji du badge */
+.badge small{color:var(--muted);font-size:12px}
+.badge i{font-style:normal;font-size:12px;color:var(--activite);font-weight:600}
+.badge.verrou{opacity:.45;filter:grayscale(1)}                 /* badge pas encore obtenu : grisé */
+.badge.verrou i{color:var(--muted)}
+/* ---- alertes douces ---- */
+#alertes{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.alerte{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--stress) 16%,var(--card));border-radius:14px;padding:10px 14px}
+.alerte span{font-size:22px}
+.alerte p{margin:0;font-size:15px}
 @media(max-width:600px){.chart{height:200px}table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.anneau circle.prog{transition:stroke-dashoffset .8s ease}}
 </style>
@@ -263,6 +280,7 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
   </div>
   <div class="auj" id="auj"></div>                     <!-- cartes du jour, remplies par le script -->
   <div id="erreurs" hidden></div>                      <!-- bandeau rouge si une partie plante -->
+  <div id="alertes" hidden></div>                      <!-- alertes douces (cœur, sommeil, synchro arrêtée...) -->
 
 </div>
 
@@ -310,6 +328,24 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
   <h2 id="titre">Tendance</h2>         <!-- tendance des 30 derniers jours -->
   <p id="soustitre"></p>
   <div class="kpis" id="kpis"></div>                   <!-- chiffres clés 30 j vs 30 j précédents -->
+</section>
+<!-- ======================= BILAN DE LA SEMAINE / DU MOIS ======================= -->
+<section id="bilan-auto" style="--sc:var(--ink)">
+  <h2>Bilan</h2>
+  <div class="navt" id="bil-choix" style="margin:10px 0">
+    <button data-b="semaine" type="button">Semaine dernière</button>
+    <button data-b="mois" type="button">Mois dernier</button>
+  </div>
+  <p class="lead" id="bil-titre"></p>
+  <div class="card"><div id="bil"></div><p class="avis" id="bil-resume" style="margin-top:10px"></p></div>
+</section>
+<!-- ======================= OBJECTIFS, SÉRIES, BADGES ======================= -->
+<section id="objectifs" style="--sc:var(--activite)">
+  <h2>Objectifs et séries</h2>
+  <p class="lead">🔥 = nombre de jours (ou de semaines) d'affilée où l'objectif est atteint.</p>
+  <div class="grid pop" id="obj"></div>
+  <h3 style="margin:22px 0 10px">Badges <small id="n-badges" style="color:var(--muted);font-weight:600"></small></h3>
+  <div class="badges" id="badges"></div>
 </section>
 <!-- ======================= TOI ET LA POPULATION ======================= -->
 <section id="population" style="--sc:var(--ink)">
@@ -430,6 +466,10 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
     <div class="legend"><span><i style="background:var(--s1)"></i>Profond</span><span><i style="background:var(--s2)"></i>Paradoxal</span><span><i style="background:var(--s3)"></i>Léger</span><span><i style="background:var(--s4)"></i>Éveil</span></div>
     <div class="chart" id="g-sommeil"></div>
   </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card" id="c-sscore" hidden><h3>Score de sommeil (Samsung, sur 100)</h3><div class="chart" id="g-sscore"></div></div>
+    <div class="card" id="c-energie" hidden><h3>Score d'énergie du matin (Samsung, sur 100)</h3><div class="chart" id="g-energie"></div></div>
+  </div>
 </section>
 
 <!-- ======================= CORPS ET MESURES ======================= -->
@@ -446,6 +486,8 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
     <div class="card" id="c-vo2"><h3>VO2 max (ml/kg/min) : ton endurance</h3><div class="chart" id="g-vo2"></div></div>
     <div class="card" id="c-gly"><h3>Glycémie (mmol/L)</h3><div class="chart" id="g-gly"></div></div>
     <div class="card" id="c-maigre"><h3>Masse maigre (kg)</h3><div class="chart" id="g-maigre"></div></div>
+    <div class="card" id="c-tempn" hidden><h3>Température de la peau pendant la nuit (°C)</h3><div class="chart" id="g-tempn"></div></div>
+    <div class="card" id="c-spo2n" hidden><h3>Oxygène pendant la nuit, SpO2 (%)</h3><div class="chart" id="g-spo2n"></div></div>
   </div>
 </section>
 <!-- Sections indépendantes de la période (bilan annuel, corrélations sur tout l'historique) -->
@@ -1198,7 +1240,7 @@ function tout(){
   // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
   // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
   $('erreurs').hidden = true; $('erreurs').textContent = '';
-  const sections = {Tendance: entete, Population: sectionPopulation, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Population: sectionPopulation, Récupération: sectionRecup, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
   for (const [nom, f] of Object.entries(sections)){
     try { f(); } catch(e){ signaler(nom, e); }
   }
@@ -1252,6 +1294,9 @@ function aujourdhui(){
     ['var(--sommeil)', 'Nuit dernière', nuit ? hm(nuit.profond + nuit.rem + nuit.leger) : '–',
       nuit ? `couché ${nuit.couche}, levé ${nuit.leve}` : 'montre non portée cette nuit-là'],
   ];
+  const en = D.energie.find(x => x.d === j);                   // score d'énergie du matin (Samsung)
+  if (en) cartes.push(['var(--stress)', 'Énergie', en.v + ' / 100', en.v >= 70 ? 'en forme : bonne journée pour une séance' : en.v >= 50 ? 'correcte' : 'basse : journée tranquille conseillée']);
+  if (nuit && nuit.score != null) cartes.push(['var(--sommeil)', 'Score de sommeil', nuit.score + ' / 100', nuit.score >= 80 ? 'excellente nuit' : nuit.score >= 60 ? 'nuit correcte' : 'nuit peu réparatrice']);
   const repas = D.nutrition.find(x => x.d === j), eau = D.hydratation.find(x => x.d === j);   // alimentation du jour (si notée)
   if (repas) cartes.push(['var(--nutri)', 'Alimentation', nf(repas.kcal) + ' kcal',
     [repas.prot != null && `prot. ${repas.prot} g`, repas.gluc != null && `gluc. ${repas.gluc} g`, repas.lip != null && `lip. ${repas.lip} g`].filter(Boolean).join(' · ')]);
@@ -1271,6 +1316,8 @@ document.querySelectorAll('#periodes button[data-m]').forEach(b => b.onclick = (
   decalage = 0;                                                // on repart de la période qui finit aujourd'hui
   memoriser(); tout();                                         // mémorise puis redessine tout
 });
+// Boutons du bilan : semaine dernière / mois dernier
+document.querySelectorAll('#bil-choix button').forEach(b => b.onclick = () => { typeBilan = b.dataset.b; try { sectionBilanAuto(); } catch(e){ signaler('Bilan', e); } });
 // clic sur « Cette semaine », « Ce mois-ci », « Cette année »
 document.querySelectorAll('#periodes button[data-p]').forEach(b => b.onclick = () => {
   mode = b.dataset.p; decalage = 0; memoriser(); tout();
@@ -1451,7 +1498,13 @@ const VO2_TABLE = {
 function sectionPopulation(){
   // --- profil de comparaison (mémorisé dans le navigateur) ---
   let prof = {sexe: '', age: '20'};
-  try { prof = Object.assign(prof, JSON.parse(localStorage.getItem('profil_pop')) || {}); } catch(e) {}
+  // Profil lu dans Samsung Health (sexe et date de naissance) : valeurs par défaut
+  const ps = D.profil[0];
+  let age = null;
+  if (ps?.naissance){ const n = new Date(String(ps.naissance).slice(0, 10)); age = Math.floor((Date.now() - n) / 31557600000); }   // 365,25 jours en ms
+  if (ps?.sexe) prof.sexe = ps.sexe;
+  if (age) prof.age = age < 30 ? '20' : '30';                  // tables disponibles : 20-29 et 30-39 ans
+  try { prof = Object.assign(prof, JSON.parse(localStorage.getItem('profil_pop')) || {}); } catch(e) {}   // un choix manuel reste prioritaire
   $('pop-sexe').value = prof.sexe; $('pop-age').value = prof.age;
   $('pop-sexe').onchange = $('pop-age').onchange = () => {     // changement de profil : on mémorise et on redessine
     try { localStorage.setItem('profil_pop', JSON.stringify({sexe: $('pop-sexe').value, age: $('pop-age').value})); } catch(e) {}
@@ -1587,6 +1640,235 @@ function sectionPopulation(){
 }
 
 // ===================================================================
+// OBJECTIFS, SÉRIES ET BADGES
+// -------------------------------------------------------------------
+// Un objectif = une règle (« au moins 8 000 pas par jour »). Une série = le
+// nombre de jours (ou de semaines) d'affilée où l'objectif est atteint.
+// Les badges récompensent des exploits sur tout l'historique.
+// ===================================================================
+const OBJECTIFS = {pas: OBJECTIF_PAS, sommeil: 450, sport: 150, eau: 2};   // 8 000 pas, 7 h 30 (en minutes), 150 min/semaine, 2 L
+
+// Nombre de minutes dormies d'une nuit (sans les éveils)
+const dormi = n => n.profond + n.rem + n.leger;
+
+// Calcule la série en cours et la meilleure série sur une liste de dates ISO triées
+// ok(d) dit si l'objectif est atteint ce jour-là ; pas = 1 (jours) ou 7 (semaines)
+function series(dates, ok, pasJ = 1){
+  let meilleure = 0, courante = 0, prec = null;
+  for (const d of dates){
+    const suite = prec && Math.round((enDate(d) - enDate(prec)) / 864e5) === pasJ;   // jour (ou semaine) juste après le précédent ?
+    if (!ok(d)) courante = 0;                                   // objectif raté : série cassée
+    else courante = suite ? courante + 1 : 1;                   // on prolonge, ou on recommence à 1 (après un trou dans les données)
+    meilleure = Math.max(meilleure, courante);
+    prec = d;
+  }
+  return {courante, meilleure};
+}
+
+// Lundi (date ISO) de la semaine d'une date
+const lundi = d => { const x = enDate(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return isoJour(x); };
+
+function sectionObjectifs(){
+  const auj = isoJour(new Date());
+  const cartes = [];
+  // --- 1) Pas : série de jours à 8 000 pas ou plus ---
+  const pasJ = D.pas.filter(x => x.d < auj || x.p >= OBJECTIFS.pas);   // aujourd'hui compte seulement si déjà atteint
+  const sp = series(pasJ.map(x => x.d), d => (D.pas.find(x => x.d === d)?.p || 0) >= OBJECTIFS.pas);
+  const tP = filtre(D.pas), okP = tP.filter(x => x.p >= OBJECTIFS.pas).length;
+  cartes.push(['var(--activite)', 'Pas', `${nf(OBJECTIFS.pas)} par jour`, sp.courante, 'jours d\'affilée', sp.meilleure,
+    `${okP} jours sur ${tP.length} atteints sur la période (${tP.length ? Math.round(okP / tP.length * 100) : 0} %).`]);
+  // --- 2) Sport : série de semaines à 150 min ou plus ---
+  const sem = new Map();                                       // lundi -> minutes de sport
+  D.seances.forEach(s => { const l = lundi(s.t); sem.set(l, (sem.get(l) || 0) + s.min); });
+  // toutes les semaines depuis la 1re donnée (une semaine sans séance compte comme ratée)
+  const semaines = []; for (let x = enDate(lundi(D.pas[0].d)); x <= new Date(); x.setDate(x.getDate() + 7)) semaines.push(isoJour(x));
+  const enCours = lundi(auj);                                  // la semaine en cours n'est pas finie
+  const ss = series(semaines.filter(l => l !== enCours || (sem.get(l) || 0) >= OBJECTIFS.sport), l => (sem.get(l) || 0) >= OBJECTIFS.sport, 7);
+  cartes.push(['var(--sport)', 'Sport', `${OBJECTIFS.sport} min par semaine (OMS)`, ss.courante, 'semaines d\'affilée', ss.meilleure,
+    `Cette semaine : ${nf(sem.get(enCours) || 0)} min sur ${OBJECTIFS.sport}.`]);
+  // --- 3) Sommeil : nuits de 7 h 30 ou plus ---
+  const tS = filtre(D.sommeil), okS = tS.filter(n => dormi(n) >= OBJECTIFS.sommeil).length;
+  const sS = series(D.sommeil.map(n => n.d), d => dormi(D.sommeil.find(n => n.d === d)) >= OBJECTIFS.sommeil);
+  cartes.push(['var(--sommeil)', 'Sommeil', '7 h 30 par nuit', sS.courante, 'nuits d\'affilée', sS.meilleure,
+    tS.length ? `${okS} nuits sur ${tS.length} mesurées sur la période.` : 'Porte ta montre la nuit pour suivre cet objectif.']);
+  // --- 4) Eau : jours à 2 L (seulement si tu notes ce que tu bois) ---
+  if (D.hydratation.length){
+    const sE = series(D.hydratation.map(x => x.d), d => (D.hydratation.find(x => x.d === d)?.l || 0) >= OBJECTIFS.eau);
+    const tE = filtre(D.hydratation), okE = tE.filter(x => x.l >= OBJECTIFS.eau).length;
+    cartes.push(['var(--eau)', 'Hydratation', '2 L d\'eau par jour', sE.courante, 'jours d\'affilée', sE.meilleure, `${okE} jours sur ${tE.length} sur la période.`]);
+  }
+  $('obj').innerHTML = cartes.map(([coul, t, regle, cour, unite, best, detail]) =>
+    `<div class="card"><h3><span style="background:${coul}"></span>${esc(t)} · ${esc(regle)}</h3>
+      <b class="v">🔥 ${cour}</b><small>${esc(unite)} en cours · record : ${best}</small>
+      <p class="def" style="margin-top:6px">${esc(detail)}</p></div>`).join('');
+
+  // --- Badges : exploits sur tout l'historique ---
+  const premier = (liste, ok, cle = 'd') => liste.find(ok)?.[cle];   // date de la 1re fois
+  const minCoeur = [...D.fc_repos.filter(x => /Minimum/.test(x.src)).map(x => ({d: x.t, v: x.v})), ...D.bpm_jour.map(x => ({d: x.d, v: x.min}))]
+    .filter(x => x.v > 0).sort((a, b) => a.d < b.d ? -1 : 1);
+  const kmSem = new Map(); D.pas.forEach(x => { const l = lundi(x.d); kmSem.set(l, (kmSem.get(l) || 0) + (x.km || 0)); });
+  const pasSem = new Map(); D.pas.forEach(x => { const l = lundi(x.d); pasSem.set(l, (pasSem.get(l) || 0) + x.p); });
+  const serie8 = n => { let c = 0, prec = null; for (const x of D.pas){ const suite = prec && Math.round((enDate(x.d) - enDate(prec)) / 864e5) === 1;
+    c = x.p >= OBJECTIFS.pas ? (suite ? c + 1 : 1) : 0; prec = x.d; if (c >= n) return x.d; } return null; };   // date où la série de n jours est atteinte
+  const vo2max = D.vo2.length ? D.vo2.reduce((a, x) => x.v > a.v ? x : a) : null;
+  const B = [
+    ['👟', '10 000 pas', 'en une journée', premier(D.pas, x => x.p >= 10000)],
+    ['🏃', '15 000 pas', 'en une journée', premier(D.pas, x => x.p >= 15000)],
+    ['🚀', '20 000 pas', 'en une journée', premier(D.pas, x => x.p >= 20000)],
+    ['🌍', '25 000 pas', 'en une journée', premier(D.pas, x => x.p >= 25000)],
+    ['📅', '7 jours d\'affilée', 'à 8 000 pas', serie8(7)],
+    ['🗓️', '14 jours d\'affilée', 'à 8 000 pas', serie8(14)],
+    ['🏆', '30 jours d\'affilée', 'à 8 000 pas', serie8(30)],
+    ['🧭', '70 000 pas', 'en une semaine', [...pasSem].find(([, v]) => v >= 70000)?.[0]],
+    ['🏅', 'Un marathon', '42 km à pied en une semaine', [...kmSem].find(([, v]) => v >= 42.195)?.[0]],
+    ['💪', '100 séances', 'de sport au total', D.seances[99]?.t],
+    ['🦾', '500 séances', 'de sport au total', D.seances[499]?.t],
+    ['😴', 'Nuit de 8 h', 'de vrai sommeil', premier(D.sommeil, n => dormi(n) >= 480)],
+    ['❤️', 'Cœur sous 45', 'BPM au repos', premier(minCoeur, x => x.v < 45)],
+    ['💙', 'Cœur sous 40', 'BPM au repos', premier(minCoeur, x => x.v < 40)],
+    ['🫁', vo2max ? `VO2 max ${String(vo2max.v).replace('.', ',')}` : 'VO2 max', 'ton record d\'endurance', vo2max?.d],
+  ];
+  $('badges').innerHTML = B.map(([ic, t, s, d]) => `<div class="badge${d ? '' : ' verrou'}" title="${d ? 'obtenu le ' + esc(fmtJour(enDate(d))) : 'pas encore obtenu'}">
+      <span class="ic" aria-hidden="true">${ic}</span><b>${esc(t)}</b><small>${esc(s)}</small><i>${d ? 'le ' + esc(fmtJour(enDate(d))) : 'à débloquer'}</i></div>`).join('');
+  $('n-badges').textContent = `${B.filter(b => b[3]).length} badges sur ${B.length}`;
+}
+
+// ===================================================================
+// BILAN DE LA SEMAINE ET DU MOIS
+// -------------------------------------------------------------------
+// Compare la dernière semaine terminée (lundi → dimanche) à celle d'avant,
+// ou le dernier mois terminé au mois d'avant.
+// ===================================================================
+let typeBilan = 'semaine';                                     // 'semaine' ou 'mois'
+
+// Chiffres clés entre deux dates (incluses), au format ISO "AAAA-MM-JJ"
+function chiffres(a, b){
+  const dans = (x, k = 'd') => x[k].slice(0, 10) >= a && x[k].slice(0, 10) <= b;
+  const pas = D.pas.filter(x => dans(x)), se = D.seances.filter(x => dans(x, 't')), nuits = D.sommeil.filter(x => dans(x));
+  const repos = D.fc_samsung.length ? D.fc_samsung.filter(x => dans(x)).map(x => x.min) : D.bpm_jour.filter(x => dans(x)).map(x => x.min);
+  const m = (l) => l.length ? moyenne(l) : null;
+  return {
+    pas: m(pas.map(x => x.p)),                                         // pas par jour
+    km: pas.reduce((s, x) => s + (x.km || 0), 0),                     // km à pied
+    sport: se.reduce((s, x) => s + x.min, 0),                         // minutes de sport
+    seances: se.length,
+    sommeil: m(nuits.map(dormi)),                                     // minutes par nuit
+    score: m(D.sommeil_samsung.filter(x => dans(x) && x.score != null).map(x => x.score)),   // score de sommeil
+    energie: m(D.energie.filter(x => dans(x)).map(x => x.v)),         // score d'énergie
+    repos: m(repos),                                                  // cœur au plus bas (moyenne des minimums du jour)
+    kcal: m(pas.filter(x => x.kcal_estime !== undefined).map(x => x.kcal)),   // calories actives par jour : seulement les chiffres exacts de Samsung (sinon on comparerait deux méthodes de calcul différentes)
+    stress: m(D.stress.filter(x => dans(x)).map(x => x.v)),
+  };
+}
+// Libellés, unités et sens (+1 = plus c'est haut mieux c'est, -1 = plus c'est bas mieux c'est)
+const METRIQUES = [
+  ['pas', 'Pas par jour', v => nf(v), +1], ['km', 'Km à pied', v => nf(v), +1], ['sport', 'Minutes de sport', v => nf(v), +1],
+  ['seances', 'Séances', v => nf(v), +1], ['sommeil', 'Sommeil par nuit', v => (v / 60).toFixed(1).replace('.', ',') + ' h', +1],
+  ['score', 'Score de sommeil', v => nf(v), +1], ['energie', 'Score d\'énergie', v => nf(v), +1],
+  ['repos', 'Cœur au plus bas', v => nf(v) + ' BPM', -1], ['kcal', 'Calories actives / jour', v => nf(v), +1], ['stress', 'Stress moyen', v => nf(v), -1],
+];
+// Bornes des deux périodes comparées
+function periodesBilan(type){
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  if (type === 'semaine'){
+    const l = new Date(auj); l.setDate(l.getDate() - (l.getDay() + 6) % 7 - 7);   // lundi de la semaine dernière
+    const d = new Date(l); d.setDate(d.getDate() + 6);                          // dimanche
+    const l2 = new Date(l); l2.setDate(l2.getDate() - 7); const d2 = new Date(l2); d2.setDate(d2.getDate() + 6);
+    return [[l, d], [l2, d2]];
+  }
+  const a = new Date(auj.getFullYear(), auj.getMonth() - 1, 1), b = new Date(auj.getFullYear(), auj.getMonth(), 0);   // mois dernier
+  const a2 = new Date(auj.getFullYear(), auj.getMonth() - 2, 1), b2 = new Date(auj.getFullYear(), auj.getMonth() - 1, 0);   // mois d'avant
+  return [[a, b], [a2, b2]];
+}
+function sectionBilanAuto(){
+  const [[a, b], [a2, b2]] = periodesBilan(typeBilan);
+  const N = chiffres(isoJour(a), isoJour(b)), A = chiffres(isoJour(a2), isoJour(b2));
+  document.querySelectorAll('#bil-choix button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.b === typeBilan)));
+  $('bil-titre').textContent = typeBilan === 'semaine'
+    ? `Semaine du ${fmtJour(a)} au ${fmtJour(b)}, comparée à la semaine d'avant`
+    : `${MOIS_LONGS[a.getMonth()]} ${a.getFullYear()}, comparé à ${MOIS_LONGS[a2.getMonth()]}`;
+  const lignes = [], mieux = [], moins = [];
+  for (const [k, nom, f, sens] of METRIQUES){
+    if (N[k] == null) continue;                                // pas de donnée cette période
+    const avant = A[k], ev = avant ? (N[k] - avant) / avant * 100 : null;   // évolution en %
+    const bon = ev == null ? null : ev * sens > 2 ? true : ev * sens < -2 ? false : null;   // ±2 % = stable
+    if (bon === true) mieux.push([nom, Math.abs(ev)]); if (bon === false) moins.push([nom, Math.abs(ev)]);
+    lignes.push(`<tr><td>${esc(nom)}</td><td><b>${esc(f(N[k]))}</b></td><td>${avant != null ? esc(f(avant)) : '–'}</td>
+      <td style="color:${bon === true ? 'var(--activite)' : bon === false ? 'var(--coeur)' : 'var(--muted)'}">${ev == null ? '' : (ev >= 0 ? '↑ +' : '↓ −') + Math.abs(ev).toFixed(0) + ' %'}</td></tr>`);
+  }
+  $('bil').innerHTML = `<table><thead><tr><th></th><th>${typeBilan === 'semaine' ? 'Semaine dernière' : 'Mois dernier'}</th><th>Avant</th><th>Évolution</th></tr></thead><tbody>${lignes.join('')}</tbody></table>`;
+  mieux.sort((x, y) => y[1] - x[1]); moins.sort((x, y) => y[1] - x[1]);   // les plus grands écarts d'abord
+  $('bil-resume').textContent = (mieux.length ? `En progrès : ${mieux.slice(0, 3).map(x => x[0].toLowerCase()).join(', ')}. ` : '') +
+    (moins.length ? `En baisse : ${moins.slice(0, 3).map(x => x[0].toLowerCase()).join(', ')}.` : (mieux.length ? 'Rien en baisse, bravo !' : 'Tout est stable.'));
+}
+
+// ===================================================================
+// ALERTES DOUCES (en haut de page) : signaux à surveiller, jamais un diagnostic
+// ===================================================================
+function alertes(derniereSynchro){
+  const A = [];                                                // [icône, texte]
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  const ilYa = n => { const x = new Date(auj); x.setDate(x.getDate() - n); return isoJour(x); };   // date d'il y a n jours
+  const mediane = l => { const s = [...l].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
+  // 1) Synchro arrêtée : rien reçu du téléphone depuis plus de 3 h
+  if (derniereSynchro){
+    const h = (Date.now() - new Date(derniereSynchro)) / 36e5;  // heures écoulées
+    if (h > 3) A.push(['📵', `La synchro du téléphone n'a rien envoyé depuis ${h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' jours'}. Ouvre Santé Sync et appuie sur « Synchroniser maintenant ». Si ça revient souvent : Paramètres Android > Applications > Santé Sync > Batterie > « Non restreinte ».`]);
+  }
+  // 2) Cœur au repos plus haut que d'habitude (3 derniers jours vs les 4 semaines d'avant)
+  const repos = (D.fc_samsung.length ? D.fc_samsung : D.bpm_jour).map(x => ({d: x.d, v: x.min})).filter(x => x.v > 0);
+  const rec = repos.filter(x => x.d >= ilYa(3) && x.d < isoJour(auj)).map(x => x.v);   // 3 derniers jours terminés
+  const base = mediane(repos.filter(x => x.d >= ilYa(31) && x.d < ilYa(3)).map(x => x.v));
+  if (rec.length >= 2 && base && moyenne(rec) >= base + 5)
+    A.push(['❤️', `Ton cœur au repos est plus haut que d'habitude depuis quelques jours (${nf(moyenne(rec))} BPM contre ${base} en temps normal). C'est souvent un signe de fatigue, de stress, d'alcool ou d'un début de rhume : lève le pied et dors bien.`]);
+  // 3) Deux nuits courtes de suite
+  const nuits = D.sommeil.filter(n => n.d >= ilYa(3));
+  if (nuits.length >= 2 && nuits.slice(-2).every(n => dormi(n) < 360))
+    A.push(['😴', 'Deux nuits de moins de 6 h d\'affilée : ta récupération en pâtit. Essaie de te coucher plus tôt ce soir.']);
+  // 4) Peu de pas trois jours de suite
+  const p3 = D.pas.filter(x => x.d >= ilYa(3) && x.d < isoJour(auj));
+  if (p3.length === 3 && p3.every(x => x.p < 3000)) A.push(['🚶', 'Moins de 3 000 pas par jour ces 3 derniers jours : une petite marche aujourd\'hui ferait du bien.']);
+  // 5) Oxygène la nuit sous 90 %
+  const ox = D.spo2_nuit.filter(x => x.d >= ilYa(2) && x.min < 90);
+  if (ox.length) A.push(['🫁', `Ton oxygène est descendu à ${ox[ox.length - 1].min} % pendant la nuit. Une valeur isolée peut venir d'un bracelet mal serré ; si ça se répète ou si tu ronfles beaucoup, parles-en à un médecin.`]);
+  // 6) Température de la peau inhabituelle la nuit dernière
+  const tn = D.temp_nuit; const tBase = mediane(tn.filter(x => x.d >= ilYa(31) && x.d < ilYa(1)).map(x => x.moy));
+  const tDer = tn.find(x => x.d >= ilYa(1));
+  if (tDer && tBase && tDer.moy - tBase >= 0.8) A.push(['🌡️', `Ta peau était plus chaude que d'habitude cette nuit (+${(tDer.moy - tBase).toFixed(1).replace('.', ',')} °C) : ça peut annoncer un début de fièvre. Surveille comment tu te sens.`]);
+  // 7) Énergie basse deux matins de suite
+  const en = D.energie.filter(x => x.d >= ilYa(1));
+  if (en.length >= 2 && en.every(x => x.v < 50)) A.push(['🔋', 'Score d\'énergie bas deux matins de suite : journée tranquille et bonne nuit conseillées.']);
+  $('alertes').innerHTML = A.map(([ic, t]) => `<div class="alerte"><span aria-hidden="true">${ic}</span><p>${esc(t)}</p></div>`).join('');
+  $('alertes').hidden = !A.length;
+}
+
+// ===================================================================
+// RÉCUPÉRATION : score d'énergie, score de sommeil, température et oxygène de la nuit
+// ===================================================================
+function sectionRecup(){
+  const montrer = (id, liste) => { $(id).hidden = !liste.length; return liste.length; };   // carte cachée si pas de données
+  if (montrer('c-energie', D.energie)) courbe('g-energie', D.energie, 'Énergie', 'var(--stress)', 'v', 0);
+  const sc = D.sommeil_samsung.filter(x => x.score != null);
+  if (montrer('c-sscore', sc)) courbe('g-sscore', sc, 'Score de sommeil', 'var(--sommeil)', 'score', 0);
+  if (montrer('c-tempn', D.temp_nuit)){
+    const t = filtre(D.temp_nuit);
+    graphe($('g-tempn'), {x: t.map(x => enDate(x.d)), series: [
+      {nom: 'Maximum', v: t.map(x => x.max), type: 'ligne', coul: 'var(--coeur)', fmt: v => v.toFixed(1).replace('.', ',') + ' °C'},
+      {nom: 'Moyenne', v: t.map(x => x.moy), type: 'ligne', coul: 'var(--ink)', fmt: v => v.toFixed(1).replace('.', ',') + ' °C'},
+      {nom: 'Minimum', v: t.map(x => x.min), type: 'ligne', coul: 'var(--c1)', fmt: v => v.toFixed(1).replace('.', ',') + ' °C'}]});
+  }
+  if (montrer('c-spo2n', D.spo2_nuit)){
+    const t = filtre(D.spo2_nuit);
+    graphe($('g-spo2n'), {x: t.map(x => enDate(x.d)), series: [
+      {nom: 'Moyenne', v: t.map(x => x.moy), type: 'ligne', coul: 'var(--c1)', fmt: v => v.toFixed(1).replace('.', ',') + ' %'},
+      {nom: 'Plus bas', v: t.map(x => x.min), type: 'point', coul: 'var(--coeur)', fmt: v => nf(v) + ' %'}]});
+  }
+}
+
+// Service worker : petit programme qui rend la page installable et l'ouvre plus vite
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ===================================================================
 // 5) CHARGEMENT DES DONNÉES
 // ===================================================================
 // ---- BPM en continu (données Health Connect) ----
@@ -1691,7 +1973,7 @@ const CLE_DATE = {seances: 't', fc_repos: 't', tension: 't', parcours: 't', glyc
 // les relevés en direct prennent le relais après (jamais de doublon).
 function fusionner(archive, releves){
   const d = {pas:[], seances:[], stress:[], hrv:[], sommeil:[], poids:[], spo2:[], temp:[], resp:[], fc_repos:[], bpm_jour:[], tension:[],
-             parcours:[], types:[], nutrition:[], hydratation:[], etages:[], vo2:[], glycemie:[], corps:[], fc_samsung:[], fcmax: 190};   // listes vides par défaut
+             parcours:[], types:[], nutrition:[], hydratation:[], etages:[], vo2:[], glycemie:[], corps:[], fc_samsung:[], activite_samsung:[], energie:[], sommeil_samsung:[], profil:[], temp_nuit:[], spo2_nuit:[], fcmax: 190};   // listes vides par défaut
   Object.assign(d, archive || {});                             // l'historique remplace les listes vides
   const parCat = {};                                           // catégorie -> liste de résumés
   releves.forEach(r => (parCat[r.categorie] ||= []).push(r.donnees));
@@ -1726,6 +2008,16 @@ function fusionner(archive, releves){
     j.min_hc = j.min;                                          // garde l'ancien minimum pour comparaison
     j.min = Math.min(j.min, v.min); j.min_t = v.t;             // vrai minimum + heure du creux
   });
+  // Calories exactes de Samsung (« calories d'activité » de l'appli) : remplacent notre estimation
+  const act = new Map(d.activite_samsung.map(x => [x.d, x]));
+  d.pas.forEach(j => {
+    const a = act.get(j.d); if (!a) return;
+    if (a.kcal_act != null){ j.kcal_estime = j.kcal; j.kcal = a.kcal_act; }   // garde l'ancienne valeur pour comparaison
+    if (a.kcal_tot != null) j.kcal_total = a.kcal_tot;          // calories totales de la journée (repos compris)
+  });
+  // Score de sommeil de Samsung ajouté à la nuit du même jour
+  const sc = new Map(d.sommeil_samsung.map(x => [x.d, x]));
+  d.sommeil.forEach(n => { const x = sc.get(n.d); if (x && x.score != null) n.score = x.score; });
   // Vrai sport des séances de l'export (estimé d'après la vitesse) : l'app envoie la liste
   // "types" lue dans Health Connect ; on cherche la séance qui commence à la même minute (± 3 min).
   if (d.types?.length){
@@ -1808,6 +2100,7 @@ async function demarrer(sansArchive = false){
   tout();
   // Pied de page : date de la dernière synchro + boutons
   const der = releves.reduce((a, r) => r.maj > a ? r.maj : a, '');             // envoi le plus récent
+  try { alertes(der); } catch(e){ signaler('Alertes', e); }      // alertes douces + synchro arrêtée
   $('pied').innerHTML = (der ? `Dernière synchro du téléphone : ${esc(new Date(der).toLocaleString('fr-FR'))}. ` : 'Aucune synchro du téléphone pour l\'instant. ') +
     `Zones cardiaques estimées ; ceci n'est pas un avis médical. <button class="btn sec" id="b-maj" type="button">Actualiser</button> <button class="btn sec" id="b-deco" type="button">Se déconnecter</button>`;
   $('b-maj').onclick = () => demarrer(true);                   // relit la base sans recharger la page
@@ -1897,6 +2190,13 @@ function resumeCoach(){
   L.push('Respiration nocturne : ' + derniers(D.resp, x => `${x.d} ${x.v}/min`));
   L.push('Température cutanée : ' + derniers(D.temp, x => `${x.d} ${x.v} °C`));
   L.push('VO2 max : ' + derniers(D.vo2, x => `${x.d} ${x.v}`));
+  if (D.profil[0]) L.push(`Profil Samsung : né(e) le ${D.profil[0].naissance || '?'}, sexe ${D.profil[0].sexe || '?'}, ${D.profil[0].taille || '?'} cm, ${D.profil[0].poids || '?'} kg.`);
+  L.push('Score d\'énergie (matin, /100) : ' + derniers(D.energie, x => `${x.d} ${x.v}`));
+  L.push('Score de sommeil (/100) : ' + derniers(D.sommeil_samsung.filter(x => x.score != null), x => `${x.d} ${x.score}`));
+  L.push('Vrai minimum du cœur par jour (Samsung) : ' + derniers(D.fc_samsung, x => `${x.d} ${x.min} à ${x.t}`));
+  L.push('Température de la peau la nuit : ' + derniers(D.temp_nuit, x => `${x.d} moy ${x.moy} °C`));
+  L.push('Oxygène la nuit : ' + derniers(D.spo2_nuit, x => `${x.d} moy ${x.moy} % min ${x.min} %`));
+  L.push(`Objectifs : ${OBJECTIFS.pas} pas/jour, ${OBJECTIFS.sommeil / 60} h de sommeil, ${OBJECTIFS.sport} min de sport/semaine, ${OBJECTIFS.eau} L d'eau/jour.`);
   L.push('Glycémie : ' + derniers(D.glycemie, x => `${x.t} ${x.v} mmol/L`, 10));
   L.push('Composition : ' + derniers(D.corps, x => `${x.d}${x.maigre ? ' maigre ' + x.maigre + ' kg' : ''}${x.os ? ' os ' + x.os + ' kg' : ''}${x.eau ? ' eau ' + x.eau + ' kg' : ''}${x.taille ? ' taille ' + x.taille + ' cm' : ''}`));
   // --- d) Bilan par sport : 3 derniers mois comparés aux 3 mois d'avant ---
