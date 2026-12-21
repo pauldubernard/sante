@@ -18,7 +18,10 @@
 <!-- Page installable comme une appli (icône sur l'écran d'accueil du téléphone) -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#21a453">
-<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">  <!-- icône sur iPhone -->
+<link rel="icon" type="image/png" href="icone-192.png">     <!-- icône de l'onglet -->
+<meta name="mobile-web-app-capable" content="yes">          <!-- plein écran une fois installée -->
+<meta name="apple-mobile-web-app-title" content="Santé">    <!-- nom sous l'icône (iPhone) -->
 <meta name="claude:search" content="Tableau de bord personnel de santé relié à une montre connectée, au style des applications santé : cartes arrondies, anneaux de progression et une couleur par thème. Une section Aujourd'hui montre les pas, le cœur, les calories, les séances et la nuit du jour même, puis des graphiques par période, un bilan annuel et des corrélations.">
 <!-- polices Google : titres condensés + texte lisible -->
 <style>
@@ -77,6 +80,11 @@ main,.haut{max-width:1240px;margin:0 auto;padding:0 16px}
 .date{color:var(--muted);font-weight:600;font-size:15px;margin:0 0 4px}
 /* ---- cartes ---- */
 .card{background:var(--card);border-radius:20px;padding:16px 18px}
+/* Carte « Installer l'appli » : logo, texte, bouton sur une ligne */
+.installer{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.installer img{border-radius:12px;flex:none}
+.installer div{flex:1}
+.installer button{background:#21a453;color:#fff;border:0;border-radius:999px;padding:9px 16px;font-weight:600;cursor:pointer}
 .card h3{font-size:15px;margin:0 0 6px;color:var(--muted);font-weight:600}
 .card .note{font-size:13px;color:var(--muted);margin:2px 0 6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:14px}  /* 2 colonnes sur PC, 1 sur téléphone */
@@ -406,6 +414,11 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
     <button id="j-auj" type="button">Aujourd'hui</button>
   </div>
   <div id="alertes" hidden></div>                      <!-- alertes douces (cœur, sommeil, synchro arrêtée...) -->
+  <div class="card installer" id="installer" hidden>   <!-- proposition d'installer l'appli (cachée si déjà installée) -->
+    <img src="icone-192.png" alt="" width="48" height="48">
+    <div><b>Installer l'appli Santé</b><br><small>Une icône sur ton écran d'accueil, ouverture en plein écran comme une vraie appli.</small></div>
+    <button id="btn-installer" type="button">Installer</button>
+  </div>
   <div class="card" id="matin" hidden></div>            <!-- dernier message du matin du coach -->
   <div class="auj" id="auj"></div>                     <!-- cartes du jour, remplies par le script -->
   <div id="erreurs" hidden></div>                      <!-- bandeau rouge si une partie plante -->
@@ -2396,6 +2409,25 @@ function sectionBadges(){
 
 // Service worker : petit programme qui rend la page installable et l'ouvre plus vite
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---- Bouton « Installer l'appli » -------------------------------------------
+// Chrome (Android, PC) envoie l'événement « beforeinstallprompt » quand la page
+// peut être installée. On le garde de côté et on montre notre propre carte.
+let demandeInstall = null;                                     // l'événement mis de côté
+const dejaInstallee = matchMedia('(display-mode: standalone)').matches; // vrai si on est déjà dans l'appli installée
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();                                          // empêche le petit bandeau automatique de Chrome
+  demandeInstall = e;                                          // on le garde pour notre bouton
+  if (!dejaInstallee) document.getElementById('installer').hidden = false; // montre la carte
+});
+document.getElementById('btn-installer').addEventListener('click', async () => {
+  if (!demandeInstall) return;                                 // rien à faire si Chrome n'a rien proposé
+  demandeInstall.prompt();                                     // ouvre la fenêtre d'installation de Chrome
+  await demandeInstall.userChoice;                             // attend la réponse (installer ou annuler)
+  demandeInstall = null;                                       // un événement ne sert qu'une fois
+  document.getElementById('installer').hidden = true;          // cache la carte
+});
+window.addEventListener('appinstalled', () => { document.getElementById('installer').hidden = true; }); // installée : on cache
 
 // ===================================================================
 // 5) CHARGEMENT DES DONNÉES
