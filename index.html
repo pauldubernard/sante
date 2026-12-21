@@ -755,7 +755,11 @@ function sectionBpm(){
   $('l-repos').textContent = `${rp.length} mesures : minimum et moyenne de chaque nuit, BPM de repos de la montre et mesures ponctuelles. Toutes sont affichées, quelle que soit la période choisie.`;
   // Plus petite valeur de BPM reçue de Health Connect (minimums de nuit et minimums quotidiens)
   const mins = [...rp.filter(x => x.src === 'Minimum de la nuit').map(x => x.v), ...D.bpm_jour.map(x => x.min)].filter(v => v > 0);
-  if (mins.length) $('l-creux').textContent = `J'ai vérifié dans ta base : la plus petite valeur reçue est ${Math.min(...mins)} BPM. Le tableau affiche donc bien le minimum qu'il reçoit ; ce n'est pas une erreur de calcul, le creux de la montre n'arrive simplement jamais jusqu'à lui.`;
+  const montre = rp.filter(x => x.src === 'Minimum de la nuit (montre)');   // vrais minimums de nuit (outil Samsung)
+  if (montre.length){
+    const bas = montre.reduce((a, x) => x.v < a.v ? x : a);    // la nuit la plus basse
+    $('l-creux').textContent = `C'est réglé : l'app lit maintenant le minimum de chaque minute directement dans Samsung Health (${montre.length} nuit${montre.length > 1 ? "s" : ""}). Ton plus bas : ${bas.v} BPM la nuit du ${fmtJour(enDate(bas.t))}` + (bas.h ? `, à ${bas.h.replace(':', 'h')}.` : '.') + ' Ces points apparaissent sur le graphique avec la mention « Minimum de la nuit (montre) ».';
+  } else if (mins.length) $('l-creux').textContent = `J'ai vérifié dans ta base : la plus petite valeur reçue est ${Math.min(...mins)} BPM. Le tableau affiche donc bien le minimum qu'il reçoit ; ce n'est pas une erreur de calcul, le creux de la montre n'arrive simplement jamais jusqu'à lui.`;
   sectionBpmJour();                                            // nouvelle partie : BPM en continu
 
   // total des minutes par zone, dessiné en barres horizontales HTML (largeur en %)
@@ -1240,7 +1244,7 @@ function aujourdhui(){
   const cartes = [
     // [couleur, titre, valeur, détail] ; la carte des pas est dessinée à part (anneau)
     ['var(--coeur)', 'Cœur', c ? (c.der ? c.der.v : c.h[derH]) + ' BPM' : '–',
-      c ? (c.der ? 'dernier, à ' + c.der.t.slice(11) : 'vers ' + derH + ' h') + ` · moy. ${c.moy}, min ${c.min}, max ${c.max}` : 'pas de mesure ce jour-là'],
+      c ? (c.der ? 'dernier, à ' + c.der.t.slice(11) : 'vers ' + derH + ' h') + ` · moy. ${c.moy}, min ${c.min}${c.min_t ? ' (à ' + c.min_t + ')' : ''}, max ${c.max}`   /* min_t : heure du creux, si lue par l'outil Samsung */ : 'pas de mesure ce jour-là'],
     ['var(--activite)', 'Calories actives', p ? nf(p.kcal) + ' kcal' : '–', p ? `${String(p.km).replace('.', ',')} km parcourus` : ''],
     ['var(--activite)', 'Minutes actives', p ? p.min + ' min' : '–', 'marche à plus de 60 pas/min'],
     ['var(--sport)', 'Sport', se.length ? se.length + (se.length > 1 ? ' séances' : ' séance') : 'Aucune séance',
@@ -1687,7 +1691,7 @@ const CLE_DATE = {seances: 't', fc_repos: 't', tension: 't', parcours: 't', glyc
 // les relevés en direct prennent le relais après (jamais de doublon).
 function fusionner(archive, releves){
   const d = {pas:[], seances:[], stress:[], hrv:[], sommeil:[], poids:[], spo2:[], temp:[], resp:[], fc_repos:[], bpm_jour:[], tension:[],
-             parcours:[], types:[], nutrition:[], hydratation:[], etages:[], vo2:[], glycemie:[], corps:[], fcmax: 190};   // listes vides par défaut
+             parcours:[], types:[], nutrition:[], hydratation:[], etages:[], vo2:[], glycemie:[], corps:[], fc_samsung:[], fcmax: 190};   // listes vides par défaut
   Object.assign(d, archive || {});                             // l'historique remplace les listes vides
   const parCat = {};                                           // catégorie -> liste de résumés
   releves.forEach(r => (parCat[r.categorie] ||= []).push(r.donnees));
@@ -1699,7 +1703,11 @@ function fusionner(archive, releves){
     const k = CLE_DATE[cat] || 'd';                            // champ de date à utiliser
     const ancien = d[cat] || [];                               // listes de l'archive (déjà triées)
     const fin = ancien.length ? ancien[ancien.length-1][k].slice(0,10) : '0000-00-00';   // dernier jour de l'archive pour cette catégorie
-    const neuf = liste.filter(x => x[k].slice(0,10) > fin);   // relevés en direct postérieurs
+    let neuf = liste.filter(x => x[k].slice(0,10) > fin);     // relevés en direct postérieurs
+    if (cat === 'fc_repos'){                                   // cœur au repos : l'export n'a que quelques mesures éparses,
+      const deja = new Set(ancien.map(x => x.t + x.src));      // on garde TOUTES les mesures en direct qui n'y sont pas déjà
+      neuf = liste.filter(x => !deja.has(x.t + x.src));
+    }
     if (cat === 'pas'){                                        // jours présents dans l'archive ET en direct
       const direct = Object.fromEntries(liste.map(x => [x.d, x])); // date -> relevé en direct
       ancien.forEach(j => {
@@ -1710,6 +1718,14 @@ function fusionner(archive, releves){
     }
     d[cat] = ancien.concat(neuf).sort((a, b) => a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0); // tri chronologique
   }
+  // Vrai minimum du cœur lu directement dans Samsung Health (outil Samsung) :
+  // il remplace le minimum « lissé » de Health Connect pour le même jour.
+  const vraiMin = new Map(d.fc_samsung.map(x => [x.d, x]));   // "2026-12-21" -> {min, t, moy}
+  d.bpm_jour.forEach(j => {
+    const v = vraiMin.get(j.d); if (!v) return;                // pas lu par l'outil Samsung ce jour-là
+    j.min_hc = j.min;                                          // garde l'ancien minimum pour comparaison
+    j.min = Math.min(j.min, v.min); j.min_t = v.t;             // vrai minimum + heure du creux
+  });
   // Vrai sport des séances de l'export (estimé d'après la vitesse) : l'app envoie la liste
   // "types" lue dans Health Connect ; on cherche la séance qui commence à la même minute (± 3 min).
   if (d.types?.length){
