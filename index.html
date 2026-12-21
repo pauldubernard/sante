@@ -86,7 +86,7 @@ main,.haut{max-width:1240px;margin:0 auto;padding:0 16px}
 .auj .grand{grid-column:1/-1;flex-direction:row;align-items:center;gap:18px}  /* la carte des pas prend toute la largeur */
 .auj b{font-size:30px;font-weight:800;line-height:1.1}
 .auj small{display:block;color:var(--muted);font-size:13px}
-.auj h3 span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.auj h3{display:flex;align-items:center;gap:6px}            /* icône + titre de la carte */
 .anneau{width:120px;height:120px;flex:none}            /* anneau de progression (SVG) */
 .anneau text{font-weight:800;fill:var(--ink)}
 /* ---- tendances 30 jours ---- */
@@ -121,7 +121,8 @@ td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 details{margin-top:12px}
 /* ---- Coach virtuel : bulle ronde en bas à droite + panneau de discussion ---- */
 #coach-btn{position:fixed;right:18px;bottom:18px;z-index:20;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;
-  background:var(--ink);color:var(--bg);font-size:26px;box-shadow:0 6px 20px rgb(0 0 0/.25)}                 /* bouton rond flottant */
+  background:var(--ink);color:var(--bg);font-size:26px;box-shadow:0 6px 20px rgb(0 0 0/.25);display:grid;place-items:center}
+#coach-btn .ico{width:28px;height:28px}                 /* bouton rond flottant */
 #coach{position:fixed;right:18px;bottom:88px;z-index:21;width:min(420px,calc(100vw - 36px));height:min(640px,calc(100dvh - 110px));
   background:var(--card);border-radius:22px;box-shadow:0 10px 40px rgb(0 0 0/.3);display:flex;flex-direction:column;overflow:hidden}
 #coach[hidden]{display:none}                                                   /* panneau fermé */
@@ -242,7 +243,6 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 .c-matin{font-size:12px;font-weight:700;color:var(--stress);margin-bottom:4px}   /* étiquette « message du matin » */
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .badge{background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
-.badge .ic{font-size:30px}                                     /* l'emoji du badge */
 .badge small{color:var(--muted);font-size:12px}
 .badge i{font-style:normal;font-size:12px;color:var(--activite);font-weight:600}
 .badge.verrou{opacity:.45;filter:grayscale(1)}                 /* badge pas encore obtenu : grisé */
@@ -250,13 +250,129 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 /* ---- alertes douces ---- */
 #alertes{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .alerte{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--stress) 16%,var(--card));border-radius:14px;padding:10px 14px}
-.alerte span{font-size:22px}
+.alerte .ico{width:24px;height:24px;margin-top:1px}
 .alerte p{margin:0;font-size:15px}
+/* ---- icônes au trait (jeu SVG en haut de la page) ---- */
+.ico{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+/* ---- menu des rubriques : colonne à gauche sur PC, barre en bas sur téléphone ---- */
+#menu{position:fixed;z-index:15;background:var(--card)}
+#menu a{text-decoration:none;color:var(--muted);font-weight:600}
+#menu .logo{display:flex;gap:10px;align-items:center;font-weight:800;font-size:19px;color:var(--ink);padding:4px 12px 18px}
+@media (min-width:900px){
+  #menu{left:0;top:0;bottom:0;width:232px;padding:22px 12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--rule)}
+  #menu a.pg{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;font-size:15px}
+  #menu a.pg .ico{width:22px;height:22px;color:var(--pc)}
+  #menu a.pg:hover{background:var(--bg)}
+  #menu a.pg[aria-current]{background:var(--bg);color:var(--ink)}
+  #menu a.grp,#sous-onglets{display:none}
+  #contenu{padding-left:232px}
+}
+@media (max-width:899px){
+  #menu{left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--rule);background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(14px)}
+  #menu a.pg,#menu .logo{display:none}
+  #menu a.grp{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:4px 0;min-height:48px;justify-content:center}
+  #menu a.grp .ico{width:24px;height:24px}
+  #menu a.grp[aria-current]{color:var(--activite)}
+  #contenu{padding-bottom:86px}
+  #coach-btn{bottom:84px!important}
+}
+.hors-page{display:none!important}                    /* section d'une autre rubrique */
+.tete-page{padding-top:24px}
+.tete-page h1{display:flex;align-items:center;gap:12px}
+.tete-page h1 .ico{width:34px;height:34px}
+.sous{display:flex;gap:6px;margin-top:14px;overflow-x:auto}       /* onglets Cœur / Sommeil / Corps (téléphone) */
+.sous button{display:flex;align-items:center;gap:6px;font:600 15px system-ui,sans-serif;min-height:40px;padding:0 14px;border:0;border-radius:20px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+.sous button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* ---- carte « message du coach » de l'accueil ---- */
+#matin{margin-top:12px}
+#matin h3{display:flex;gap:8px;align-items:center;color:var(--ink)}
+.matin-txt{font-size:15px;margin:4px 0 10px}
+/* ---- semaine type ---- */
+.pl-ligne{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.pl-ligne select,.pl-ligne input{font:15px system-ui,sans-serif;min-height:42px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 8px}
+.pl-ligne input[data-k=sport]{flex:1 1 140px}.pl-ligne input[data-k=duree]{width:76px}
+.pl-ligne .u{color:var(--muted);font-size:14px}
+.pl-ligne .suppr{border:0;background:none;color:var(--muted);min-width:42px;min-height:42px;cursor:pointer;font-size:18px}
+/* ---- programme : grille lundi → dimanche ---- */
+.prog-tete{display:flex;flex-direction:column;gap:4px}
+.semaine{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:1100px){.semaine{grid-template-columns:1fr}}      /* téléphone : un jour sous l'autre */
+.jour{background:var(--card);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.jour.auj-j{outline:2px solid var(--sport)}
+.jour h4{margin:0;font-size:14px;text-transform:capitalize;display:flex;justify-content:space-between;color:var(--muted)}
+.repos{color:var(--muted);font-size:13px;margin:0}
+.seance{border-left:4px solid var(--sport);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
+.seance.fixe{border-left-color:var(--c7)}
+.seance.faite{border-left-color:var(--activite)}
+.seance .s-tete{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.seance .s-tete span{color:var(--muted);font-size:13px}
+.seance p{margin:4px 0 0}
+.seance details{margin-top:4px}.seance summary{font-size:13px;min-height:24px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:8px;background:var(--rule);margin:4px 4px 0 0}
+.envois{list-style:none;padding:0;margin:0 0 6px;display:flex;flex-direction:column;gap:8px}
+.envois li{display:flex;gap:10px;align-items:flex-start}
+/* ---- médailles des badges ---- */
+.b-theme{margin:22px 0 10px;font-size:17px}
+.medaille{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--rule);color:var(--muted);margin-bottom:6px;box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--card) 50%,transparent)}
+.medaille .ico{width:28px;height:28px}
+.badge.bronze .medaille{background:linear-gradient(135deg,#e2a36b,#a8652c);color:#fff}
+.badge.argent .medaille{background:linear-gradient(135deg,#e9eef2,#97a3ad);color:#33414d}
+.badge.or .medaille{background:linear-gradient(135deg,#ffe27a,#d39b12);color:#5a3d00}
+.badge.bronze i{color:#a8652c}.badge.argent i{color:var(--muted)}.badge.or i{color:#c08a00}
+.badge .barre{width:100%;height:6px;margin:6px 0 2px}
+.badge.verrou{opacity:1;filter:none}.badge.verrou b{color:var(--muted)}
 @media(max-width:600px){.chart{height:200px}table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.anneau circle.prog{transition:stroke-dashoffset .8s ease}}
 </style>
 </head>
 <body>
+<!-- ======================= ICÔNES =======================
+     Jeu d'icônes au trait (style des applis Santé), dessinées en SVG sur une grille 24×24.
+     Chaque <symbol> est réutilisé partout avec <svg><use href="#i-nom"/></svg> ; la couleur
+     vient du texte autour (currentColor), donc une icône prend la couleur de son thème. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-maison" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-flamme" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.7 7-6.6 0-3.1-1.8-5.3-3.6-7.2-.4 1.8-1.4 3-2.6 3.6C13.4 8 12 5 9.6 2.5 9.3 6.3 5 9 5 15.4 5 19.3 8 22 12 22z"/></symbol>
+    <symbol id="i-coeur" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.3 7.7 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.7 3.2 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></symbol>
+    <symbol id="i-lune" viewBox="0 0 24 24"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.6 6.6 0 0 0 10 10z"/></symbol>
+    <symbol id="i-balance" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10a5 5 0 0 1 8 0M12 12l1.6-2.6"/></symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></symbol>
+    <symbol id="i-haltere" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></symbol>
+    <symbol id="i-medaille" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 13.9 7 22l5-3 5 3-1.5-8.1"/></symbol>
+    <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+    <symbol id="i-grille" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+    <symbol id="i-pouls" viewBox="0 0 24 24"><path d="M3 12h4l2.5 6 4-14 3 8h4.5"/></symbol>
+    <symbol id="i-pas" viewBox="0 0 24 24"><path d="M8 3c1.6 0 2.5 2 2.5 4.4S9.5 12 8 12 5.5 9.8 5.5 7.4 6.4 3 8 3zM5.8 14.5h4.4v1.8a2.2 2.2 0 0 1-4.4 0zM16 7c1.6 0 2.5 2 2.5 4.4S17.5 16 16 16s-2.5-2.2-2.5-4.6S14.4 7 16 7zM13.8 18.5h4.4v.3a2.2 2.2 0 0 1-4.4 0z"/></symbol>
+    <symbol id="i-eclair" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></symbol>
+    <symbol id="i-goutte" viewBox="0 0 24 24"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/></symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0zM12 9v7"/></symbol>
+    <symbol id="i-vent" viewBox="0 0 24 24"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></symbol>
+    <symbol id="i-calendrier" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-bulle" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8 0 0 1-12.3 7.1L3.5 20l1.3-4A8.5 8 0 1 1 20.5 11.5z"/></symbol>
+    <symbol id="i-trombone" viewBox="0 0 24 24"><path d="M20.5 11.5 12.4 19.6a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></symbol>
+    <symbol id="i-envoyer" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></symbol>
+    <symbol id="i-telephone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+    <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19zM12 10v4.5M12 17.5h.01"/></symbol>
+    <symbol id="i-soleil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
+    <symbol id="i-chrono" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></symbol>
+    <symbol id="i-velo" viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="m5.5 16 4-7.5h6l3 7.5M9.5 8.5 12 16h3.5M14 5.5h3"/></symbol>
+    <symbol id="i-vague" viewBox="0 0 24 24"><path d="M2 9c2.5-2.4 4.5-2.4 7 0s4.5 2.4 7 0 4-2 6 0M2 15c2.5-2.4 4.5-2.4 7 0s4.5 2.4 7 0 4-2 6 0"/></symbol>
+    <symbol id="i-ballon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 8 3.4 2.5-1.3 4h-4.2l-1.3-4zM12 3v5M21 10.5l-5.6 0M3 10.5l5.6 0M7 19.5l2.9-5M17 19.5l-2.9-5"/></symbol>
+    <symbol id="i-raquette" viewBox="0 0 24 24"><ellipse cx="14.5" cy="9" rx="5.5" ry="6" transform="rotate(45 14.5 9)"/><path d="m10.5 13.5-7 7M5 18l1.5 1.5"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><path d="M5 21 9.5 3M19 21 14.5 3M12 6v2M12 11v2M12 16v3"/></symbol>
+    <symbol id="i-etoile" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></symbol>
+    <symbol id="i-trophee" viewBox="0 0 24 24"><path d="M8 3.5h8V9a4 4 0 0 1-8 0zM8 5.5H5a3 3 0 0 0 3 4M16 5.5h3a3 3 0 0 1-3 4M12 13v4M8.5 21h7M10 17h4v4h-4z"/></symbol>
+    <symbol id="i-repas" viewBox="0 0 24 24"><path d="M6.5 3v18M4.5 3v5a2 2 0 0 0 4 0V3M17.5 21V3c-2 0-3.5 2.5-3.5 6.5S15.5 13 17.5 13"/></symbol>
+    <symbol id="i-couche" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11.5a1.8 1.8 0 1 0 0-.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-croix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-cible" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  </defs>
+</svg>
 <!-- ======================= ÉCRAN DE CONNEXION ======================= -->
 <!-- Visible au départ ; caché dès que la connexion réussit -->
 <div id="connexion">
@@ -277,20 +393,22 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 </div>
 
 <div id="contenu" hidden>  <!-- tout le tableau de bord, caché tant qu'on n'est pas connecté -->
+<div id="menu" role="navigation" aria-label="Rubriques"></div>   <!-- menu des rubriques, rempli par le script -->
 <!-- ======================= BANDEAU D'EN-TÊTE ======================= -->
-<div class="haut">
+<div class="haut" id="haut">
   <p class="date" id="date-auj"></p>                   <!-- ex. « vendredi 18 décembre » -->
   <h1 id="t-jour">Aujourd'hui</h1>                     <!-- « Aujourd'hui », « Hier » ou la date -->
   <!-- Navigation jour par jour : jour précédent, choix d'une date, jour suivant, retour à aujourd'hui -->
   <div class="navt" style="margin-top:12px">
     <button id="j-prec" type="button" aria-label="Jour précédent">‹</button>
-    <button id="j-choix" type="button" aria-haspopup="dialog">📅 Choisir un jour</button>   <!-- ouvre le calendrier -->
+    <button id="j-choix" type="button" aria-haspopup="dialog"><svg class="ico"><use href="#i-calendrier"/></svg> Choisir un jour</button>   <!-- ouvre le calendrier -->
     <button id="j-suiv" type="button" aria-label="Jour suivant">›</button>
     <button id="j-auj" type="button">Aujourd'hui</button>
   </div>
+  <div id="alertes" hidden></div>                      <!-- alertes douces (cœur, sommeil, synchro arrêtée...) -->
+  <div class="card" id="matin" hidden></div>            <!-- dernier message du matin du coach -->
   <div class="auj" id="auj"></div>                     <!-- cartes du jour, remplies par le script -->
   <div id="erreurs" hidden></div>                      <!-- bandeau rouge si une partie plante -->
-  <div id="alertes" hidden></div>                      <!-- alertes douces (cœur, sommeil, synchro arrêtée...) -->
 
 </div>
 
@@ -316,6 +434,8 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 </dialog>
 
 <main>
+<div class="tete-page hors-page" id="tete-page"><h1 id="titre-page"></h1></div>   <!-- titre de la rubrique -->
+<div class="sous" id="sous-onglets"></div>             <!-- onglets du groupe (téléphone) -->
 <nav><div class="in navt" id="periodes">
   <!-- Périodes du calendrier : semaine (lundi → dimanche), mois (1er → fin), année (1er janvier → 31 décembre) -->
   <button data-p="semaine">Cette semaine</button>
@@ -327,7 +447,7 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
   <button data-m="6">6 mois</button>
   <button data-m="12">1 an</button>
   <button data-m="0">Tout</button>
-  <button id="p-cal" type="button" aria-haspopup="dialog">📅 Dates…</button>   <!-- dates libres : un jour ou une plage -->
+  <button id="p-cal" type="button" aria-haspopup="dialog"><svg class="ico"><use href="#i-calendrier"/></svg> Dates…</button>   <!-- dates libres : un jour ou une plage -->
   <!-- Déplacement de la fenêtre dans le temps : période précédente / suivante -->
   <button id="p-prec" type="button" aria-label="Période précédente">‹</button>
   <button id="p-suiv" type="button" aria-label="Période suivante">›</button>
@@ -352,52 +472,87 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 <!-- ======================= OBJECTIFS, SÉRIES, BADGES ======================= -->
 <section id="objectifs" style="--sc:var(--activite)">
   <h2>Objectifs et séries</h2>
-  <p class="lead">🔥 = nombre de jours (ou de semaines) d'affilée où l'objectif est atteint.</p>
+  <p class="lead">La flamme indique le nombre de jours (ou de semaines) d'affilée où l'objectif est atteint.</p>
   <div class="grid pop" id="obj"></div>
-  <h3 style="margin:22px 0 10px">Badges <small id="n-badges" style="color:var(--muted);font-weight:600"></small></h3>
-  <div class="badges" id="badges"></div>
+  <h2 style="margin-top:30px">Badges</h2>
+  <p class="lead">Chaque badge a trois niveaux : bronze, argent et or. La barre montre où tu en es du niveau suivant. <b id="n-badges"></b></p>
+  <div id="badges"></div>                               <!-- badges rangés par thème -->
 </section>
-<!-- ======================= MON COACH : FICHE, PROGRAMME, ENVOIS AUTOMATIQUES ======================= -->
-<section id="moncoach" style="--sc:var(--sommeil)">
-  <h2>Mon coach</h2>
-  <p class="lead">Ces informations aident le coach à te répondre précisément : dans la discussion 💬, dans le message du matin et dans les e-mails.</p>
-  <div class="grid">
-    <!-- Fiche personnelle : rangée dans la base (catégorie "fiche") -->
-    <form class="card fiche" id="f-fiche">
-      <h3 style="margin:0">Ma fiche</h3>
-      <p class="avis" id="fiche-samsung"></p>                  <!-- âge, taille, poids lus dans Samsung Health -->
-      <label>Mes objectifs<textarea name="objectifs" rows="2" placeholder="ex. améliorer mon endurance, nager 1 km sans m'arrêter"></textarea></label>
-      <label>Sports préférés<input name="sports" placeholder="ex. natation, vélo, badminton"></label>
-      <label>Blessures ou douleurs<input name="blessures" placeholder="ex. genou droit fragile"></label>
-      <label>Alimentation (régime, allergies…)<input name="regime" placeholder="ex. végétarien, sans lactose"></label>
-      <label>Sommeil visé (heures par nuit)<input name="sommeil" type="number" step="0.5" min="5" max="11" placeholder="7,5"></label>
-      <label>Autres infos utiles<textarea name="autres" rows="2" placeholder="ex. emploi du temps, matériel, stress des examens"></textarea></label>
-      <div><button class="btn" type="submit">Enregistrer ma fiche</button> <span id="fiche-msg" role="status"></span></div>
-    </form>
-    <!-- Programme d'entraînement créé par le coach (catégorie "programme") -->
-    <div class="card">
-      <h3 style="margin:0 0 8px">Mon programme d'entraînement</h3>
-      <div id="prog"></div>                                    <!-- semaine en cours, séances faites ✓ ou à faire ○ -->
-      <form class="fiche" id="f-prog" style="margin-top:12px">
-        <label>Objectif<input name="objectif" list="objectifs-liste" required placeholder="choisis ou écris ton objectif"></label>
-        <datalist id="objectifs-liste">
-          <option value="Améliorer ma VO2 max (endurance)"><option value="Progresser en natation">
-          <option value="Prendre du muscle"><option value="Perdre du poids"><option value="Être plus performant au volley, badminton et foot">
-          <option value="Mieux récupérer et mieux dormir"></datalist>
-        <div class="ligne">
-          <label>Séances par semaine<select name="seances"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
-          <label>Durée<select name="semaines"><option value="4" selected>4 semaines</option><option value="6">6 semaines</option><option value="8">8 semaines</option></select></label>
-        </div>
-        <div><button class="btn" type="submit" id="prog-btn">Créer mon programme</button> <span id="prog-msg" role="status"></span></div>
-      </form>
+<!-- ======================= PAGE ENTRAÎNEMENT : semaine type + programme du coach ======================= -->
+<section id="entrainement" style="--sc:var(--sport)">
+  <h2>Ma semaine type</h2>
+  <p class="lead">Note les sports que tu fais déjà chaque semaine (club, entraînements, matchs, cours…). Le coach construit ton programme <b>autour</b> de ces créneaux, pour équilibrer effort et récupération.</p>
+  <div class="card">
+    <div id="planning"></div>                                  <!-- une ligne par activité habituelle -->
+    <div class="tests">
+      <button class="btn sec" type="button" id="pl-ajout">+ Ajouter une activité</button>
+      <button class="btn" type="button" id="pl-sauver">Enregistrer ma semaine</button>
     </div>
+    <p class="avis" id="pl-msg" role="status"></p>
   </div>
-  <!-- Envois automatiques faits par le serveur (fonction "auto"), avec boutons de test -->
+  <h2 style="margin-top:30px">Mon programme</h2>
+  <p class="lead">Le coach prépare un emploi du temps semaine par semaine, avec pour chaque séance <b>ce qu'il faut faire</b> et <b>pourquoi</b>. Les séances faites se cochent toutes seules d'après ta montre.</p>
+  <div id="prog"></div>                                        <!-- semaine en cours (grille lundi → dimanche) -->
+  <form class="card fiche" id="f-prog" style="margin-top:14px">
+    <h3 style="margin:0">Créer un nouveau programme</h3>
+    <label>Objectif<input name="objectif" list="objectifs-liste" required placeholder="choisis ou écris ton objectif"></label>
+    <datalist id="objectifs-liste">
+      <option value="Améliorer ma VO2 max (endurance)"><option value="Progresser en natation">
+      <option value="Prendre du muscle"><option value="Perdre du poids"><option value="Être plus performant au volley, badminton et foot">
+      <option value="Mieux récupérer et mieux dormir"></datalist>
+    <div class="ligne">
+      <label>Séances en plus de ma semaine type<select name="seances"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Durée<select name="semaines"><option value="4" selected>4 semaines</option><option value="6">6 semaines</option><option value="8">8 semaines</option></select></label>
+    </div>
+    <label>Précisions pour le coach (facultatif)<input name="precisions" placeholder="ex. pas de séance le vendredi, salle fermée le dimanche"></label>
+    <div><button class="btn" type="submit" id="prog-btn">Créer mon programme</button> <span id="prog-msg" role="status"></span></div>
+  </form>
+</section>
+
+<!-- ======================= PAGE PROFIL : tout ce que le coach doit savoir sur toi ======================= -->
+<section id="profil" style="--sc:var(--corps)">
+  <h2>Mon profil</h2>
+  <p class="lead">Plus le coach te connaît, plus ses conseils sont précis (discussion, message du matin, e-mails, programme). Ces informations restent dans ta base privée.</p>
+  <form class="fiche" id="f-fiche">
+    <div class="grid">
+      <div class="card fiche">
+        <h3 style="margin:0">Moi</h3>
+        <p class="avis" id="fiche-samsung"></p>                <!-- ce qui a été pré-rempli par Samsung Health -->
+        <div class="ligne">
+          <label>Date de naissance<input name="naissance" type="date"></label>
+          <label>Sexe<select name="sexe"><option value="">–</option><option value="h">Homme</option><option value="f">Femme</option></select></label>
+        </div>
+        <div class="ligne">
+          <label>Taille (cm)<input name="taille" type="number" min="100" max="230"></label>
+          <label>Poids (kg)<input name="poids" type="number" min="30" max="250" step="0.1"></label>
+        </div>
+        <label>Niveau d'activité<select name="niveau"><option value="">–</option><option>Sédentaire</option><option>Peu actif</option><option>Actif</option><option>Très actif</option><option>Sportif en compétition</option></select></label>
+        <label>Métier ou études<input name="metier" placeholder="ex. BTS automatisme, alternance en usine"></label>
+        <label>Mon rythme de vie<textarea name="rythme" rows="2" placeholder="ex. lever 6 h 30, cours 8 h-17 h, travail en équipe une semaine sur deux, coucher 23 h"></textarea></label>
+        <label>FC max connue (BPM, facultatif)<input name="fcmax" type="number" min="140" max="230" placeholder="sinon calculée d'après tes séances"></label>
+      </div>
+      <div class="card fiche">
+        <h3 style="margin:0">Santé</h3>
+        <label>Problèmes de santé, traitements<textarea name="sante" rows="2" placeholder="ex. asthme léger, aucun traitement"></textarea></label>
+        <label>Blessures ou douleurs<input name="blessures" placeholder="ex. genou droit fragile"></label>
+        <label>Alimentation (régime, allergies…)<input name="regime" placeholder="ex. végétarien, sans lactose"></label>
+        <label>Sommeil visé (heures par nuit)<input name="sommeil" type="number" step="0.5" min="5" max="11" placeholder="7,5"></label>
+        <h3 style="margin:8px 0 0">Objectifs</h3>
+        <label>Mes objectifs<textarea name="objectifs" rows="2" placeholder="ex. améliorer mon endurance, nager 1 km sans m'arrêter"></textarea></label>
+        <label>Sports préférés<input name="sports" placeholder="ex. natation, vélo, badminton"></label>
+        <label>Ce qui me motive<input name="motivation" placeholder="ex. les défis, les chiffres, jouer avec des amis"></label>
+        <label>Autres infos utiles<textarea name="autres" rows="2" placeholder="ex. matériel à la maison, stress des examens"></textarea></label>
+      </div>
+    </div>
+    <div style="margin-top:12px"><button class="btn" type="submit">Enregistrer mon profil</button> <span id="fiche-msg" role="status"></span></div>
+  </form>
   <div class="card" style="margin-top:14px">
-    <h3 style="margin:0 0 6px">Envois automatiques</h3>
-    <p style="margin:0">☀️ <b>Message du matin</b> vers 8 h (notification de Santé Sync + discussion du coach)<br>
-      📧 <b>Bilan de la semaine</b> le dimanche à 20 h · <b>Bilan du mois</b> le 1er à 8 h<br>
-      📵 <b>E-mail d'alerte</b> si ton téléphone n'envoie plus rien pendant 6 h</p>
+    <h3 style="margin:0 0 8px">Envois automatiques</h3>
+    <ul class="envois">
+      <li><svg class="ico" style="color:var(--stress)"><use href="#i-soleil"/></svg><span><b>Message du matin</b> vers 8 h : notification de Santé Sync et discussion du coach</span></li>
+      <li><svg class="ico" style="color:var(--c1)"><use href="#i-mail"/></svg><span><b>Bilan de la semaine</b> le dimanche à 20 h, <b>bilan du mois</b> le 1er à 8 h</span></li>
+      <li><svg class="ico" style="color:var(--coeur)"><use href="#i-telephone"/></svg><span><b>E-mail d'alerte</b> si ton téléphone n'envoie plus rien pendant 6 h</span></li>
+    </ul>
     <div class="tests">
       <button class="btn sec" type="button" data-test="semaine">Tester l'e-mail de la semaine</button>
       <button class="btn sec" type="button" data-test="mois">Tester l'e-mail du mois</button>
@@ -577,20 +732,20 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 <footer id="pied"></footer>
 </main>
 <!-- ===== Coach virtuel ===== -->
-<button id="coach-btn" type="button" aria-label="Ouvrir le coach santé">💬</button>   <!-- bulle ronde -->
+<button id="coach-btn" type="button" aria-label="Ouvrir le coach santé"><svg class="ico"><use href="#i-bulle"/></svg></button>   <!-- bulle ronde -->
 <aside id="coach" hidden aria-label="Coach santé">
   <div class="c-tete">
     <b>Coach santé</b>
     <button id="coach-nouv" type="button">Nouvelle discussion</button>   <!-- efface l'historique -->
-    <button id="coach-x" type="button" aria-label="Fermer">✕</button>    <!-- ferme le panneau -->
+    <button id="coach-x" type="button" aria-label="Fermer"><svg class="ico"><use href="#i-croix"/></svg></button>    <!-- ferme le panneau -->
   </div>
   <div id="coach-fil"></div>                                              <!-- messages -->
   <div id="coach-fichier-nom" hidden></div>                               <!-- document prêt à être envoyé -->
   <form id="coach-f">
-    <label class="rond" id="coach-pj" title="Joindre un document (PDF, photo, texte)">📎
+    <label class="rond" id="coach-pj" title="Joindre un document (PDF, photo, texte)"><svg class="ico"><use href="#i-trombone"/></svg>
       <input type="file" id="coach-fichier" accept=".pdf,image/*,.txt,.csv" hidden></label>
     <textarea id="coach-q" rows="1" placeholder="Pose ta question…"></textarea>
-    <button class="rond" id="coach-env" type="submit" aria-label="Envoyer">➤</button>
+    <button class="rond" id="coach-env" type="submit" aria-label="Envoyer"><svg class="ico"><use href="#i-envoyer"/></svg></button>
   </form>
 </aside>
 </div>  <!-- fin de #contenu -->
@@ -633,6 +788,7 @@ const filtre = (tab, cle='d') => tab.filter(x => { const d = enDate(x[cle]); ret
 //         unite: 'pas', yMin: nombre facultatif, etiquettes: [textes] pour un axe non temporel }
 // ===================================================================
 function graphe(el, cfg){
+  if (!el.offsetParent) return;                               // zone cachée (autre rubrique) : dessinée quand on l'affiche
   el.innerHTML = '';                                          // on vide la zone avant de redessiner
   if (!cfg.x.length){ el.innerHTML = '<div class="vide">Aucune donnée sur cette période.</div>'; return; }
   const W = el.clientWidth, H = el.clientHeight;              // taille réelle de la zone en pixels
@@ -1023,6 +1179,7 @@ function sectionLiens(){
 
 // Dessine un nuage de points avec sa droite de tendance
 function nuage(el, pts, st, P){
+  if (!el.offsetParent) return;                               // zone cachée : rien à dessiner
   const W = el.clientWidth, H = el.clientHeight, m = {g:44, d:24, h:10, b:26}, w = W-m.g-m.d, h = H-m.h-m.b;  // marge droite large : la dernière graduation reste lisible
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   const px = pasRond(Math.max(...xs) / 4 || 1), py = pasRond((Math.max(...ys) - Math.min(...ys)) / 4 || 1);   // graduations rondes
@@ -1177,7 +1334,7 @@ function detailSeance(s, dispo, resume, coul){
   if (!s){ $('cmp-detail').innerHTML = ''; return; }
   const lignes = dispo.map(st => {
     const v = valeur(s, st);
-    const record = v != null && v === resume[st.k].rec && resume[st.k].n > 1 ? ' 🏆' : '';   // record battu ce jour-là
+    const record = v != null && v === resume[st.k].rec && resume[st.k].n > 1 ? ' ★ record' : '';   // record battu ce jour-là
     return `<tr><td>${esc(st.nom)}</td><td class="n"><b>${fmtV(v, st)}</b>${record}</td><td class="n">${fmtV(resume[st.k].moy, st)}</td><td class="n">${ecart(v, resume[st.k].moy, st.sens)}</td></tr>`;
   }).join('');
   // Exercices : séries consécutives du même exercice regroupées ("Squat : 3 séries, 36 rép.")
@@ -1299,7 +1456,7 @@ function tout(){
   // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
   // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
   $('erreurs').hidden = true; $('erreurs').textContent = '';
-  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Coach: sectionMonCoach, Population: sectionPopulation, Récupération: sectionRecup, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Badges: sectionBadges, Profil: sectionProfil, Entraînement: sectionEntrainement, Population: sectionPopulation, Récupération: sectionRecup, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
   for (const [nom, f] of Object.entries(sections)){
     try { f(); } catch(e){ signaler(nom, e); }
   }
@@ -1326,6 +1483,9 @@ function anneau(pct, coul, texte, sous){
 }
 
 // ---- Section « Aujourd'hui » : les chiffres du jour même ----
+// Icône de chaque carte du jour
+const ICONES_JOUR = {'Cœur': 'coeur', 'Calories actives': 'flamme', 'Minutes actives': 'chrono', 'Sport': 'haltere', 'Nuit dernière': 'lune',
+  'Énergie': 'eclair', 'Score de sommeil': 'etoile', 'Alimentation': 'repas', 'Hydratation': 'goutte'};
 function aujourdhui(){
   const maintenant = jourVu;                                    // jour choisi (aujourd'hui par défaut)
   const j = isoJour(maintenant);                               // ex. "2026-12-18"
@@ -1362,10 +1522,10 @@ function aujourdhui(){
   if (eau) cartes.push(['var(--eau)', 'Hydratation', String(eau.l).replace('.', ',') + ' L', 'eau bue']);
   $('auj').innerHTML =
     `<div class="card grand">${anneau(pasJ / OBJECTIF_PAS, 'var(--activite)', nf(pasJ), 'sur ' + nf(OBJECTIF_PAS))}
-       <div><h3><span style="background:var(--activite)"></span>Pas</h3>
+       <div><h3>${ic('pas', 'var(--activite)')}Pas</h3>
        <b>${Math.round(pasJ / OBJECTIF_PAS * 100)} %</b>
        <small>${pasJ >= OBJECTIF_PAS ? 'Objectif atteint, bravo !' : 'encore ' + nf(OBJECTIF_PAS - pasJ) + ' pas pour l\'objectif'}</small></div></div>` +
-    cartes.map(([coul, t, v, d]) => `<div class="card"><h3><span style="background:${coul}"></span>${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
+    cartes.map(([coul, t, v, d]) => `<div class="card"><h3>${ic(ICONES_JOUR[t] || 'pouls', coul)}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
 }
 
 // clic sur un bouton de durée (1 mois, 3 mois...)
@@ -1558,7 +1718,8 @@ function sectionPopulation(){
   // --- profil de comparaison (mémorisé dans le navigateur) ---
   let prof = {sexe: '', age: '20'};
   // Profil lu dans Samsung Health (sexe et date de naissance) : valeurs par défaut
-  const ps = D.profil[0];
+  // Profil : ce que tu as noté dans « Profil » passe avant ce que donne Samsung Health
+  const ps = {...(D.profil[0] || {}), ...Object.fromEntries(Object.entries({sexe: FICHE.sexe, naissance: FICHE.naissance}).filter(([, v]) => v))};
   let age = null;
   if (ps?.naissance){ const n = new Date(String(ps.naissance).slice(0, 10)); age = Math.floor((Date.now() - n) / 31557600000); }   // 365,25 jours en ms
   if (ps?.sexe) prof.sexe = ps.sexe;
@@ -1758,39 +1919,10 @@ function sectionObjectifs(){
     cartes.push(['var(--eau)', 'Hydratation', '2 L d\'eau par jour', sE.courante, 'jours d\'affilée', sE.meilleure, `${okE} jours sur ${tE.length} sur la période.`]);
   }
   $('obj').innerHTML = cartes.map(([coul, t, regle, cour, unite, best, detail]) =>
-    `<div class="card"><h3><span style="background:${coul}"></span>${esc(t)} · ${esc(regle)}</h3>
-      <b class="v">🔥 ${cour}</b><small>${esc(unite)} en cours · record : ${best}</small>
+    `<div class="card"><h3>${ic({Pas: 'pas', Sport: 'haltere', Sommeil: 'lune', Hydratation: 'goutte'}[t] || 'cible', coul)} ${esc(t)} · ${esc(regle)}</h3>
+      <b class="v">${ic('flamme', 'var(--stress)')} ${cour}</b><small>${esc(unite)} en cours · record : ${best}</small>
       <p class="def" style="margin-top:6px">${esc(detail)}</p></div>`).join('');
 
-  // --- Badges : exploits sur tout l'historique ---
-  const premier = (liste, ok, cle = 'd') => liste.find(ok)?.[cle];   // date de la 1re fois
-  const minCoeur = [...D.fc_repos.filter(x => /Minimum/.test(x.src)).map(x => ({d: x.t, v: x.v})), ...D.bpm_jour.map(x => ({d: x.d, v: x.min}))]
-    .filter(x => x.v > 0).sort((a, b) => a.d < b.d ? -1 : 1);
-  const kmSem = new Map(); D.pas.forEach(x => { const l = lundi(x.d); kmSem.set(l, (kmSem.get(l) || 0) + (x.km || 0)); });
-  const pasSem = new Map(); D.pas.forEach(x => { const l = lundi(x.d); pasSem.set(l, (pasSem.get(l) || 0) + x.p); });
-  const serie8 = n => { let c = 0, prec = null; for (const x of D.pas){ const suite = prec && Math.round((enDate(x.d) - enDate(prec)) / 864e5) === 1;
-    c = x.p >= OBJECTIFS.pas ? (suite ? c + 1 : 1) : 0; prec = x.d; if (c >= n) return x.d; } return null; };   // date où la série de n jours est atteinte
-  const vo2max = D.vo2.length ? D.vo2.reduce((a, x) => x.v > a.v ? x : a) : null;
-  const B = [
-    ['👟', '10 000 pas', 'en une journée', premier(D.pas, x => x.p >= 10000)],
-    ['🏃', '15 000 pas', 'en une journée', premier(D.pas, x => x.p >= 15000)],
-    ['🚀', '20 000 pas', 'en une journée', premier(D.pas, x => x.p >= 20000)],
-    ['🌍', '25 000 pas', 'en une journée', premier(D.pas, x => x.p >= 25000)],
-    ['📅', '7 jours d\'affilée', 'à 8 000 pas', serie8(7)],
-    ['🗓️', '14 jours d\'affilée', 'à 8 000 pas', serie8(14)],
-    ['🏆', '30 jours d\'affilée', 'à 8 000 pas', serie8(30)],
-    ['🧭', '70 000 pas', 'en une semaine', [...pasSem].find(([, v]) => v >= 70000)?.[0]],
-    ['🏅', 'Un marathon', '42 km à pied en une semaine', [...kmSem].find(([, v]) => v >= 42.195)?.[0]],
-    ['💪', '100 séances', 'de sport au total', D.seances[99]?.t],
-    ['🦾', '500 séances', 'de sport au total', D.seances[499]?.t],
-    ['😴', 'Nuit de 8 h', 'de vrai sommeil', premier(D.sommeil, n => dormi(n) >= 480)],
-    ['❤️', 'Cœur sous 45', 'BPM au repos', premier(minCoeur, x => x.v < 45)],
-    ['💙', 'Cœur sous 40', 'BPM au repos', premier(minCoeur, x => x.v < 40)],
-    ['🫁', vo2max ? `VO2 max ${String(vo2max.v).replace('.', ',')}` : 'VO2 max', 'ton record d\'endurance', vo2max?.d],
-  ];
-  $('badges').innerHTML = B.map(([ic, t, s, d]) => `<div class="badge${d ? '' : ' verrou'}" title="${d ? 'obtenu le ' + esc(fmtJour(enDate(d))) : 'pas encore obtenu'}">
-      <span class="ic" aria-hidden="true">${ic}</span><b>${esc(t)}</b><small>${esc(s)}</small><i>${d ? 'le ' + esc(fmtJour(enDate(d))) : 'à débloquer'}</i></div>`).join('');
-  $('n-badges').textContent = `${B.filter(b => b[3]).length} badges sur ${B.length}`;
 }
 
 // ===================================================================
@@ -1873,32 +2005,32 @@ function alertes(derniereSynchro){
   // 1) Synchro arrêtée : rien reçu du téléphone depuis plus de 3 h
   if (derniereSynchro){
     const h = (Date.now() - new Date(derniereSynchro)) / 36e5;  // heures écoulées
-    if (h > 3) A.push(['📵', `La synchro du téléphone n'a rien envoyé depuis ${h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' jours'}. Ouvre Santé Sync et appuie sur « Synchroniser maintenant ». Si ça revient souvent : Paramètres Android > Applications > Santé Sync > Batterie > « Non restreinte ».`]);
+    if (h > 3) A.push(['telephone', `La synchro du téléphone n'a rien envoyé depuis ${h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' jours'}. Ouvre Santé Sync et appuie sur « Synchroniser maintenant ». Si ça revient souvent : Paramètres Android > Applications > Santé Sync > Batterie > « Non restreinte ».`]);
   }
   // 2) Cœur au repos plus haut que d'habitude (3 derniers jours vs les 4 semaines d'avant)
   const repos = (D.fc_samsung.length ? D.fc_samsung : D.bpm_jour).map(x => ({d: x.d, v: x.min})).filter(x => x.v > 0);
   const rec = repos.filter(x => x.d >= ilYa(3) && x.d < isoJour(auj)).map(x => x.v);   // 3 derniers jours terminés
   const base = mediane(repos.filter(x => x.d >= ilYa(31) && x.d < ilYa(3)).map(x => x.v));
   if (rec.length >= 2 && base && moyenne(rec) >= base + 5)
-    A.push(['❤️', `Ton cœur au repos est plus haut que d'habitude depuis quelques jours (${nf(moyenne(rec))} BPM contre ${base} en temps normal). C'est souvent un signe de fatigue, de stress, d'alcool ou d'un début de rhume : lève le pied et dors bien.`]);
+    A.push(['coeur', `Ton cœur au repos est plus haut que d'habitude depuis quelques jours (${nf(moyenne(rec))} BPM contre ${base} en temps normal). C'est souvent un signe de fatigue, de stress, d'alcool ou d'un début de rhume : lève le pied et dors bien.`]);
   // 3) Deux nuits courtes de suite
   const nuits = D.sommeil.filter(n => n.d >= ilYa(3));
   if (nuits.length >= 2 && nuits.slice(-2).every(n => dormi(n) < 360))
-    A.push(['😴', 'Deux nuits de moins de 6 h d\'affilée : ta récupération en pâtit. Essaie de te coucher plus tôt ce soir.']);
+    A.push(['lune', 'Deux nuits de moins de 6 h d\'affilée : ta récupération en pâtit. Essaie de te coucher plus tôt ce soir.']);
   // 4) Peu de pas trois jours de suite
   const p3 = D.pas.filter(x => x.d >= ilYa(3) && x.d < isoJour(auj));
-  if (p3.length === 3 && p3.every(x => x.p < 3000)) A.push(['🚶', 'Moins de 3 000 pas par jour ces 3 derniers jours : une petite marche aujourd\'hui ferait du bien.']);
+  if (p3.length === 3 && p3.every(x => x.p < 3000)) A.push(['pas', 'Moins de 3 000 pas par jour ces 3 derniers jours : une petite marche aujourd\'hui ferait du bien.']);
   // 5) Oxygène la nuit sous 90 %
   const ox = D.spo2_nuit.filter(x => x.d >= ilYa(2) && x.min < 90);
-  if (ox.length) A.push(['🫁', `Ton oxygène est descendu à ${ox[ox.length - 1].min} % pendant la nuit. Une valeur isolée peut venir d'un bracelet mal serré ; si ça se répète ou si tu ronfles beaucoup, parles-en à un médecin.`]);
+  if (ox.length) A.push(['vent', `Ton oxygène est descendu à ${ox[ox.length - 1].min} % pendant la nuit. Une valeur isolée peut venir d'un bracelet mal serré ; si ça se répète ou si tu ronfles beaucoup, parles-en à un médecin.`]);
   // 6) Température de la peau inhabituelle la nuit dernière
   const tn = D.temp_nuit; const tBase = mediane(tn.filter(x => x.d >= ilYa(31) && x.d < ilYa(1)).map(x => x.moy));
   const tDer = tn.find(x => x.d >= ilYa(1));
-  if (tDer && tBase && tDer.moy - tBase >= 0.8) A.push(['🌡️', `Ta peau était plus chaude que d'habitude cette nuit (+${(tDer.moy - tBase).toFixed(1).replace('.', ',')} °C) : ça peut annoncer un début de fièvre. Surveille comment tu te sens.`]);
+  if (tDer && tBase && tDer.moy - tBase >= 0.8) A.push(['thermo', `Ta peau était plus chaude que d'habitude cette nuit (+${(tDer.moy - tBase).toFixed(1).replace('.', ',')} °C) : ça peut annoncer un début de fièvre. Surveille comment tu te sens.`]);
   // 7) Énergie basse deux matins de suite
   const en = D.energie.filter(x => x.d >= ilYa(1));
-  if (en.length >= 2 && en.every(x => x.v < 50)) A.push(['🔋', 'Score d\'énergie bas deux matins de suite : journée tranquille et bonne nuit conseillées.']);
-  $('alertes').innerHTML = A.map(([ic, t]) => `<div class="alerte"><span aria-hidden="true">${ic}</span><p>${esc(t)}</p></div>`).join('');
+  if (en.length >= 2 && en.every(x => x.v < 50)) A.push(['eclair', 'Score d\'énergie bas deux matins de suite : journée tranquille et bonne nuit conseillées.']);
+  $('alertes').innerHTML = A.map(([icone, t]) => `<div class="alerte">${ic(icone, 'var(--stress)')}<p>${esc(t)}</p></div>`).join('');
   $('alertes').hidden = !A.length;
 }
 
@@ -1926,76 +2058,228 @@ function sectionRecup(){
 }
 
 // ===================================================================
-// MON COACH : fiche personnelle, programme d'entraînement, tests des envois
+// ICÔNES : renvoie le code d'une icône du jeu défini en haut de la page
 // ===================================================================
-const JOURS_SEM = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-// Même sport ? (comparaison souple : « Salle de sport » = « salle de sport », « Course » ⊂ « Course à pied »)
-const memeSport = (a, b) => a.toLowerCase().includes(b.toLowerCase()) || b.toLowerCase().includes(a.toLowerCase());
+const ic = (nom, coul = 'currentColor', cls = '') => `<svg class="ico ${cls}" style="color:${coul}" aria-hidden="true"><use href="#i-${nom}"/></svg>`;
 
-function sectionMonCoach(){
-  // a) Fiche : remplit le formulaire avec ce qui est rangé dans la base (une seule fois)
-  const f = $('f-fiche');
-  if (!f.dataset.rempli){
-    for (const el of f.elements) if (el.name) el.value = FICHE[el.name] ?? '';
-    f.dataset.rempli = '1';
+// ===================================================================
+// SOUS-PAGES : chaque rubrique montre seulement ses sections.
+// [identifiant, titre, icône, couleur, sections qu'elle contient]
+// ===================================================================
+const PAGES = [
+  ['accueil', 'Accueil', 'maison', 'var(--ink)', ['haut']],
+  ['activite', 'Activité', 'flamme', 'var(--activite)', ['pas', 'sport', 'comparer']],
+  ['coeur', 'Cœur', 'coeur', 'var(--coeur)', ['bpm', 'stress']],
+  ['sommeil', 'Sommeil', 'lune', 'var(--sommeil)', ['sommeil']],
+  ['corps', 'Corps', 'balance', 'var(--corps)', ['corps', 'nutrition']],
+  ['bilans', 'Bilans', 'graph', 'var(--c4)', ['tendance', 'bilan-auto', 'population', 'bilan', 'liens']],
+  ['entrainement', 'Entraînement', 'haltere', 'var(--sport)', ['entrainement']],
+  ['badges', 'Badges', 'medaille', 'var(--stress)', ['objectifs']],
+  ['profil', 'Profil', 'perso', 'var(--c1)', ['profil']],
+];
+// Sur téléphone, la barre du bas n'a que 5 boutons : certains regroupent plusieurs pages
+// (affichées ensuite avec des onglets en haut de l'écran).
+const GROUPES = [
+  ['accueil', 'Accueil', 'maison', ['accueil']], ['activite', 'Activité', 'flamme', ['activite']],
+  ['sante', 'Santé', 'coeur', ['coeur', 'sommeil', 'corps']], ['entrainement', 'Entraîn.', 'haltere', ['entrainement']],
+  ['plus', 'Plus', 'grille', ['bilans', 'badges', 'profil']],
+];
+const AVEC_PERIODE = new Set(['activite', 'coeur', 'sommeil', 'corps', 'bilans', 'badges']);   // pages où le choix de période sert
+let page = 'accueil';                                          // page affichée
+
+// Construit le menu (à gauche sur PC, en bas sur téléphone)
+$('menu').innerHTML = `<div class="logo">${ic('pouls', 'var(--activite)')}Ma santé</div>` +
+  PAGES.map(([id, t, i, c]) => `<a class="pg" href="#${id}" data-page="${id}" style="--pc:${c}">${ic(i)}<span>${t}</span></a>`).join('') +
+  GROUPES.map(([id, t, i, p]) => `<a class="grp" href="#${p[0]}" data-groupe="${id}">${ic(i)}<span>${t}</span></a>`).join('');
+// Un bouton de groupe ouvre la dernière page vue de ce groupe
+document.querySelectorAll('#menu a.grp').forEach(a => a.onclick = e => {
+  e.preventDefault();
+  const g = GROUPES.find(x => x[0] === a.dataset.groupe);
+  let der = null; try { der = localStorage.getItem('der_' + g[0]); } catch(err) {}
+  allerA(g[3].includes(der) ? der : g[3][0]);
+});
+document.querySelectorAll('#menu a.pg').forEach(a => a.onclick = e => { e.preventDefault(); allerA(a.dataset.page); });
+
+// Affiche une page : cache les sections des autres, met à jour menu, titre et onglets, puis redessine
+function allerA(p, redessiner = true){
+  if (!PAGES.some(x => x[0] === p)) p = 'accueil';
+  page = p;
+  const [, titre, icone, coul] = PAGES.find(x => x[0] === p);
+  for (const [id, , , , secs] of PAGES) secs.forEach(s => $(s)?.classList.toggle('hors-page', id !== p));
+  $('periodes').parentElement.classList.toggle('hors-page', !AVEC_PERIODE.has(p));   // barre de période seulement si utile
+  $('tete-page').classList.toggle('hors-page', p === 'accueil');                    // l'accueil a son propre titre
+  $('titre-page').innerHTML = ic(icone, coul) + esc(titre);
+  document.querySelectorAll('#menu a.pg').forEach(a => a.toggleAttribute('aria-current', a.dataset.page === p));
+  const g = GROUPES.find(x => x[3].includes(p));
+  document.querySelectorAll('#menu a.grp').forEach(a => a.toggleAttribute('aria-current', a.dataset.groupe === g[0]));
+  try { localStorage.setItem('der_' + g[0], p); localStorage.setItem('page', p); } catch(e) {}
+  // Onglets du groupe (téléphone) : Cœur / Sommeil / Corps, ou Bilans / Badges / Profil
+  $('sous-onglets').innerHTML = g[3].length > 1 ? g[3].map(id => { const x = PAGES.find(y => y[0] === id);
+    return `<button type="button" data-p="${id}" aria-pressed="${id === p}">${ic(x[2])}${esc(x[1])}</button>`; }).join('') : '';
+  $('sous-onglets').querySelectorAll('button').forEach(b => b.onclick = () => allerA(b.dataset.p));
+  if (location.hash !== '#' + p) history.replaceState(null, '', '#' + p);
+  window.scrollTo(0, 0);
+  if (redessiner && D){                                        // les graphiques d'une page cachée n'ont pas de taille : on redessine
+    if (p === 'accueil') try { aujourdhui(); } catch(e){ signaler('Aujourd\'hui', e); }
+    tout();
   }
-  const pr = D.profil[0];                                      // profil lu dans Samsung Health
-  $('fiche-samsung').textContent = pr ? `Lu dans Samsung Health : ${pr.naissance ? ageDe(pr.naissance) + ' ans, ' : ''}${pr.sexe === 'h' ? 'homme' : pr.sexe === 'f' ? 'femme' : ''}${pr.taille ? ', ' + pr.taille + ' cm' : ''}${pr.poids ? ', ' + pr.poids + ' kg' : ''}.` : '';
-  // b) Programme
-  dessinerProgramme();
 }
+window.addEventListener('hashchange', () => { const p = location.hash.slice(1); if (p && p !== page) allerA(p); });
+
+// ===================================================================
+// ACCUEIL : dernier message du matin du coach
+// ===================================================================
+async function carteMatin(){
+  try {
+    const m = (await api('/rest/v1/coach_messages?select=texte,cree&genre=eq.matin&order=id.desc&limit=1'))[0];
+    if (!m){ $('matin').hidden = true; return; }
+    const quand = new Date(m.cree);
+    const ajd = isoJour(quand) === isoJour(new Date());
+    $('matin').innerHTML = `<h3>${ic('soleil', 'var(--stress)')}Message du coach · ${ajd ? 'ce matin' : esc(quand.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}))}</h3>
+      <div class="matin-txt">${miseEnForme(m.texte)}</div>
+      <button class="btn sec" type="button" id="matin-rep">Répondre au coach</button>`;
+    $('matin').hidden = false;
+    $('matin-rep').onclick = () => $('coach-btn').click();
+  } catch(e){ $('matin').hidden = true; }                      // pas grave : la carte reste simplement cachée
+}
+
+// ===================================================================
+// PROFIL : fiche personnelle (catégorie "fiche" de la base)
+// ===================================================================
+const memeSport = (a, b) => a.toLowerCase().includes(b.toLowerCase()) || b.toLowerCase().includes(a.toLowerCase());
+const JOURS_SEM = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const SPORTS_LISTE = ['Natation', 'Vélo', 'Marche', 'Course', 'Volley', 'Badminton', 'Foot', 'Salle de sport'];
+
 // Âge à partir de la date de naissance "AAAA-MM-JJ"
-function ageDe(n){ const d = enDate(n), a = new Date(); let x = a.getFullYear() - d.getFullYear();
+function ageDe(n){ const d = enDate(String(n)), a = new Date(); let x = a.getFullYear() - d.getFullYear();
   if (a.getMonth() < d.getMonth() || (a.getMonth() === d.getMonth() && a.getDate() < d.getDate())) x--; return x; }
 
-// Affiche la semaine en cours du programme, avec les séances faites (✓) ou à faire (○)
-function dessinerProgramme(){
-  $('prog-btn').textContent = PROG ? 'Refaire un programme' : 'Créer mon programme';
-  if (!PROG){ $('prog').innerHTML = '<p class="avis">Pas encore de programme. Choisis un objectif ci-dessous : le coach le prépare à partir de tes statistiques.</p>'; return; }
-  const auj = new Date(); auj.setHours(0, 0, 0, 0);
-  const n = Math.floor((auj - enDate(PROG.debut)) / (7 * 864e5));   // semaine du programme (0 = 1re)
-  const total = PROG.semaines.length;
-  let h = `<p style="margin:0"><b>${esc(PROG.titre || PROG.objectif)}</b></p><p class="avis">${esc(PROG.resume || '')}</p>`;
-  if (n < 0) h += `<p>Il commence le lundi ${esc(fmtJour(enDate(PROG.debut)))}.</p>`;
-  else if (n >= total) h += '<p>Programme terminé, bravo ! Tu peux en refaire un.</p>';
-  const iSem = Math.min(Math.max(n, 0), total - 1);           // semaine affichée (1re si pas commencé, dernière si fini)
-  const sem = PROG.semaines[iSem], lundi = new Date(enDate(PROG.debut)); lundi.setDate(lundi.getDate() + iSem * 7);
-  const dim = new Date(lundi); dim.setDate(dim.getDate() + 6);
-  // Séances réellement faites cette semaine-là ; chacune ne peut valider qu'une séance prévue
-  const faites = D.seances.filter(s => s.t.slice(0, 10) >= isoJour(lundi) && s.t.slice(0, 10) <= isoJour(dim));
-  const dispo = [...faites];
-  const lignes = (sem.seances || []).map(p => {
-    const k = dispo.findIndex(s => memeSport(s.s, p.sport));    // une séance du même sport pas encore utilisée ?
-    const ok = k >= 0 ? dispo.splice(k, 1)[0] : null;
-    return `<div class="prog-s"><span class="ok" style="color:${ok ? 'var(--activite)' : 'var(--muted)'}">${ok ? '✓' : '○'}</span>
-      <div><b>${esc(p.jour)} · ${esc(p.sport)} · ${esc(String(p.duree))} min</b><br><span class="avis">${esc(p.detail || '')}</span>
-      ${ok ? `<br><small style="color:var(--activite)">Fait le ${esc(fmtJour(enDate(ok.t.slice(0, 10))))} : ${esc(ok.s)} ${ok.min} min</small>` : ''}</div></div>`;
-  });
-  const nbOk = (sem.seances || []).length - lignes.filter(l => l.includes('○')).length;
-  const pc = sem.seances?.length ? Math.round(nbOk / sem.seances.length * 100) : 0;
-  h += `<p style="margin:10px 0 0">Semaine ${iSem + 1}/${total}${sem.theme ? ' : ' + esc(sem.theme) : ''} — <b>${nbOk}/${sem.seances?.length ?? 0} séances</b></p>
-    <div class="barre"><span style="width:${pc}%"></span></div>${lignes.join('')}`;
-  // Tout le programme et les conseils, repliés
-  h += `<details style="margin-top:10px"><summary>Voir tout le programme et les conseils</summary>` +
-    PROG.semaines.map((s, i) => `<p style="margin:10px 0 4px"><b>Semaine ${i + 1}${s.theme ? ' : ' + esc(s.theme) : ''}</b></p>` +
-      (s.seances || []).map(p => `<div class="avis">• ${esc(p.jour)} : ${esc(p.sport)} ${esc(String(p.duree))} min, ${esc(p.detail || '')}</div>`).join('')).join('') +
-    (PROG.conseils?.length ? '<p style="margin:10px 0 4px"><b>Conseils</b></p>' + PROG.conseils.map(c => `<div class="avis">• ${esc(c)}</div>`).join('') : '') + '</details>';
-  $('prog').innerHTML = h;
+function sectionProfil(){
+  const f = $('f-fiche'), pr = D.profil[0] || {};
+  if (!f.dataset.rempli){                                      // remplit le formulaire une seule fois
+    const prerempli = [];
+    for (const el of f.elements){
+      if (!el.name) continue;
+      let v = FICHE[el.name];
+      // Champs vides : valeur lue dans Samsung Health, si elle existe
+      if ((v == null || v === '') && ['naissance', 'sexe', 'taille', 'poids'].includes(el.name) && pr[el.name] != null){
+        v = el.name === 'naissance' ? String(pr.naissance).slice(0, 10) : pr[el.name]; prerempli.push(el.name);
+      }
+      el.value = v ?? '';
+    }
+    $('fiche-samsung').textContent = prerempli.length ? `Pré-rempli avec Samsung Health : ${prerempli.join(', ')}. Vérifie puis enregistre.` :
+      (pr.naissance || pr.taille ? 'Les champs vides seront complétés par Samsung Health.' : '');
+    f.dataset.rempli = '1';
+  }
 }
-
-// Enregistrement de la fiche (une ligne "fiche / moi" dans releves, remplacée à chaque fois)
 $('f-fiche').addEventListener('submit', async e => {
   e.preventDefault();
-  const donnees = {};
-  for (const el of e.target.elements) if (el.name) donnees[el.name] = el.type === 'number' ? (el.value ? Number(el.value) : null) : el.value.trim();
+  const donnees = {...FICHE};                                  // garde la semaine type ("planning")
+  for (const el of e.target.elements) if (el.name)
+    donnees[el.name] = el.type === 'number' ? (el.value ? Number(el.value) : null) : el.value.trim();
   $('fiche-msg').textContent = 'Enregistrement…';
-  try {
-    await api('/rest/v1/releves?on_conflict=user_id,categorie,cle', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
-      corps: {user_id: session.user.id, categorie: 'fiche', cle: 'moi', donnees}});
-    FICHE = donnees; OBJECTIFS.sommeil = FICHE.sommeil ? Math.round(FICHE.sommeil * 60) : 450;
-    $('fiche-msg').textContent = '✓ Enregistrée, le coach en tiendra compte.';
-  } catch(err){ $('fiche-msg').textContent = 'Erreur : ' + err.message; }
+  try { await sauverFiche(donnees); $('fiche-msg').textContent = '✓ Enregistré, le coach en tiendra compte.'; }
+  catch(err){ $('fiche-msg').textContent = 'Erreur : ' + err.message; }
 });
+// Écrit la fiche dans la base (une ligne "fiche / moi", remplacée à chaque fois)
+async function sauverFiche(donnees){
+  await api('/rest/v1/releves?on_conflict=user_id,categorie,cle', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+    corps: {user_id: session.user.id, categorie: 'fiche', cle: 'moi', donnees}});
+  FICHE = donnees;
+  OBJECTIFS.sommeil = FICHE.sommeil ? Math.round(FICHE.sommeil * 60) : 450;
+  if (FICHE.fcmax) D.fcmax = FICHE.fcmax;
+}
+
+// ===================================================================
+// ENTRAÎNEMENT : semaine type (activités habituelles) + programme du coach
+// ===================================================================
+let planning = null;                                           // copie modifiable de FICHE.planning
+function sectionEntrainement(){
+  if (!planning) planning = (FICHE.planning || []).map(x => ({...x}));
+  dessinerPlanning(); dessinerProgramme();
+}
+// Une ligne par activité : jour, sport, heure, durée, type
+function dessinerPlanning(){
+  const opt = (liste, v) => liste.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  $('planning').innerHTML = planning.length ? planning.map((a, i) => `<div class="pl-ligne" data-i="${i}">
+      <select data-k="jour" aria-label="Jour">${opt(JOURS_SEM, a.jour)}</select>
+      <input data-k="sport" list="sports-liste" value="${esc(a.sport || '')}" placeholder="sport" aria-label="Sport">
+      <input data-k="heure" type="time" value="${esc(a.heure || '')}" aria-label="Heure">
+      <input data-k="duree" type="number" min="10" max="300" value="${esc(a.duree ?? 60)}" aria-label="Durée en minutes"><span class="u">min</span>
+      <select data-k="type" aria-label="Type">${opt(['Entraînement club', 'Match', 'Cours', 'Libre'], a.type)}</select>
+      <button type="button" class="suppr" aria-label="Supprimer">${ic('croix')}</button></div>`).join('') +
+      `<datalist id="sports-liste">${SPORTS_LISTE.map(s => `<option value="${s}">`).join('')}</datalist>`
+    : '<p class="avis">Aucune activité habituelle notée. Ajoute par exemple « mardi, Volley, 19 h, 120 min, entraînement club ».</p>';
+  // Chaque modification est gardée dans "planning" (enregistrée seulement avec le bouton)
+  $('planning').querySelectorAll('.pl-ligne').forEach(l => {
+    const i = +l.dataset.i;
+    l.querySelectorAll('[data-k]').forEach(el => el.onchange = () => { planning[i][el.dataset.k] = el.type === 'number' ? +el.value : el.value; });
+    l.querySelector('.suppr').onclick = () => { planning.splice(i, 1); dessinerPlanning(); };
+  });
+}
+$('pl-ajout').onclick = () => { planning.push({jour: 'lundi', sport: '', heure: '18:00', duree: 60, type: 'Entraînement club'}); dessinerPlanning(); };
+$('pl-sauver').onclick = async () => {
+  $('pl-msg').textContent = 'Enregistrement…';
+  const ordre = j => JOURS_SEM.indexOf(j);
+  planning = planning.filter(a => a.sport.trim()).sort((a, b) => ordre(a.jour) - ordre(b.jour) || (a.heure || '').localeCompare(b.heure || ''));
+  try { await sauverFiche({...FICHE, planning}); dessinerPlanning(); dessinerProgramme();
+    $('pl-msg').textContent = '✓ Semaine enregistrée. Crée ou refais ton programme pour que le coach en tienne compte.'; }
+  catch(err){ $('pl-msg').textContent = 'Erreur : ' + err.message; }
+};
+
+// Grille de la semaine en cours : activités habituelles + séances du programme, avec le « pourquoi »
+function dessinerProgramme(){
+  $('prog-btn').textContent = PROG ? 'Refaire mon programme' : 'Créer mon programme';
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  const lun = enDate(lundi(isoJour(auj)));                     // lundi de cette semaine
+  let sem = null, n = -1, total = 0;
+  if (PROG){
+    total = PROG.semaines.length;
+    n = Math.floor((auj - enDate(PROG.debut)) / (7 * 864e5));  // semaine du programme (0 = 1re)
+    sem = PROG.semaines[Math.min(Math.max(n, 0), total - 1)];
+  }
+  // Séances prévues par jour : celles du programme, sinon la semaine type seule
+  const prevues = sem ? sem.seances : planning.map(a => ({...a, fixe: true, detail: a.type}));
+  // Séances faites cette semaine (montre) : chacune ne valide qu'une séance prévue, le même jour ou plus tard dans la semaine
+  const faites = D.seances.filter(s => s.t.slice(0, 10) >= isoJour(lun)).map(s => ({...s, pris: false}));
+  let h = '';
+  if (PROG){
+    h += `<div class="card prog-tete"><div><b>${esc(PROG.titre || PROG.objectif)}</b>
+      <p class="avis">${esc(PROG.resume || '')}</p></div>
+      <div class="avis">${n < 0 ? 'Commence le lundi ' + esc(fmtJour(enDate(PROG.debut))) : n >= total ? 'Programme terminé, bravo !' : `Semaine ${n + 1} sur ${total}${sem.theme ? ' · ' + esc(sem.theme) : ''}`}</div>
+      ${PROG.explication ? `<details><summary>Pourquoi ce programme est construit ainsi</summary><p>${esc(PROG.explication)}</p></details>` : ''}</div>`;
+  } else if (!planning.length) {
+    $('prog').innerHTML = '<p class="avis">Note ta semaine type puis crée ton programme : le coach te prépare un emploi du temps expliqué.</p>'; return;
+  }
+  let nbOk = 0;
+  h += '<div class="semaine">' + JOURS_SEM.map((jour, i) => {
+    const date = new Date(lun); date.setDate(date.getDate() + i);
+    const du = prevues.filter(s => (s.jour || '').toLowerCase() === jour);
+    const blocs = du.map(s => {
+      const k = faites.findIndex(f => !f.pris && f.t.slice(0, 10) >= isoJour(date) && memeSport(f.s, s.sport || ''));
+      const ok = k >= 0 && enDate(faites[k].t) <= auj ? faites[k] : null;   // séance correspondante déjà faite
+      if (ok){ ok.pris = true; nbOk++; }
+      return `<div class="seance${s.fixe ? ' fixe' : ''}${ok ? ' faite' : ''}">
+        <div class="s-tete">${ok ? ic('check', 'var(--activite)') : ''}<b>${esc(s.sport || '')}</b><span>${s.heure ? esc(s.heure) + ' · ' : ''}${esc(String(s.duree ?? ''))} min</span></div>
+        ${s.fixe ? '<small class="tag">habituel</small>' : ''}${s.intensite ? `<small class="tag">${esc(s.intensite)}</small>` : ''}
+        ${s.detail && !s.fixe ? `<p>${esc(s.detail)}</p>` : ''}
+        ${s.pourquoi ? `<details><summary>Pourquoi ?</summary><p>${esc(s.pourquoi)}</p></details>` : ''}
+        ${ok ? `<small style="color:var(--activite)">Fait : ${esc(ok.s)} ${ok.min} min</small>` : ''}</div>`;
+    }).join('');
+    const estAuj = isoJour(date) === isoJour(auj);
+    return `<div class="jour${estAuj ? ' auj-j' : ''}"><h4>${jour}<small>${date.getDate()}</small></h4>${blocs || '<p class="repos">Repos</p>'}</div>`;
+  }).join('') + '</div>';
+  const pc = prevues.length ? Math.round(nbOk / prevues.length * 100) : 0;
+  h = h.replace('<div class="semaine">', `<p style="margin:12px 0 0"><b>${nbOk} séance${nbOk > 1 ? 's' : ''} faite${nbOk > 1 ? 's' : ''} sur ${prevues.length}</b> cette semaine</p>
+    <div class="barre"><span style="width:${pc}%"></span></div><div class="semaine">`);
+  if (PROG){
+    h += `<details class="card" style="margin-top:12px"><summary>Voir tout le programme et les conseils</summary>` +
+      PROG.semaines.map((s, i) => `<p style="margin:12px 0 4px"><b>Semaine ${i + 1}${s.theme ? ' : ' + esc(s.theme) : ''}</b>${s.objectif_semaine ? '<br><span class="avis">' + esc(s.objectif_semaine) + '</span>' : ''}</p>` +
+        (s.seances || []).map(p => `<div class="avis">• ${esc(p.jour)} : ${esc(p.sport)} ${esc(String(p.duree))} min${p.fixe ? ' (habituel)' : ''}${p.detail ? ', ' + esc(p.detail) : ''}</div>`).join('')).join('') +
+      (PROG.conseils?.length ? '<p style="margin:12px 0 4px"><b>Conseils</b></p>' + PROG.conseils.map(c => `<div class="avis">• ${esc(c)}</div>`).join('') : '') + '</details>';
+  }
+  $('prog').innerHTML = h;
+}
 
 // Création du programme par le coach (fonction "coach", action "programme")
 $('f-prog').addEventListener('submit', async e => {
@@ -2004,7 +2288,8 @@ $('f-prog').addEventListener('submit', async e => {
   const f = e.target.elements;
   $('prog-btn').disabled = true; $('prog-msg').textContent = 'Le coach prépare ton programme (30 s environ)…';
   try {
-    const r = await appelCoach({action: 'programme', objectif: f.objectif.value.trim(), seances: +f.seances.value, semaines: +f.semaines.value, stats: resumeCoach()});
+    const r = await appelCoach({action: 'programme', objectif: f.objectif.value.trim(), seances: +f.seances.value, semaines: +f.semaines.value,
+      precisions: f.precisions.value.trim(), stats: resumeCoach()});
     PROG = r.programme; dessinerProgramme(); $('prog-msg').textContent = '✓ Programme prêt !';
   } catch(err){ $('prog-msg').textContent = 'Erreur : ' + err.message; }
   $('prog-btn').disabled = false;
@@ -2017,12 +2302,97 @@ document.querySelectorAll('[data-test]').forEach(b => b.onclick = async () => {
     const r = await appelFonction('auto', {forcer: b.dataset.test});
     const t = (r.fait || []).join(' ');
     $('test-msg').textContent = t.includes('ERREUR') ? t : b.dataset.test === 'matin'
-      ? '✓ Message rangé : ouvre le coach 💬 pour le lire (et ta notification arrivera à la prochaine synchro).'
+      ? '✓ Message rangé : il apparaît sur l\'accueil et dans le coach (la notification arrive à la prochaine synchro).'
       : '✓ E-mail envoyé : regarde ta boîte Gmail (et les spams la première fois).';
-    if (b.dataset.test === 'matin'){ coachCharge = false; $('coach-fil').innerHTML = ''; }   // relira la discussion à la prochaine ouverture
+    if (b.dataset.test === 'matin'){ coachCharge = false; $('coach-fil').innerHTML = ''; carteMatin(); }
   } catch(err){ $('test-msg').textContent = 'Erreur : ' + err.message; }
   b.disabled = false;
 });
+
+// ===================================================================
+// BADGES : environ 40 familles × 3 niveaux (bronze, argent, or)
+// Chaque famille = [thème, icône, nom, explication, valeur actuelle, [seuils bronze, argent, or], format, sens]
+// sens -1 : plus la valeur est basse, mieux c'est (ex. cœur au repos)
+// ===================================================================
+function sectionBadges(){
+  const somme = (l, f) => l.reduce((a, x) => a + (f(x) || 0), 0);
+  const max = (l, f) => l.reduce((a, x) => Math.max(a, f(x) || 0), 0);
+  const parSem = (l, cle, f) => { const m = new Map(); l.forEach(x => { const k = lundi(x[cle]); m.set(k, (m.get(k) || 0) + (f(x) || 0)); }); return m; };
+  const sports = D.seances.filter(s => s.s !== 'Sans déplacement');
+  const nbSport = nom => sports.filter(s => memeSport(s.s, nom)).length;
+  const kmSport = nom => Math.round(somme(sports.filter(s => memeSport(s.s, nom)), s => s.km));
+  const minSem = parSem(D.seances, 't', s => s.min);
+  // toutes les semaines depuis la 1re donnée, pour les séries de semaines
+  const semaines = []; if (D.pas.length) for (let x = enDate(lundi(D.pas[0].d)); x <= new Date(); x.setDate(x.getDate() + 7)) semaines.push(isoJour(x));
+  const pasAn = {}; D.pas.forEach(x => pasAn[x.d.slice(0, 4)] = (pasAn[x.d.slice(0, 4)] || 0) + x.p);
+  const coeurMin = [...D.fc_samsung.map(x => x.min), ...D.bpm_jour.map(x => x.min)].filter(v => v > 0);
+  const vo2 = max(D.vo2, x => x.v);
+  const nuits7 = series(D.sommeil.map(n => n.d), d => dormi(D.sommeil.find(n => n.d === d)) >= 420).meilleure;
+  const F = [
+    // ---- Pas ----
+    ['Pas', 'pas', 'Grand marcheur', 'Pas en une journée', max(D.pas, x => x.p), [10000, 15000, 20000]],
+    ['Pas', 'cible', 'Objectif tenu', `Jours à ${nf(OBJECTIFS.pas)} pas ou plus`, D.pas.filter(x => x.p >= OBJECTIFS.pas).length, [30, 100, 300]],
+    ['Pas', 'flamme', 'Inarrêtable', 'Jours d\'affilée à l\'objectif de pas', series(D.pas.map(x => x.d), d => (D.pas.find(x => x.d === d)?.p || 0) >= OBJECTIFS.pas).meilleure, [7, 30, 100]],
+    ['Pas', 'route', 'Globe-trotteur', 'Kilomètres à pied au total', Math.round(somme(D.pas, x => x.km)), [500, 2000, 5000]],
+    ['Pas', 'etoile', 'Millionnaire', 'Pas au total', somme(D.pas, x => x.p), [1e6, 3e6, 1e7]],
+    ['Pas', 'calendrier', 'Année active', 'Pas en une année', Math.max(0, ...Object.values(pasAn)), [1e6, 2e6, 3e6]],
+    ['Pas', 'trophee', 'Semaine record', 'Pas en une semaine', Math.max(0, ...parSem(D.pas, 'd', x => x.p).values()), [50000, 70000, 100000]],
+    ['Pas', 'route', 'Marathon hebdo', 'Km à pied en une semaine', Math.round(Math.max(0, ...parSem(D.pas, 'd', x => x.km).values())), [21, 42, 63]],
+    // ---- Sport ----
+    ['Sport', 'haltere', 'Sportif', 'Séances de sport au total', D.seances.length, [50, 200, 500]],
+    ['Sport', 'chrono', 'Endurant', 'Heures de sport au total', Math.round(somme(D.seances, s => s.min) / 60), [50, 200, 500]],
+    ['Sport', 'chrono', 'Longue haleine', 'Minutes de ta plus longue séance', max(D.seances, s => s.min), [60, 90, 120]],
+    ['Sport', 'coeur', 'Zone rouge', 'Minutes en zones 4 et 5 au total', somme(D.seances, s => (s.z?.[3] || 0) + (s.z?.[4] || 0)), [120, 600, 2000]],
+    ['Sport', 'cible', 'Recommandation OMS', 'Semaines à 150 min de sport', [...minSem.values()].filter(v => v >= 150).length, [4, 20, 52]],
+    ['Sport', 'flamme', 'Régulier', 'Semaines d\'affilée à 150 min', series(semaines, l => (minSem.get(l) || 0) >= 150, 7).meilleure, [3, 8, 20]],
+    ['Sport', 'grille', 'Touche-à-tout', 'Sports différents pratiqués', new Set(sports.map(s => s.s)).size, [3, 5, 7]],
+    ['Sport', 'calendrier', 'Week-end actif', 'Séances le samedi ou le dimanche', D.seances.filter(s => [0, 6].includes(enDate(s.t).getDay())).length, [10, 40, 100]],
+    ['Sport', 'soleil', 'Lève-tôt sportif', 'Séances commencées avant 9 h', D.seances.filter(s => s.t.slice(11, 13) < '09').length, [5, 20, 50]],
+    ['Sport', 'lune', 'Sportif du soir', 'Séances commencées après 20 h', D.seances.filter(s => s.t.slice(11, 13) >= '20').length, [5, 20, 50]],
+    // ---- Par sport ----
+    ['Mes sports', 'vague', 'Nageur', 'Séances de natation', nbSport('Natation'), [5, 25, 75]],
+    ['Mes sports', 'vague', 'Poisson', 'Km nagés au total', kmSport('Natation'), [5, 25, 100]],
+    ['Mes sports', 'velo', 'Cycliste', 'Sorties à vélo', nbSport('Vélo'), [5, 25, 75]],
+    ['Mes sports', 'velo', 'Rouleur', 'Km à vélo au total', kmSport('Vélo'), [100, 500, 2000]],
+    ['Mes sports', 'pas', 'Randonneur', 'Séances de marche', nbSport('Marche'), [10, 50, 150]],
+    ['Mes sports', 'route', 'Coureur', 'Séances de course', nbSport('Course'), [5, 25, 75]],
+    ['Mes sports', 'ballon', 'Volleyeur', 'Séances de volley', nbSport('Volley'), [5, 25, 75]],
+    ['Mes sports', 'raquette', 'Badiste', 'Séances de badminton', nbSport('Badminton'), [5, 25, 75]],
+    ['Mes sports', 'ballon', 'Footeux', 'Séances de foot', nbSport('Foot'), [5, 25, 75]],
+    ['Mes sports', 'haltere', 'Pilier de salle', 'Séances en salle de sport', nbSport('Salle de sport'), [10, 50, 150]],
+    // ---- Sommeil ----
+    ['Sommeil', 'lune', 'Gros dormeur', `Nuits à ${OBJECTIFS.sommeil / 60} h ou plus`, D.sommeil.filter(n => dormi(n) >= OBJECTIFS.sommeil).length, [10, 50, 150]],
+    ['Sommeil', 'flamme', 'Rythme parfait', 'Nuits d\'affilée à 7 h ou plus', nuits7, [3, 7, 14]],
+    ['Sommeil', 'etoile', 'Nuit de rêve', 'Nuits avec un score de sommeil de 80 ou plus', D.sommeil_samsung.filter(x => x.score >= 80).length, [5, 20, 60]],
+    ['Sommeil', 'couche', 'Couche-tôt', 'Nuits couché avant 23 h', D.sommeil.filter(n => n.couche && n.couche >= '18:00' && n.couche < '23:00').length, [5, 20, 60]],
+    ['Sommeil', 'calendrier', 'Montre de nuit', 'Nuits mesurées', D.sommeil.length, [30, 100, 300]],
+    // ---- Forme ----
+    ['Forme', 'coeur', 'Cœur d\'athlète', 'Cœur au plus bas (BPM)', coeurMin.length ? Math.min(...coeurMin) : 0, [45, 40, 36], -1],
+    ['Forme', 'eclair', 'Plein d\'énergie', 'Matins avec un score d\'énergie de 80 ou plus', D.energie.filter(x => x.v >= 80).length, [5, 20, 60]],
+    ['Forme', 'pouls', 'Bien récupéré', 'Meilleure variabilité cardiaque (ms)', max(D.hrv, x => x.v), [60, 80, 100]],
+    ['Forme', 'vent', 'Grand souffle', 'Meilleure VO2 max', Math.round(vo2), [45, 50, 55]],
+    // ---- Corps ----
+    ['Corps', 'balance', 'Suivi du poids', 'Pesées enregistrées', D.poids.length, [5, 20, 50]],
+    ['Corps', 'goutte', 'Bien hydraté', `Jours à ${OBJECTIFS.eau} L d'eau`, D.hydratation.filter(x => x.l >= OBJECTIFS.eau).length, [7, 30, 100]],
+    ['Corps', 'calendrier', 'Fidèle à ma montre', 'Jours avec des données', D.pas.length, [100, 300, 500]],
+  ];
+  const NIV = [['bronze', 'Bronze'], ['argent', 'Argent'], ['or', 'Or']];
+  let obtenus = 0;
+  const themes = [...new Set(F.map(f => f[0]))];
+  $('badges').innerHTML = themes.map(th => `<h3 class="b-theme">${esc(th)}</h3><div class="badges">` + F.filter(f => f[0] === th).map(([, icone, nom, expl, v, seuils, , sens = 1]) => {
+    const atteint = seuils.filter(s => v > 0 && (sens > 0 ? v >= s : v <= s)).length;   // niveaux obtenus (0 à 3)
+    obtenus += atteint;
+    const proch = seuils[atteint];                             // prochain seuil
+    const pc = proch == null ? 100 : sens > 0 ? Math.min(100, v / proch * 100) : (v ? Math.min(100, proch / v * 100) : 0);
+    const niv = atteint ? NIV[atteint - 1] : null;
+    return `<div class="badge${niv ? ' ' + niv[0] : ' verrou'}" title="${esc(expl)}">
+      <span class="medaille">${ic(icone)}</span><b>${esc(nom)}</b><small>${esc(expl)}</small>
+      <i>${niv ? niv[1] : 'À débloquer'}${atteint ? ' · ' + '★'.repeat(atteint) + '☆'.repeat(3 - atteint) : ''}</i>
+      <div class="barre"><span style="width:${pc}%"></span></div>
+      <small>${proch == null ? 'Niveau maximum atteint !' : `${nf(v)} / ${nf(proch)} pour ${NIV[atteint][1].toLowerCase()}`}</small></div>`;
+  }).join('') + '</div>').join('');
+  $('n-badges').textContent = `${obtenus} niveaux obtenus sur ${F.length * 3}`;
+}
 
 // Service worker : petit programme qui rend la page installable et l'ouvre plus vite
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -2195,6 +2565,7 @@ function fusionner(archive, releves){
       }
     });
   }
+  if (FICHE.fcmax) d.fcmax = FICHE.fcmax;                     // FC max notée dans le profil : prioritaire
   // Zones cardiaques des séances en direct, à partir des BPM minute par minute ("bm")
   const BORNES = [0.5, 0.6, 0.7, 0.8, 0.9];                    // 50-60-70-80-90 % de la FC max
   d.seances.forEach(s => {
@@ -2257,6 +2628,9 @@ async function demarrer(sansArchive = false){
   D.annees = bilans();
   J = null;                                                    // force le recalcul des corrélations
   $('connexion').hidden = true; $('contenu').hidden = false;   // affiche le tableau de bord
+  let depart = location.hash.slice(1); try { depart ||= localStorage.getItem('page'); } catch(e) {}
+  allerA(depart || 'accueil', false);                          // rubrique affichée (sans dessiner : c'est fait juste après)
+  carteMatin();                                                // message du matin du coach (accueil)
   try { aujourdhui(); } catch(e){ signaler('Aujourd\'hui', e); }
   try { sectionBilan(); } catch(e){ signaler('Bilan', e); }
   largeur = document.body.clientWidth;
@@ -2391,8 +2765,8 @@ function miseEnForme(t){
 function bulle(m){
   const div = document.createElement('div');
   div.className = 'c-msg ' + m.role;                           // "user" (toi) ou "model" (coach)
-  div.innerHTML = (m.genre === 'matin' ? `<div class="c-matin">☀️ Message du matin · ${esc(new Date(m.cree).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}))}</div>` : '') +
-    (m.document ? `<div class="c-doc">📎 ${esc(m.document)}</div>` : '') +
+  div.innerHTML = (m.genre === 'matin' ? `<div class="c-matin">${ic('soleil')} Message du matin · ${esc(new Date(m.cree).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}))}</div>` : '') +
+    (m.document ? `<div class="c-doc">${ic('trombone')} ${esc(m.document)}</div>` : '') +
     (m.role === 'model' ? miseEnForme(m.texte) : esc(m.texte).replace(/\n/g, '<br>')) +
     (m.sources?.length ? '<div class="c-src">Sources : ' + m.sources.map(s => `<a href="${esc(s.lien)}" target="_blank" rel="noopener">${esc(s.titre)}</a>`).join(', ') + '</div>' : '');
   $('coach-fil').appendChild(div);
@@ -2470,7 +2844,7 @@ $('coach-f').addEventListener('submit', async e => {
     const rep = await appelCoach({question, stats: resumeCoach(), fichier});
     bulle({role: 'model', texte: rep.texte, sources: rep.sources});
   } catch(err){
-    bulle({role: 'model', texte: '⚠️ ' + err.message});
+    bulle({role: 'model', texte: 'Erreur : ' + err.message});
   } finally {
     attente.remove(); $('coach-env').disabled = false;
   }

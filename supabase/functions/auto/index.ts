@@ -391,7 +391,7 @@ function programmeDuJour(prog: any, seances: any[], auj: Date) {
   const prevu = (sem.seances || []).filter((s: any) => s.jour?.toLowerCase() === JOURS[auj.getUTCDay()]);
   const faites = seances.filter((s) => s.t.slice(0, 10) >= iso(lundi) && s.t.slice(0, 10) <= iso(auj));
   return `Programme « ${prog.objectif} », semaine ${n + 1}/${prog.semaines.length} : ${faites.length} séance(s) faite(s) sur ${sem.seances?.length ?? 0} prévues cette semaine. ` +
-    (prevu.length ? "Prévu aujourd'hui : " + prevu.map((s: any) => `${s.sport} ${s.duree} min (${s.detail})`).join(" ; ") : "Rien de prévu aujourd'hui (repos ou séance libre).");
+    (prevu.length ? "Prévu aujourd'hui : " + prevu.map((s: any) => `${s.heure ? s.heure + " " : ""}${s.sport} ${s.duree} min${s.fixe ? " (activité habituelle)" : ""} : ${s.detail ?? ""}${s.pourquoi ? " ; but : " + s.pourquoi : ""}`).join(" ; ") : "Rien de prévu aujourd'hui (repos ou séance libre).");
 }
 function avancementPeriode(prog: any, seances: any[], a: string, b: string) {
   let prevues = 0;                                            // séances prévues sur la période
@@ -405,17 +405,13 @@ function avancementPeriode(prog: any, seances: any[], a: string, b: string) {
   return `objectif « ${prog.objectif} » : ${faites} séance(s) faite(s)${prevues ? ` sur ${prevues} prévue(s)` : ""}.`;
 }
 
-// Fiche de Paul (remplie dans la page) + profil Samsung, en texte pour l'IA
+// Fiche de Paul (page "Profil") + profil Samsung, en texte pour l'IA
 function ficheTexte(d: Donnees) {
-  const f = d.fiche || {}, p = d.profil || {};
-  const morceaux = [
-    p.naissance && `né le ${p.naissance}`, p.sexe && `sexe ${p.sexe === "h" ? "homme" : "femme"}`,
-    p.taille && `${p.taille} cm`, p.poids && `${p.poids} kg`,
-    f.objectifs && `objectifs : ${f.objectifs}`, f.sports && `sports préférés : ${f.sports}`,
-    f.blessures && `blessures/douleurs : ${f.blessures}`, f.regime && `alimentation : ${f.regime}`,
-    f.sommeil && `sommeil visé : ${f.sommeil} h`, f.autres && `autres infos : ${f.autres}`,
-  ].filter(Boolean);
-  return morceaux.length ? "Profil de Paul : " + morceaux.join(" ; ") : "";
+  const f = { ...(d.profil || {}), ...(d.fiche || {}) };      // ce que Paul a noté passe avant Samsung Health
+  const morceaux = Object.entries(f).filter(([k, v]) => v && !["d", "planning"].includes(k)).map(([k, v]) => `${k} : ${v}`);
+  const semaine = (f.planning || []).map((a: any) => `${a.jour} ${a.heure || ""} ${a.sport} ${a.duree} min (${a.type})`);
+  return (morceaux.length ? "Profil de Paul : " + morceaux.join(" ; ") : "") +
+    (semaine.length ? "\nSa semaine type : " + semaine.join(" ; ") : "");
 }
 
 // =============================================================================

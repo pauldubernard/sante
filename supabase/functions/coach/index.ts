@@ -68,12 +68,13 @@ Deno.serve(async (req) => {
     if (!cle) return json({ erreur: "Clé GEMINI_API_KEY absente des secrets Supabase" }, 500);
 
     // Contenu envoyé par la page
-    const { question, stats, fichier, action, objectif, seances, semaines } = await req.json() as {
+    const { question, stats, fichier, action, objectif, seances, semaines, precisions } = await req.json() as {
       question: string;                                          // texte de la question
       stats: string;                                             // résumé de tes stats calculé par la page
       fichier?: { nom: string; mime: string; data: string };    // document joint (encodé en base64), facultatif
       action?: string;                                           // "programme" = créer un programme d'entraînement
       objectif?: string; seances?: number; semaines?: number;    // réglages du programme demandé
+      precisions?: string;                                       // contraintes notées par Paul (facultatif)
     };
     if (action !== "programme" && !question?.trim() && !fichier) return json({ erreur: "Question vide" }, 400);
 
@@ -92,13 +93,16 @@ Deno.serve(async (req) => {
       { categorie: string; donnees: any }[];
     const fiche = fixes.find((x) => x.categorie === "fiche")?.donnees;
     const programme = fixes.find((x) => x.categorie === "programme")?.donnees;
-    const texteFiche = fiche ? Object.entries(fiche).filter(([, v]) => v).map(([k, v]) => `${k} : ${v}`).join(" ; ") : "(non remplie)";
+    // Chaque champ rempli devient "nom : valeur" ; la semaine type (liste) est écrite en clair
+    const texteFiche = fiche ? Object.entries(fiche).filter(([k, v]) => v && k !== "planning").map(([k, v]) => `${k} : ${v}`).join(" ; ") +
+      (fiche.planning?.length ? "\nSemaine type (activités habituelles) : " + fiche.planning.map((a: any) =>
+        `${a.jour} ${a.heure || ""} ${a.sport} ${a.duree} min (${a.type})`).join(" ; ") : "") : "(non remplie)";
     const texteProg = programme ? JSON.stringify(programme) : "(aucun)";
 
     // ---------- Action spéciale : créer un programme d'entraînement ----------
     if (action === "programme") {
-      const prog = await creerProgramme(cle, { objectif: objectif || "Être en meilleure forme", seances: seances || 3,
-        semaines: semaines || 4, stats, fiche: texteFiche });
+      const prog = await creerProgramme(cle, { objectif: objectif || "Être en meilleure forme", seances: seances ?? 2,
+        semaines: semaines || 4, stats, fiche: texteFiche, precisions: precisions || "" });
       // Rangé dans "releves" (une seule ligne : catégorie "programme", clé "actuel"), remplacée si elle existe
       const r = await fetch(`${url}/rest/v1/releves?on_conflict=user_id,categorie,cle`, {
         method: "POST",
@@ -209,18 +213,28 @@ function lireReponse(d: any) {
 // liste, semaine par semaine, les séances prévues. La page et le message du matin
 // comparent ensuite ce plan aux séances réellement faites.
 const SPORTS = ["Natation", "Vélo", "Marche", "Course", "Volley", "Badminton", "Foot", "Salle de sport"];
-async function creerProgramme(cle: string, p: { objectif: string; seances: number; semaines: number; stats: string; fiche: string }) {
+async function creerProgramme(cle: string, p: { objectif: string; seances: number; semaines: number; stats: string; fiche: string; precisions: string }) {
   const auj = new Date();
   const lundi = new Date(Date.UTC(auj.getUTCFullYear(), auj.getUTCMonth(), auj.getUTCDate()));
   while (lundi.getUTCDay() !== 1) lundi.setUTCDate(lundi.getUTCDate() + 1);   // avance jusqu'au prochain lundi
-  const consigne = `Crée un programme d'entraînement personnalisé pour Paul.
-Objectif : ${p.objectif}. ${p.seances} séances par semaine pendant ${p.semaines} semaines, avec une progression.
-Sa fiche : ${p.fiche}
+  const consigne = `Tu es un préparateur physique. Crée l'EMPLOI DU TEMPS d'entraînement de Paul, semaine par semaine.
+Objectif : ${p.objectif}. Durée : ${p.semaines} semaines, avec une progression (charge qui monte, semaine plus légère si utile).
+Sa fiche (profil, santé, rythme de vie et SEMAINE TYPE) :
+${p.fiche}
+${p.precisions ? "Contraintes données par Paul : " + p.precisions : ""}
+Règles :
+- Chaque semaine contient d'abord TOUTES ses activités habituelles de la semaine type, au même jour et à la même heure, avec "fixe": true
+  (tu ne les modifies pas, mais tu expliques leur rôle dans le "pourquoi").
+- Ajoute ${p.seances} séance(s) en plus par semaine ("fixe": false), placées intelligemment : pas de séance intense la veille d'un match,
+  récupération après les grosses séances, au moins un jour de repos complet.
+- "sport" doit être EXACTEMENT un de : ${SPORTS.join(", ")}.
+- "jour" en minuscules (lundi ... dimanche), "heure" au format HH:MM, "duree" en minutes, "intensite" parmi : facile, modérée, intense, récupération.
+- "detail" : contenu précis de la séance (échauffement, exercices, séries, allure ou zone cardiaque), 30 mots max.
+- "pourquoi" : explique en 1 ou 2 phrases simples pourquoi cette séance, ce jour-là, sert son objectif.
+- "explication" : 3 ou 4 phrases sur la logique générale du programme.
 Ses statistiques : ${p.stats.slice(0, 20000)}
-Utilise ses sports habituels. Le champ "sport" doit être EXACTEMENT un de : ${SPORTS.join(", ")}.
-Le champ "jour" est un jour en minuscules (lundi ... dimanche). "duree" en minutes. "detail" = contenu précis de la séance (échauffement, exercices, intensité en zone cardiaque ou ressenti), 25 mots max.
 Réponds UNIQUEMENT avec ce JSON :
-{"titre": "...", "resume": "2 phrases", "semaines": [{"theme": "...", "seances": [{"jour": "lundi", "sport": "Natation", "duree": 45, "detail": "..."}]}], "conseils": ["...", "..."]}`;
+{"titre": "...", "resume": "2 phrases", "explication": "...", "semaines": [{"theme": "...", "objectif_semaine": "1 phrase", "seances": [{"jour": "lundi", "heure": "18:00", "sport": "Natation", "duree": 45, "intensite": "modérée", "detail": "...", "pourquoi": "...", "fixe": false}]}], "conseils": ["...", "..."]}`;
   const rep = await gemini(cle, {
     contents: [{ role: "user", parts: [{ text: consigne }] }],
     generationConfig: { responseMimeType: "application/json" },   // demande à Gemini un JSON valide
