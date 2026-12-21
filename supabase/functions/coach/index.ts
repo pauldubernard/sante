@@ -50,6 +50,17 @@ Tu peux analyser les documents qu'il t'envoie (analyses de sang, comptes rendus,
 Tu n'es pas médecin : pas de diagnostic. Si une donnée ou un symptôme paraît inquiétant, conseille de consulter un professionnel, sans dramatiser.
 Réponds de façon concise (listes courtes, **gras** pour l'essentiel). Pas de tableau.`;
 
+// Consignes ajoutées pendant un « appel » : la réponse sera lue à voix haute par le téléphone
+const CONSIGNES_APPEL = `
+
+## Mode appel téléphonique
+Tu es en conversation orale avec Paul, comme au téléphone. Réponds comme on parle :
+- 1 à 4 phrases courtes, naturelles, chaleureuses, en tutoyant ;
+- AUCUNE mise en forme : pas de listes, pas de titres, pas d'astérisques, pas d'emojis, pas de liens ;
+- écris les nombres et unités comme on les dit (« 62 battements par minute », « 7 heures 30 ») ;
+- s'il faut beaucoup d'explications, donne l'essentiel puis propose de détailler ;
+- termine souvent par une courte question pour relancer la conversation.`;
+
 // -----------------------------------------------------------------------------
 // Programme principal : appelé à chaque requête de la page
 // -----------------------------------------------------------------------------
@@ -68,13 +79,14 @@ Deno.serve(async (req) => {
     if (!cle) return json({ erreur: "Clé GEMINI_API_KEY absente des secrets Supabase" }, 500);
 
     // Contenu envoyé par la page
-    const { question, stats, fichier, action, objectif, seances, semaines, precisions } = await req.json() as {
+    const { question, stats, fichier, action, objectif, seances, semaines, precisions, vocal } = await req.json() as {
       question: string;                                          // texte de la question
       stats: string;                                             // résumé de tes stats calculé par la page
       fichier?: { nom: string; mime: string; data: string };    // document joint (encodé en base64), facultatif
       action?: string;                                           // "programme" = créer un programme d'entraînement
       objectif?: string; seances?: number; semaines?: number;    // réglages du programme demandé
       precisions?: string;                                       // contraintes notées par Paul (facultatif)
+      vocal?: boolean;                                           // vrai pendant un « appel » : réponse courte, à lire à voix haute
     };
     if (action !== "programme" && !question?.trim() && !fichier) return json({ erreur: "Question vide" }, 400);
 
@@ -148,16 +160,18 @@ Deno.serve(async (req) => {
     contenus.push({ role: "user", parts });
     const rep = await gemini(cle, {
       system_instruction: {                                     // consignes + données personnelles
-        parts: [{ text: `${CONSIGNES}\n\nDate du jour : ${new Date().toISOString().slice(0, 10)}\n\n## Statistiques de Paul\n${stats}\n\n## Documents de Paul\n${texteDocs || "(aucun)"}\n\n## Fiche remplie par Paul\n${texteFiche}\n\n## Programme d'entraînement en cours (JSON)\n${texteProg}` }],
+        parts: [{ text: `${CONSIGNES}${vocal ? CONSIGNES_APPEL : ""}\n\nDate du jour : ${new Date().toISOString().slice(0, 10)}\n\n## Statistiques de Paul\n${stats}\n\n## Documents de Paul\n${texteDocs || "(aucun)"}\n\n## Fiche remplie par Paul\n${texteFiche}\n\n## Programme d'entraînement en cours (JSON)\n${texteProg}` }],
       },
       contents: contenus,
-      tools: [{ google_search: {} }],                           // autorise Gemini à chercher sur internet
+      // Recherche internet seulement à l'écrit : à l'oral elle ralentit trop la réponse
+      ...(vocal ? {} : { tools: [{ google_search: {} }] }),     // autorise Gemini à chercher sur internet
     });
 
     // ---------- 5) Historique + réponse ----------
     await ecrireBase("coach_messages", [
-      { role: "user", texte: q, document: fichier?.nom ?? null },             // ta question
-      { role: "model", texte: rep.texte, sources: rep.sources },              // la réponse et ses sources
+      // genre "appel" : ces messages viennent d'un appel vocal (affichés avec une petite étiquette)
+      { role: "user", texte: q, document: fichier?.nom ?? null, genre: vocal ? "appel" : null },  // ta question
+      { role: "model", texte: rep.texte, sources: rep.sources, genre: vocal ? "appel" : null },   // la réponse et ses sources
     ]);
     return json({ texte: rep.texte, sources: rep.sources });
   } catch (e) {

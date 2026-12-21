@@ -133,7 +133,32 @@ details{margin-top:12px}
 #coach-btn .ico{width:28px;height:28px}                 /* bouton rond flottant */
 #coach{position:fixed;right:18px;bottom:88px;z-index:21;width:min(420px,calc(100vw - 36px));height:min(640px,calc(100dvh - 110px));
   background:var(--card);border-radius:22px;box-shadow:0 10px 40px rgb(0 0 0/.3);display:flex;flex-direction:column;overflow:hidden}
-#coach[hidden]{display:none}                                                   /* panneau fermé */
+#coach[hidden]{display:none}
+/* ---- Écran d'appel (plein écran, sombre, comme un vrai téléphone) ---- */
+#appel{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:max(48px,env(safe-area-inset-top)) 24px max(40px,env(safe-area-inset-bottom));
+  background:linear-gradient(160deg,#0f3d2e,#0b1f2a 60%,#05080c);color:#fff;text-align:center}
+#appel[hidden]{display:none}
+.a-haut{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6vh}
+.a-avatar{width:132px;height:132px;border-radius:50%;padding:6px;position:relative}
+.a-avatar img{width:100%;height:100%;border-radius:50%;display:block}
+.a-avatar::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid #34c759;opacity:0}   /* halo */
+.a-avatar.parle::after{animation:halo 1.2s ease-out infinite}     /* le coach parle : halo qui pulse */
+.a-avatar.ecoute::after{border-color:#fff;opacity:.35}             /* il t'écoute : halo fixe blanc */
+@keyframes halo{from{transform:scale(.92);opacity:.9}to{transform:scale(1.18);opacity:0}}
+.a-nom{font-size:30px;font-weight:600}
+.a-etat{font-size:16px;opacity:.75;font-variant-numeric:tabular-nums}
+.a-texte{max-width:520px;min-height:5em;font-size:17px;line-height:1.45;opacity:.9;overflow-y:auto;max-height:34vh}
+.a-texte .moi{opacity:.6;font-style:italic}
+.a-boutons{display:flex;gap:28px;align-items:flex-start;justify-content:center}
+.a-rond{width:72px;height:72px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px}
+.a-rond .ico{width:28px;height:28px}
+.a-rond.actif{background:#fff;color:#0b1f2a}                       /* micro coupé */
+.a-rouge{background:#ff3b30}
+.a-rouge .ico{transform:rotate(135deg)}                            /* combiné « raccroché » */
+.c-appel{font-size:12px;color:var(--muted);margin-bottom:4px}      /* étiquette des messages venus d'un appel */
+.c-msg.user .c-appel{color:rgba(255,255,255,.85)}                 /* lisible sur la bulle verte */                                                   /* panneau fermé */
 @media (max-width:560px){#coach{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}}                  /* plein écran sur téléphone */
 .c-tete{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
 .c-tete b{flex:1;font-size:17px}                                               /* titre "Coach santé" */
@@ -362,6 +387,9 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
     <symbol id="i-trombone" viewBox="0 0 24 24"><path d="M20.5 11.5 12.4 19.6a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></symbol>
     <symbol id="i-envoyer" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></symbol>
     <symbol id="i-telephone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+    <symbol id="i-combine" viewBox="0 0 24 24"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.5a11 11 0 0 0 6.5 6.5l1.5-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></symbol>
+    <symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4"/></symbol>
+    <symbol id="i-micro-off" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4M3.5 3.5l17 17"/></symbol>
     <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19zM12 10v4.5M12 17.5h.01"/></symbol>
     <symbol id="i-soleil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
@@ -749,6 +777,7 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 <aside id="coach" hidden aria-label="Coach santé">
   <div class="c-tete">
     <b>Coach santé</b>
+    <button id="coach-appel" type="button" aria-label="Appeler le coach" title="Appeler le coach"><svg class="ico"><use href="#i-combine"/></svg> Appeler</button>
     <button id="coach-nouv" type="button">Nouvelle discussion</button>   <!-- efface l'historique -->
     <button id="coach-x" type="button" aria-label="Fermer"><svg class="ico"><use href="#i-croix"/></svg></button>    <!-- ferme le panneau -->
   </div>
@@ -762,6 +791,21 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
   </form>
 </aside>
 </div>  <!-- fin de #contenu -->
+
+<!-- Écran d'appel : ressemble à un appel téléphonique, mais tout passe par internet (aucun numéro) -->
+<div id="appel" hidden role="dialog" aria-label="Appel avec le coach">
+  <div class="a-haut">
+    <div class="a-avatar" id="a-avatar"><img src="icone-192.png" alt=""></div>   <!-- photo du « contact » : le logo -->
+    <div class="a-nom">Coach Santé</div>
+    <div class="a-etat" id="a-etat">Appel…</div>                                     <!-- Appel… / En ligne · 01:23 -->
+  </div>
+  <div class="a-texte" id="a-texte"></div>                                           <!-- ce que tu dis / ce qu'il dit -->
+  <div class="a-boutons">
+    <button id="a-muet" type="button" class="a-rond"><svg class="ico"><use href="#i-micro"/></svg><span>Muet</span></button>
+    <button id="a-couper" type="button" class="a-rond"><svg class="ico"><use href="#i-pouls"/></svg><span>Interrompre</span></button>
+    <button id="a-raccrocher" type="button" class="a-rond a-rouge" aria-label="Raccrocher"><svg class="ico"><use href="#i-combine"/></svg></button>
+  </div>
+</div>
 
 <script>
 { // accolades : toutes les variables restent locales à ce bloc (pas de conflit)
@@ -2797,7 +2841,8 @@ function miseEnForme(t){
 function bulle(m){
   const div = document.createElement('div');
   div.className = 'c-msg ' + m.role;                           // "user" (toi) ou "model" (coach)
-  div.innerHTML = (m.genre === 'matin' ? `<div class="c-matin">${ic('soleil')} Message du matin · ${esc(new Date(m.cree).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}))}</div>` : '') +
+  div.innerHTML = (m.genre === 'appel' ? `<div class="c-appel">${ic('combine')} Pendant un appel</div>` : '') +
+    (m.genre === 'matin' ? `<div class="c-matin">${ic('soleil')} Message du matin · ${esc(new Date(m.cree).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}))}</div>` : '') +
     (m.document ? `<div class="c-doc">${ic('trombone')} ${esc(m.document)}</div>` : '') +
     (m.role === 'model' ? miseEnForme(m.texte) : esc(m.texte).replace(/\n/g, '<br>')) +
     (m.sources?.length ? '<div class="c-src">Sources : ' + m.sources.map(s => `<a href="${esc(s.lien)}" target="_blank" rel="noopener">${esc(s.titre)}</a>`).join(', ') + '</div>' : '');
@@ -2881,6 +2926,165 @@ $('coach-f').addEventListener('submit', async e => {
     attente.remove(); $('coach-env').disabled = false;
   }
 });
+
+// ===================================================================
+// APPEL VOCAL AVEC LE COACH (gratuit, sans numéro de téléphone)
+// -------------------------------------------------------------------
+// Principe, en boucle tant que l'appel dure :
+//   1. ÉCOUTE  : la reconnaissance vocale de Chrome transforme ta voix en texte ;
+//   2. ENVOI   : le texte part au coach (même fonction que l'écrit, avec vocal: true) ;
+//   3. PAROLE  : la synthèse vocale du téléphone lit la réponse à voix haute ;
+//   4. retour à l'écoute, comme dans une vraie conversation.
+// Le micro est coupé pendant que le coach parle, pour qu'il ne s'entende pas lui-même.
+// ===================================================================
+const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;   // reconnaissance vocale (Chrome)
+const appel = {actif: false, etat: '', muet: false, debut: 0, minuteur: null, reco: null, verrou: null, voix: null};
+
+// Choisit une voix française (de préférence celle de Google, plus naturelle)
+function voixFr(){
+  const v = speechSynthesis.getVoices().filter(x => x.lang.replace('_', '-').startsWith('fr'));
+  return v.find(x => /google/i.test(x.name)) || v.find(x => x.lang === 'fr-FR') || v[0] || null;
+}
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { appel.voix = voixFr(); }; // les voix arrivent en retard
+
+// Change l'état affiché : 'sonne', 'ecoute', 'reflechit', 'parle'
+function etatAppel(e, texte){
+  appel.etat = e;
+  $('a-avatar').className = 'a-avatar' + (e === 'parle' ? ' parle' : e === 'ecoute' ? ' ecoute' : '');
+  if (texte !== undefined) $('a-texte').innerHTML = texte;
+  $('a-couper').hidden = e !== 'parle';                         // « Interrompre » seulement quand il parle
+}
+
+// Minuteur « En ligne · 01:23 » comme un vrai appel
+function majDuree(){
+  const s = Math.floor((Date.now() - appel.debut) / 1000);
+  $('a-etat').textContent = 'En ligne · ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+// Petite sonnerie « tuut… tuut » jouée par le navigateur (pas de fichier son)
+function sonnerie(fois){
+  return new Promise(ok => {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < fois; i++){
+      const o = ctx.createOscillator(), g = ctx.createGain();     // oscillateur = générateur de note
+      o.frequency.value = 425;                                    // 425 Hz : tonalité d'appel française
+      g.gain.value = 0.12;                                        // volume doux
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + i * 1.5); o.stop(ctx.currentTime + i * 1.5 + 0.7); // 0,7 s de son toutes les 1,5 s
+    }
+    setTimeout(() => { ctx.close(); ok(); }, fois * 1500);
+  });
+}
+
+// Nettoie le texte avant lecture (pas d'astérisques, de liens, d'emojis lus à voix haute)
+const pourOral = t => t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/https?:\/\/\S+/g, '')
+  .replace(/[*_#>`|]/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/\s+/g, ' ').trim();
+
+// Lit un texte à voix haute ; la promesse se termine quand il a fini (ou a été interrompu)
+function parler(texte){
+  return new Promise(fini => {
+    speechSynthesis.cancel();                                     // arrête une lecture précédente
+    // Chrome coupe parfois les longs textes : on lit phrase par phrase
+    const phrases = pourOral(texte).match(/[^.!?…]+[.!?…]*/g) || [];
+    if (!phrases.length) return fini();
+    phrases.forEach((p, i) => {
+      const u = new SpeechSynthesisUtterance(p.trim());
+      u.lang = 'fr-FR'; u.rate = 1.05;                            // un poil plus rapide que la normale
+      if (appel.voix) u.voice = appel.voix;
+      if (i === phrases.length - 1){ u.onend = fini; u.onerror = fini; } // dernière phrase : terminé
+      speechSynthesis.speak(u);
+    });
+  });
+}
+
+// Écoute une phrase ; quand tu t'arrêtes de parler, le texte est envoyé au coach
+function ecouter(){
+  if (!appel.actif) return;
+  if (appel.muet){ etatAppel('', 'Micro coupé'); return; }        // micro coupé : on attend que tu le rallumes
+  etatAppel('ecoute');
+  const r = new Reco();
+  r.lang = 'fr-FR';
+  r.interimResults = true;                                        // affiche les mots pendant que tu parles
+  r.continuous = false;                                           // s'arrête tout seul après un silence
+  let final = '';
+  r.onresult = e => {
+    let provisoire = '';
+    for (const res of e.results) (res.isFinal ? (final = res[0].transcript) : (provisoire += res[0].transcript));
+    $('a-texte').innerHTML = '<span class="moi">' + esc(final || provisoire) + '</span>';
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){   // micro refusé
+      appel.actif = false;
+      etatAppel('', 'Autorise le micro pour cette page (icône du cadenas à côté de l\'adresse), puis rappelle.');
+    }
+  };
+  r.onend = () => {
+    appel.reco = null;
+    if (!appel.actif) return;
+    if (final.trim()) envoyerOral(final.trim());                  // tu as parlé : on envoie
+    else if (!appel.muet) setTimeout(ecouter, 250);               // silence : on réécoute
+  };
+  appel.reco = r;
+  try { r.start(); } catch(e) { setTimeout(ecouter, 500); }       // déjà en cours : on réessaie un peu plus tard
+}
+
+// Envoie ce que tu as dit, puis lit la réponse et réécoute
+async function envoyerOral(texte){
+  etatAppel('reflechit', '<span class="moi">« ' + esc(texte) + ' »</span><br>…');
+  if (coachCharge) bulle({role: 'user', texte, genre: 'appel'});  // trace dans la discussion écrite (si elle est déjà affichée)
+  let rep;
+  try { rep = (await appelCoach({question: texte, stats: resumeCoach(), vocal: true})).texte; }
+  catch(err){ rep = 'Désolé, je n\'ai pas pu répondre : ' + err.message; }
+  if (!appel.actif) return;                                       // tu as raccroché entre-temps
+  if (coachCharge) bulle({role: 'model', texte: rep, genre: 'appel'});
+  etatAppel('parle', esc(pourOral(rep)));
+  await parler(rep);
+  if (appel.actif) ecouter();                                     // à toi de parler
+}
+
+// Décroche : sonnerie, puis le coach dit bonjour
+async function lancerAppel(){
+  if (!Reco || !('speechSynthesis' in window)){
+    alert('L\'appel vocal a besoin de Chrome (sur ton téléphone ou ton PC).'); return;
+  }
+  Object.assign(appel, {actif: true, muet: false});
+  appel.voix = voixFr();
+  $('a-muet').classList.remove('actif');
+  $('a-etat').textContent = 'Appel…';
+  etatAppel('sonne', '');
+  $('appel').hidden = false;
+  try { appel.verrou = await navigator.wakeLock?.request('screen'); } catch(e) {}   // l'écran ne s'éteint pas pendant l'appel
+  await sonnerie(2);
+  if (!appel.actif) return;
+  appel.debut = Date.now(); majDuree();
+  appel.minuteur = setInterval(majDuree, 1000);
+  const h = new Date().getHours();
+  const salut = (h < 18 ? 'Salut' : 'Bonsoir') + ' Paul, c\'est ton coach. Je t\'écoute, qu\'est-ce que je peux faire pour toi ?';
+  etatAppel('parle', esc(salut));
+  await parler(salut);
+  ecouter();
+}
+
+// Raccroche : tout s'arrête (micro, voix, minuteur)
+function raccrocher(){
+  appel.actif = false;
+  try { appel.reco?.abort(); } catch(e) {}
+  speechSynthesis.cancel();
+  clearInterval(appel.minuteur);
+  appel.verrou?.release?.(); appel.verrou = null;
+  $('appel').hidden = true;
+}
+
+$('coach-appel').onclick = lancerAppel;
+$('a-raccrocher').onclick = raccrocher;
+$('a-couper').onclick = () => { speechSynthesis.cancel(); };      // coupe la parole du coach -> il t'écoute
+$('a-muet').onclick = () => {                                     // coupe / rallume ton micro
+  appel.muet = !appel.muet;
+  $('a-muet').classList.toggle('actif', appel.muet);
+  $('a-muet').querySelector('use').setAttribute('href', appel.muet ? '#i-micro-off' : '#i-micro');
+  if (appel.muet){ try { appel.reco?.abort(); } catch(e) {} etatAppel('', 'Micro coupé'); }
+  else if (appel.etat !== 'parle' && appel.etat !== 'reflechit') ecouter();
+};
 
 // --- Au chargement de la page ---
 try {                                                          // période mémorisée
