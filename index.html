@@ -230,6 +230,16 @@ footer{color:var(--muted);font-size:13px;padding:24px 0}
 .profil select{font:600 15px system-ui,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--rule);background:var(--card);color:var(--ink);padding:0 8px}
 details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
 /* ---- badges ---- */
+.fiche{display:flex;flex-direction:column;gap:10px}                      /* formulaires empilés */
+.fiche label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.fiche input,.fiche textarea,.fiche select{font:15px system-ui,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:8px 10px}
+.fiche .ligne{display:flex;gap:10px;flex-wrap:wrap}.fiche .ligne label{flex:1 1 140px}
+.prog-s{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--rule)}
+.prog-s .ok{font-size:20px;width:26px;text-align:center}                 /* ✓ séance faite, ○ à faire */
+.barre{height:10px;border-radius:5px;background:var(--rule);overflow:hidden;margin:8px 0}
+.barre span{display:block;height:100%;background:var(--activite)}
+.tests{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.c-matin{font-size:12px;font-weight:700;color:var(--stress);margin-bottom:4px}   /* étiquette « message du matin » */
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .badge{background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
 .badge .ic{font-size:30px}                                     /* l'emoji du badge */
@@ -346,6 +356,55 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
   <div class="grid pop" id="obj"></div>
   <h3 style="margin:22px 0 10px">Badges <small id="n-badges" style="color:var(--muted);font-weight:600"></small></h3>
   <div class="badges" id="badges"></div>
+</section>
+<!-- ======================= MON COACH : FICHE, PROGRAMME, ENVOIS AUTOMATIQUES ======================= -->
+<section id="moncoach" style="--sc:var(--sommeil)">
+  <h2>Mon coach</h2>
+  <p class="lead">Ces informations aident le coach à te répondre précisément : dans la discussion 💬, dans le message du matin et dans les e-mails.</p>
+  <div class="grid">
+    <!-- Fiche personnelle : rangée dans la base (catégorie "fiche") -->
+    <form class="card fiche" id="f-fiche">
+      <h3 style="margin:0">Ma fiche</h3>
+      <p class="avis" id="fiche-samsung"></p>                  <!-- âge, taille, poids lus dans Samsung Health -->
+      <label>Mes objectifs<textarea name="objectifs" rows="2" placeholder="ex. améliorer mon endurance, nager 1 km sans m'arrêter"></textarea></label>
+      <label>Sports préférés<input name="sports" placeholder="ex. natation, vélo, badminton"></label>
+      <label>Blessures ou douleurs<input name="blessures" placeholder="ex. genou droit fragile"></label>
+      <label>Alimentation (régime, allergies…)<input name="regime" placeholder="ex. végétarien, sans lactose"></label>
+      <label>Sommeil visé (heures par nuit)<input name="sommeil" type="number" step="0.5" min="5" max="11" placeholder="7,5"></label>
+      <label>Autres infos utiles<textarea name="autres" rows="2" placeholder="ex. emploi du temps, matériel, stress des examens"></textarea></label>
+      <div><button class="btn" type="submit">Enregistrer ma fiche</button> <span id="fiche-msg" role="status"></span></div>
+    </form>
+    <!-- Programme d'entraînement créé par le coach (catégorie "programme") -->
+    <div class="card">
+      <h3 style="margin:0 0 8px">Mon programme d'entraînement</h3>
+      <div id="prog"></div>                                    <!-- semaine en cours, séances faites ✓ ou à faire ○ -->
+      <form class="fiche" id="f-prog" style="margin-top:12px">
+        <label>Objectif<input name="objectif" list="objectifs-liste" required placeholder="choisis ou écris ton objectif"></label>
+        <datalist id="objectifs-liste">
+          <option value="Améliorer ma VO2 max (endurance)"><option value="Progresser en natation">
+          <option value="Prendre du muscle"><option value="Perdre du poids"><option value="Être plus performant au volley, badminton et foot">
+          <option value="Mieux récupérer et mieux dormir"></datalist>
+        <div class="ligne">
+          <label>Séances par semaine<select name="seances"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+          <label>Durée<select name="semaines"><option value="4" selected>4 semaines</option><option value="6">6 semaines</option><option value="8">8 semaines</option></select></label>
+        </div>
+        <div><button class="btn" type="submit" id="prog-btn">Créer mon programme</button> <span id="prog-msg" role="status"></span></div>
+      </form>
+    </div>
+  </div>
+  <!-- Envois automatiques faits par le serveur (fonction "auto"), avec boutons de test -->
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 6px">Envois automatiques</h3>
+    <p style="margin:0">☀️ <b>Message du matin</b> vers 8 h (notification de Santé Sync + discussion du coach)<br>
+      📧 <b>Bilan de la semaine</b> le dimanche à 20 h · <b>Bilan du mois</b> le 1er à 8 h<br>
+      📵 <b>E-mail d'alerte</b> si ton téléphone n'envoie plus rien pendant 6 h</p>
+    <div class="tests">
+      <button class="btn sec" type="button" data-test="semaine">Tester l'e-mail de la semaine</button>
+      <button class="btn sec" type="button" data-test="mois">Tester l'e-mail du mois</button>
+      <button class="btn sec" type="button" data-test="matin">Tester le message du matin</button>
+    </div>
+    <p class="avis" id="test-msg" role="status"></p>
+  </div>
 </section>
 <!-- ======================= TOI ET LA POPULATION ======================= -->
 <section id="population" style="--sc:var(--ink)">
@@ -1240,7 +1299,7 @@ function tout(){
   // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
   // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
   $('erreurs').hidden = true; $('erreurs').textContent = '';
-  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Population: sectionPopulation, Récupération: sectionRecup, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Coach: sectionMonCoach, Population: sectionPopulation, Récupération: sectionRecup, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
   for (const [nom, f] of Object.entries(sections)){
     try { f(); } catch(e){ signaler(nom, e); }
   }
@@ -1646,7 +1705,8 @@ function sectionPopulation(){
 // nombre de jours (ou de semaines) d'affilée où l'objectif est atteint.
 // Les badges récompensent des exploits sur tout l'historique.
 // ===================================================================
-const OBJECTIFS = {pas: OBJECTIF_PAS, sommeil: 450, sport: 150, eau: 2};   // 8 000 pas, 7 h 30 (en minutes), 150 min/semaine, 2 L
+const OBJECTIFS = {pas: OBJECTIF_PAS, sommeil: 450, sport: 150, eau: 2};
+let FICHE = {}, PROG = null;                                   // fiche du coach et programme d'entraînement (lus dans la base)   // 8 000 pas, 7 h 30 (en minutes), 150 min/semaine, 2 L
 
 // Nombre de minutes dormies d'une nuit (sans les éveils)
 const dormi = n => n.profond + n.rem + n.leger;
@@ -1865,6 +1925,105 @@ function sectionRecup(){
   }
 }
 
+// ===================================================================
+// MON COACH : fiche personnelle, programme d'entraînement, tests des envois
+// ===================================================================
+const JOURS_SEM = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+// Même sport ? (comparaison souple : « Salle de sport » = « salle de sport », « Course » ⊂ « Course à pied »)
+const memeSport = (a, b) => a.toLowerCase().includes(b.toLowerCase()) || b.toLowerCase().includes(a.toLowerCase());
+
+function sectionMonCoach(){
+  // a) Fiche : remplit le formulaire avec ce qui est rangé dans la base (une seule fois)
+  const f = $('f-fiche');
+  if (!f.dataset.rempli){
+    for (const el of f.elements) if (el.name) el.value = FICHE[el.name] ?? '';
+    f.dataset.rempli = '1';
+  }
+  const pr = D.profil[0];                                      // profil lu dans Samsung Health
+  $('fiche-samsung').textContent = pr ? `Lu dans Samsung Health : ${pr.naissance ? ageDe(pr.naissance) + ' ans, ' : ''}${pr.sexe === 'h' ? 'homme' : pr.sexe === 'f' ? 'femme' : ''}${pr.taille ? ', ' + pr.taille + ' cm' : ''}${pr.poids ? ', ' + pr.poids + ' kg' : ''}.` : '';
+  // b) Programme
+  dessinerProgramme();
+}
+// Âge à partir de la date de naissance "AAAA-MM-JJ"
+function ageDe(n){ const d = enDate(n), a = new Date(); let x = a.getFullYear() - d.getFullYear();
+  if (a.getMonth() < d.getMonth() || (a.getMonth() === d.getMonth() && a.getDate() < d.getDate())) x--; return x; }
+
+// Affiche la semaine en cours du programme, avec les séances faites (✓) ou à faire (○)
+function dessinerProgramme(){
+  $('prog-btn').textContent = PROG ? 'Refaire un programme' : 'Créer mon programme';
+  if (!PROG){ $('prog').innerHTML = '<p class="avis">Pas encore de programme. Choisis un objectif ci-dessous : le coach le prépare à partir de tes statistiques.</p>'; return; }
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  const n = Math.floor((auj - enDate(PROG.debut)) / (7 * 864e5));   // semaine du programme (0 = 1re)
+  const total = PROG.semaines.length;
+  let h = `<p style="margin:0"><b>${esc(PROG.titre || PROG.objectif)}</b></p><p class="avis">${esc(PROG.resume || '')}</p>`;
+  if (n < 0) h += `<p>Il commence le lundi ${esc(fmtJour(enDate(PROG.debut)))}.</p>`;
+  else if (n >= total) h += '<p>Programme terminé, bravo ! Tu peux en refaire un.</p>';
+  const iSem = Math.min(Math.max(n, 0), total - 1);           // semaine affichée (1re si pas commencé, dernière si fini)
+  const sem = PROG.semaines[iSem], lundi = new Date(enDate(PROG.debut)); lundi.setDate(lundi.getDate() + iSem * 7);
+  const dim = new Date(lundi); dim.setDate(dim.getDate() + 6);
+  // Séances réellement faites cette semaine-là ; chacune ne peut valider qu'une séance prévue
+  const faites = D.seances.filter(s => s.t.slice(0, 10) >= isoJour(lundi) && s.t.slice(0, 10) <= isoJour(dim));
+  const dispo = [...faites];
+  const lignes = (sem.seances || []).map(p => {
+    const k = dispo.findIndex(s => memeSport(s.s, p.sport));    // une séance du même sport pas encore utilisée ?
+    const ok = k >= 0 ? dispo.splice(k, 1)[0] : null;
+    return `<div class="prog-s"><span class="ok" style="color:${ok ? 'var(--activite)' : 'var(--muted)'}">${ok ? '✓' : '○'}</span>
+      <div><b>${esc(p.jour)} · ${esc(p.sport)} · ${esc(String(p.duree))} min</b><br><span class="avis">${esc(p.detail || '')}</span>
+      ${ok ? `<br><small style="color:var(--activite)">Fait le ${esc(fmtJour(enDate(ok.t.slice(0, 10))))} : ${esc(ok.s)} ${ok.min} min</small>` : ''}</div></div>`;
+  });
+  const nbOk = (sem.seances || []).length - lignes.filter(l => l.includes('○')).length;
+  const pc = sem.seances?.length ? Math.round(nbOk / sem.seances.length * 100) : 0;
+  h += `<p style="margin:10px 0 0">Semaine ${iSem + 1}/${total}${sem.theme ? ' : ' + esc(sem.theme) : ''} — <b>${nbOk}/${sem.seances?.length ?? 0} séances</b></p>
+    <div class="barre"><span style="width:${pc}%"></span></div>${lignes.join('')}`;
+  // Tout le programme et les conseils, repliés
+  h += `<details style="margin-top:10px"><summary>Voir tout le programme et les conseils</summary>` +
+    PROG.semaines.map((s, i) => `<p style="margin:10px 0 4px"><b>Semaine ${i + 1}${s.theme ? ' : ' + esc(s.theme) : ''}</b></p>` +
+      (s.seances || []).map(p => `<div class="avis">• ${esc(p.jour)} : ${esc(p.sport)} ${esc(String(p.duree))} min, ${esc(p.detail || '')}</div>`).join('')).join('') +
+    (PROG.conseils?.length ? '<p style="margin:10px 0 4px"><b>Conseils</b></p>' + PROG.conseils.map(c => `<div class="avis">• ${esc(c)}</div>`).join('') : '') + '</details>';
+  $('prog').innerHTML = h;
+}
+
+// Enregistrement de la fiche (une ligne "fiche / moi" dans releves, remplacée à chaque fois)
+$('f-fiche').addEventListener('submit', async e => {
+  e.preventDefault();
+  const donnees = {};
+  for (const el of e.target.elements) if (el.name) donnees[el.name] = el.type === 'number' ? (el.value ? Number(el.value) : null) : el.value.trim();
+  $('fiche-msg').textContent = 'Enregistrement…';
+  try {
+    await api('/rest/v1/releves?on_conflict=user_id,categorie,cle', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      corps: {user_id: session.user.id, categorie: 'fiche', cle: 'moi', donnees}});
+    FICHE = donnees; OBJECTIFS.sommeil = FICHE.sommeil ? Math.round(FICHE.sommeil * 60) : 450;
+    $('fiche-msg').textContent = '✓ Enregistrée, le coach en tiendra compte.';
+  } catch(err){ $('fiche-msg').textContent = 'Erreur : ' + err.message; }
+});
+
+// Création du programme par le coach (fonction "coach", action "programme")
+$('f-prog').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (PROG && !confirm('Remplacer ton programme actuel par un nouveau ?')) return;
+  const f = e.target.elements;
+  $('prog-btn').disabled = true; $('prog-msg').textContent = 'Le coach prépare ton programme (30 s environ)…';
+  try {
+    const r = await appelCoach({action: 'programme', objectif: f.objectif.value.trim(), seances: +f.seances.value, semaines: +f.semaines.value, stats: resumeCoach()});
+    PROG = r.programme; dessinerProgramme(); $('prog-msg').textContent = '✓ Programme prêt !';
+  } catch(err){ $('prog-msg').textContent = 'Erreur : ' + err.message; }
+  $('prog-btn').disabled = false;
+});
+
+// Boutons « Tester » : demandent tout de suite un envoi à la fonction "auto"
+document.querySelectorAll('[data-test]').forEach(b => b.onclick = async () => {
+  b.disabled = true; $('test-msg').textContent = 'Envoi en cours (jusqu\'à 30 s)…';
+  try {
+    const r = await appelFonction('auto', {forcer: b.dataset.test});
+    const t = (r.fait || []).join(' ');
+    $('test-msg').textContent = t.includes('ERREUR') ? t : b.dataset.test === 'matin'
+      ? '✓ Message rangé : ouvre le coach 💬 pour le lire (et ta notification arrivera à la prochaine synchro).'
+      : '✓ E-mail envoyé : regarde ta boîte Gmail (et les spams la première fois).';
+    if (b.dataset.test === 'matin'){ coachCharge = false; $('coach-fil').innerHTML = ''; }   // relira la discussion à la prochaine ouverture
+  } catch(err){ $('test-msg').textContent = 'Erreur : ' + err.message; }
+  b.disabled = false;
+});
+
 // Service worker : petit programme qui rend la page installable et l'ouvre plus vite
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
@@ -1977,6 +2136,10 @@ function fusionner(archive, releves){
   Object.assign(d, archive || {});                             // l'historique remplace les listes vides
   const parCat = {};                                           // catégorie -> liste de résumés
   releves.forEach(r => (parCat[r.categorie] ||= []).push(r.donnees));
+  // Fiche et programme : une seule ligne chacun, sans date -> rangés à part (variables globales)
+  FICHE = parCat.fiche?.[0] || {}; PROG = parCat.programme?.[0] || null;
+  delete parCat.fiche; delete parCat.programme;
+  OBJECTIFS.sommeil = FICHE.sommeil ? Math.round(FICHE.sommeil * 60) : 450;   // sommeil visé (fiche) ou 7 h 30
   // Ancien nom donné par l'app ("Musculation") -> nom actuel ("Salle de sport")
   // Samsung envoie la salle de sport en « autre sport » (code 0) : Paul a confirmé que c'est la salle
   const renommer = x => { if (x.s === 'Musculation' || x.s === 'Autre sport') x.s = 'Salle de sport'; };
@@ -2099,7 +2262,8 @@ async function demarrer(sansArchive = false){
   largeur = document.body.clientWidth;
   tout();
   // Pied de page : date de la dernière synchro + boutons
-  const der = releves.reduce((a, r) => r.maj > a ? r.maj : a, '');             // envoi le plus récent
+  const der = releves.filter(r => r.categorie !== 'fiche' && r.categorie !== 'programme')   // envois du téléphone seulement
+    .reduce((a, r) => r.maj > a ? r.maj : a, '');             // envoi le plus récent
   try { alertes(der); } catch(e){ signaler('Alertes', e); }      // alertes douces + synchro arrêtée
   $('pied').innerHTML = (der ? `Dernière synchro du téléphone : ${esc(new Date(der).toLocaleString('fr-FR'))}. ` : 'Aucune synchro du téléphone pour l\'instant. ') +
     `Zones cardiaques estimées ; ceci n'est pas un avis médical. <button class="btn sec" id="b-maj" type="button">Actualiser</button> <button class="btn sec" id="b-deco" type="button">Se déconnecter</button>`;
@@ -2227,7 +2391,8 @@ function miseEnForme(t){
 function bulle(m){
   const div = document.createElement('div');
   div.className = 'c-msg ' + m.role;                           // "user" (toi) ou "model" (coach)
-  div.innerHTML = (m.document ? `<div class="c-doc">📎 ${esc(m.document)}</div>` : '') +
+  div.innerHTML = (m.genre === 'matin' ? `<div class="c-matin">☀️ Message du matin · ${esc(new Date(m.cree).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}))}</div>` : '') +
+    (m.document ? `<div class="c-doc">📎 ${esc(m.document)}</div>` : '') +
     (m.role === 'model' ? miseEnForme(m.texte) : esc(m.texte).replace(/\n/g, '<br>')) +
     (m.sources?.length ? '<div class="c-src">Sources : ' + m.sources.map(s => `<a href="${esc(s.lien)}" target="_blank" rel="noopener">${esc(s.titre)}</a>`).join(', ') + '</div>' : '');
   $('coach-fil').appendChild(div);
@@ -2243,7 +2408,7 @@ $('coach-btn').onclick = async () => {
   if ($('coach').hidden || coachCharge) return;
   coachCharge = true;
   try {
-    const anciens = await api('/rest/v1/coach_messages?select=role,texte,sources,document&order=id.asc&limit=300');
+    const anciens = await api('/rest/v1/coach_messages?select=role,texte,sources,document,genre,cree&order=id.asc&limit=300');
     if (!anciens.length) bulle({role: 'model', texte: 'Salut Paul ! Je connais toutes tes statistiques. Pose-moi une question, ou joins un document (analyse de sang, programme…) avec le trombone 📎.'});
     anciens.forEach(bulle);
   } catch(e){ bulle({role: 'model', texte: 'Impossible de lire l\'historique : ' + e.message}); }
@@ -2277,12 +2442,13 @@ $('coach-fichier').onchange = () => {
 $('coach-q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('coach-f').requestSubmit(); } });
 
 // Appel du programme "coach" chez Supabase ; renouvelle la connexion une fois si elle a expiré
-async function appelCoach(corps, essai = 1){
-  const r = await fetch(SUPABASE_URL + '/functions/v1/coach', {
+const appelCoach = corps => appelFonction('coach', corps);
+async function appelFonction(nom, corps, essai = 1){
+  const r = await fetch(SUPABASE_URL + '/functions/v1/' + nom, {
     method: 'POST',
     headers: {apikey: SUPABASE_CLE, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json'},
     body: JSON.stringify(corps)});
-  if (r.status === 401 && essai === 1 && await reprendre()) return appelCoach(corps, 2);   // jeton expiré : on renouvelle
+  if (r.status === 401 && essai === 1 && await reprendre()) return appelFonction(nom, corps, 2);   // jeton expiré : on renouvelle
   const d = await r.json().catch(() => ({erreur: 'réponse illisible (' + r.status + ')'}));
   if (!r.ok || d.erreur) throw new Error(d.erreur || d.message || r.status);
   return d;

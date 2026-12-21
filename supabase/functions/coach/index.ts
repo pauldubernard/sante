@@ -68,12 +68,14 @@ Deno.serve(async (req) => {
     if (!cle) return json({ erreur: "Clé GEMINI_API_KEY absente des secrets Supabase" }, 500);
 
     // Contenu envoyé par la page
-    const { question, stats, fichier } = await req.json() as {
+    const { question, stats, fichier, action, objectif, seances, semaines } = await req.json() as {
       question: string;                                          // texte de la question
       stats: string;                                             // résumé de tes stats calculé par la page
       fichier?: { nom: string; mime: string; data: string };    // document joint (encodé en base64), facultatif
+      action?: string;                                           // "programme" = créer un programme d'entraînement
+      objectif?: string; seances?: number; semaines?: number;    // réglages du programme demandé
     };
-    if (!question?.trim() && !fichier) return json({ erreur: "Question vide" }, 400);
+    if (action !== "programme" && !question?.trim() && !fichier) return json({ erreur: "Question vide" }, 400);
 
     // Raccourcis pour lire et écrire dans la base (les règles RLS s'appliquent : seulement TES lignes)
     const lireBase = (chemin: string) =>
@@ -84,6 +86,28 @@ Deno.serve(async (req) => {
         headers: { ...entetes, "Content-Type": "application/json", Prefer: "return=minimal" },
         body: JSON.stringify(lignes),
       });
+
+    // ---------- Fiche de Paul et programme en cours (rangés par la page dans "releves") ----------
+    const fixes = await lireBase("releves?select=categorie,donnees&categorie=in.(fiche,programme)") as
+      { categorie: string; donnees: any }[];
+    const fiche = fixes.find((x) => x.categorie === "fiche")?.donnees;
+    const programme = fixes.find((x) => x.categorie === "programme")?.donnees;
+    const texteFiche = fiche ? Object.entries(fiche).filter(([, v]) => v).map(([k, v]) => `${k} : ${v}`).join(" ; ") : "(non remplie)";
+    const texteProg = programme ? JSON.stringify(programme) : "(aucun)";
+
+    // ---------- Action spéciale : créer un programme d'entraînement ----------
+    if (action === "programme") {
+      const prog = await creerProgramme(cle, { objectif: objectif || "Être en meilleure forme", seances: seances || 3,
+        semaines: semaines || 4, stats, fiche: texteFiche });
+      // Rangé dans "releves" (une seule ligne : catégorie "programme", clé "actuel"), remplacée si elle existe
+      const r = await fetch(`${url}/rest/v1/releves?on_conflict=user_id,categorie,cle`, {
+        method: "POST",
+        headers: { ...entetes, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify({ categorie: "programme", cle: "actuel", donnees: prog }),
+      });
+      if (!r.ok) throw new Error(`Enregistrement du programme : ${r.status} ${await r.text()}`);
+      return json({ programme: prog });
+    }
 
     // ---------- 2) Document joint : on extrait son texte une fois pour toutes ----------
     if (fichier) {
@@ -101,8 +125,11 @@ Deno.serve(async (req) => {
 
     // ---------- 3) Historique + documents ----------
     const anciens = (await lireBase(
-      `coach_messages?select=role,texte&order=id.desc&limit=${HISTORIQUE}`,   // les 30 derniers, du plus récent au plus ancien
-    ) as { role: string; texte: string }[]).reverse();                         // remis dans l'ordre chronologique
+      `coach_messages?select=role,texte,genre&order=id.desc&limit=${HISTORIQUE}`,   // les 30 derniers, du plus récent au plus ancien
+    ) as { role: string; texte: string; genre: string | null }[]).reverse()        // remis dans l'ordre chronologique
+      // Un message du matin est écrit par le coach sans question : on lui ajoute une "question"
+      // fictive pour garder l'alternance toi / coach attendue par Gemini.
+      .flatMap((m) => m.genre === "matin" ? [{ role: "user", texte: "(Message automatique du matin)" }, m] : [m]);
     const docs = await lireBase("coach_documents?select=nom,texte,cree&order=id.asc") as
       { nom: string; texte: string; cree: string }[];
     let texteDocs = docs.map((d) => `### ${d.nom} (envoyé le ${d.cree.slice(0, 10)})\n${d.texte}`).join("\n\n");
@@ -117,7 +144,7 @@ Deno.serve(async (req) => {
     contenus.push({ role: "user", parts });
     const rep = await gemini(cle, {
       system_instruction: {                                     // consignes + données personnelles
-        parts: [{ text: `${CONSIGNES}\n\nDate du jour : ${new Date().toISOString().slice(0, 10)}\n\n## Statistiques de Paul\n${stats}\n\n## Documents de Paul\n${texteDocs || "(aucun)"}` }],
+        parts: [{ text: `${CONSIGNES}\n\nDate du jour : ${new Date().toISOString().slice(0, 10)}\n\n## Statistiques de Paul\n${stats}\n\n## Documents de Paul\n${texteDocs || "(aucun)"}\n\n## Fiche remplie par Paul\n${texteFiche}\n\n## Programme d'entraînement en cours (JSON)\n${texteProg}` }],
       },
       contents: contenus,
       tools: [{ google_search: {} }],                           // autorise Gemini à chercher sur internet
@@ -173,4 +200,32 @@ function lireReponse(d: any) {
     .filter((w: { uri: string } | undefined) => w && !vus.has(w.uri) && vus.add(w.uri))
     .map((w: { uri: string; title: string }) => ({ titre: w.title, lien: w.uri }));
   return { texte: texte || "Désolé, je n'ai pas pu répondre. Réessaie.", sources };
+}
+
+// -----------------------------------------------------------------------------
+// Création d'un programme d'entraînement par Gemini, au format JSON
+// -----------------------------------------------------------------------------
+// Le programme commence le lundi qui vient (ou aujourd'hui si on est lundi) et
+// liste, semaine par semaine, les séances prévues. La page et le message du matin
+// comparent ensuite ce plan aux séances réellement faites.
+const SPORTS = ["Natation", "Vélo", "Marche", "Course", "Volley", "Badminton", "Foot", "Salle de sport"];
+async function creerProgramme(cle: string, p: { objectif: string; seances: number; semaines: number; stats: string; fiche: string }) {
+  const auj = new Date();
+  const lundi = new Date(Date.UTC(auj.getUTCFullYear(), auj.getUTCMonth(), auj.getUTCDate()));
+  while (lundi.getUTCDay() !== 1) lundi.setUTCDate(lundi.getUTCDate() + 1);   // avance jusqu'au prochain lundi
+  const consigne = `Crée un programme d'entraînement personnalisé pour Paul.
+Objectif : ${p.objectif}. ${p.seances} séances par semaine pendant ${p.semaines} semaines, avec une progression.
+Sa fiche : ${p.fiche}
+Ses statistiques : ${p.stats.slice(0, 20000)}
+Utilise ses sports habituels. Le champ "sport" doit être EXACTEMENT un de : ${SPORTS.join(", ")}.
+Le champ "jour" est un jour en minuscules (lundi ... dimanche). "duree" en minutes. "detail" = contenu précis de la séance (échauffement, exercices, intensité en zone cardiaque ou ressenti), 25 mots max.
+Réponds UNIQUEMENT avec ce JSON :
+{"titre": "...", "resume": "2 phrases", "semaines": [{"theme": "...", "seances": [{"jour": "lundi", "sport": "Natation", "duree": 45, "detail": "..."}]}], "conseils": ["...", "..."]}`;
+  const rep = await gemini(cle, {
+    contents: [{ role: "user", parts: [{ text: consigne }] }],
+    generationConfig: { responseMimeType: "application/json" },   // demande à Gemini un JSON valide
+  });
+  const json = JSON.parse(rep.texte.replace(/^```(json)?|```$/g, "").trim());   // enlève d'éventuels ``` autour
+  return { ...json, objectif: p.objectif, seances_sem: p.seances, debut: lundi.toISOString().slice(0, 10),
+    cree: new Date().toISOString() };
 }
