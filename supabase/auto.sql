@@ -23,6 +23,13 @@ create table if not exists public.auto_envois (
 alter table public.auto_envois enable row level security;   -- aucune règle = personne ne peut la lire depuis la page
                                                              -- (seule la fonction "auto", avec la clé secrète, y a accès)
 
+-- ---------- 2 bis) Droits de la fonction "auto" ----------
+-- Elle utilise le rôle "service_role" (clé secrète, jamais dans la page) :
+-- il faut lui donner explicitement le droit de lire et d'écrire ces tables.
+grant select on public.releves to service_role;                              -- lire tes relevés
+grant select, insert on public.coach_messages to service_role;               -- écrire le message du matin
+grant select, insert, delete on public.auto_envois to service_role;          -- journal anti-doublon
+
 -- ---------- 3) Horloge : appel de la fonction toutes les heures ----------
 create extension if not exists pg_cron;      -- planificateur de tâches (comme un "cron" Linux)
 create extension if not exists pg_net;       -- permet à la base d'appeler une adresse web
