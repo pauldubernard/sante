@@ -10,6 +10,9 @@
 //   - le 1er du mois à partir de 8 h    -> e-mail "bilan du mois" (mois dernier vs celui d'avant)
 //   - entre 9 h et 21 h                 -> si le téléphone n'a rien envoyé depuis 6 h : e-mail d'alerte
 //
+// Tout cela est fait POUR CHAQUE COMPTE (Paul et les amis invités), avec les réglages de chacun ;
+// les e-mails ne partent qu'au compte principal (le premier créé) : limite de l'offre gratuite de Resend.
+//
 // La table "auto_envois" garde la trace de chaque envoi : comme la fonction est
 // appelée toutes les heures, elle évite ainsi d'envoyer deux fois la même chose.
 //
@@ -68,6 +71,7 @@ async function ecrire(table: string, lignes: unknown, prefer = "return=minimal")
 // ---------- Anti-doublon ----------
 // Essaie d'ajouter (genre, période) dans auto_envois. Si la ligne existe déjà,
 // la base l'ignore et renvoie une liste vide : la tâche a déjà été faite.
+// (la "période" commence par l'identifiant du compte : chaque personne a ses propres envois)
 async function reserver(genre: string, periode: string): Promise<boolean> {
   const r = await ecrire("auto_envois?on_conflict=genre,periode", { genre, periode },
     "resolution=ignore-duplicates,return=representation");
@@ -105,6 +109,7 @@ Deno.serve(async (req) => {
   try {
     const corps = await req.json().catch(() => ({})) as { forcer?: string };
     const forcer = corps.forcer;                                // tâche demandée par un bouton de la page
+    let moiId = "";                                             // identifiant de la personne qui teste (si test forcé)
 
     // Un test forcé n'est permis qu'à une personne connectée (sinon n'importe qui pourrait déclencher des e-mails)
     if (forcer) {
@@ -112,43 +117,60 @@ Deno.serve(async (req) => {
         headers: { apikey: req.headers.get("apikey") ?? "", Authorization: req.headers.get("Authorization") ?? "" },
       });
       if (!moi.ok) return json({ erreur: "Non connecté" }, 401);
+      moiId = (await moi.json()).id;                            // seul ce compte sera traité
     }
 
     const P = maintenantParis();                                // date et heure de Paris
-    // Réglages choisis par Paul dans la page Paramètres (rangés dans sa fiche) ; valeurs par défaut sinon
-    const fiche = (await lire("releves?select=donnees&categorie=eq.fiche&limit=1") as { donnees: any }[])[0]?.donnees;
-    const E = { matin: true, heureMatin: 8, semaine: true, mois: true, alerte: true, delai: 6, ...(fiche?.reglages?.envois || {}) };
     const jsem = P.date.getUTCDay();                            // 0 = dimanche ... 6 = samedi
     const fait: string[] = [];                                  // compte rendu (visible dans les journaux)
 
-    // Tâche générique : réserve la période, exécute, libère en cas d'échec
-    const tache = async (genre: string, periode: string, condition: boolean, action: () => Promise<string>) => {
-      if (forcer ? forcer !== genre : !condition) return;      // pas le moment
-      if (!forcer && !(await reserver(genre, periode))) return; // déjà fait pour cette période
-      try { fait.push(await action()); }
-      catch (e) {
-        if (!forcer) await liberer(genre, periode);             // on réessaiera à l'heure suivante
-        fait.push(`${genre} : ERREUR ${(e as Error).message}`);
-        console.log(`${genre} : ${(e as Error).message}`);
+    // Liste des comptes (on en a peu : une seule page de 100 suffit).
+    // Le PREMIER compte créé est le « compte principal » (Paul) : c'est le seul qui reçoit
+    // des e-mails, car l'offre gratuite de Resend n'écrit qu'à l'adresse du titulaire.
+    const tous = (await fetch(`${URL_BASE}/auth/v1/admin/users?per_page=100`, { headers: ENTETES }).then((r) => r.json()))
+      .users as { id: string; email: string; created_at: string }[];
+    tous.sort((a, b) => a.created_at.localeCompare(b.created_at));
+    const principal = tous[0]?.id;
+    // Test forcé : uniquement pour la personne qui a appuyé sur le bouton
+    const comptes = forcer ? tous.filter((u) => u.id === moiId) : tous;
+
+    for (const user of comptes) {
+      // Réglages de CETTE personne (page Paramètres, rangés dans sa fiche) ; valeurs par défaut sinon
+      const fiche = (await lire(`releves?select=donnees&user_id=eq.${user.id}&categorie=eq.fiche&limit=1`) as { donnees: any }[])[0]?.donnees;
+      const E = { matin: true, heureMatin: 8, semaine: true, mois: true, alerte: true, delai: 6, ...(fiche?.reglages?.envois || {}) };
+      const mails = user.id === principal;                      // e-mails seulement pour le compte principal (offre gratuite)
+      const qui = prenomDe(fiche, user.email);                  // pour le compte rendu
+
+      // Tâche générique : réserve la période, exécute, libère en cas d'échec
+      const tache = async (genre: string, periode: string, condition: boolean, action: () => Promise<string>) => {
+        if (forcer ? forcer !== genre : !condition) return;    // pas le moment
+        const cle = `${user.id}:${periode}`;                   // période propre à ce compte
+        if (!forcer && !(await reserver(genre, cle))) return;  // déjà fait pour cette période
+        try { fait.push(`${qui} : ${await action()}`); }
+        catch (e) {
+          if (!forcer) await liberer(genre, cle);              // on réessaiera à l'heure suivante
+          fait.push(`${qui} / ${genre} : ERREUR ${(e as Error).message}`);
+          console.log(`${qui} / ${genre} : ${(e as Error).message}`);
+        }
+      };
+
+      // Lecture des données une seule fois, seulement si une tâche en a besoin
+      let donnees: Awaited<ReturnType<typeof charger>> | null = null;
+      const D = async () => donnees ??= await charger(P.date, user);
+
+      // 1) Message du matin, dans les 3 h qui suivent l'heure choisie (8 h par défaut), s'il est activé
+      await tache("matin", P.jour, E.matin && P.heure >= E.heureMatin && P.heure < E.heureMatin + 3, async () => matin(await D(), P.date));
+      // 2) Bilan de la semaine (e-mail), le dimanche à partir de 20 h
+      await tache("semaine", P.jour, mails && E.semaine && jsem === 0 && P.heure >= 20, async () => bilan(await D(), "semaine", P.date));
+      // 3) Bilan du mois (e-mail), le 1er à partir de 8 h
+      await tache("mois", P.jour.slice(0, 7), mails && E.mois && P.date.getUTCDate() === 1 && P.heure >= 8, async () => bilan(await D(), "mois", P.date));
+      // 4) Synchro arrêtée (e-mail) : vérifiée entre 9 h et 21 h, au plus un e-mail par jour
+      if (!forcer && mails && E.alerte && P.heure >= 9 && P.heure < 21) {
+        // dernier envoi du TÉLÉPHONE de cette personne (fiche et programme, écrits par la page, ne comptent pas)
+        const der = await lire(`releves?select=maj&user_id=eq.${user.id}&categorie=not.in.(fiche,programme)&order=maj.desc&limit=1`) as { maj: string }[];
+        const heures = der[0] ? (Date.now() - new Date(der[0].maj).getTime()) / 36e5 : 0;   // heures sans nouvelles
+        await tache("synchro", P.jour, heures > E.delai, async () => alerteSynchro(await D(), heures));
       }
-    };
-
-    // Lecture des données une seule fois, seulement si une tâche en a besoin
-    let donnees: Awaited<ReturnType<typeof charger>> | null = null;
-    const D = async () => donnees ??= await charger(P.date);
-
-    // 1) Message du matin, dans les 3 h qui suivent l'heure choisie (8 h par défaut), s'il est activé
-    await tache("matin", P.jour, E.matin && P.heure >= E.heureMatin && P.heure < E.heureMatin + 3, async () => matin(await D(), P.date));
-    // 2) Bilan de la semaine, le dimanche à partir de 20 h (ou test forcé, n'importe quel jour)
-    await tache("semaine", P.jour, E.semaine && jsem === 0 && P.heure >= 20, async () => bilan(await D(), "semaine", P.date));
-    // 3) Bilan du mois, le 1er à partir de 8 h
-    await tache("mois", P.jour.slice(0, 7), E.mois && P.date.getUTCDate() === 1 && P.heure >= 8, async () => bilan(await D(), "mois", P.date));
-    // 4) Synchro arrêtée : vérifiée entre 9 h et 21 h, au plus un e-mail par jour
-    if (!forcer && E.alerte && P.heure >= 9 && P.heure < 21) {
-      // dernier envoi du TÉLÉPHONE (la fiche et le programme, écrits par la page, ne comptent pas)
-      const der = await lire("releves?select=maj&categorie=not.in.(fiche,programme)&order=maj.desc&limit=1") as { maj: string }[];
-      const heures = der[0] ? (Date.now() - new Date(der[0].maj).getTime()) / 36e5 : 0;   // heures sans nouvelles
-      await tache("synchro", P.jour, heures > E.delai, async () => alerteSynchro(await D(), heures));
     }
 
     console.log(`Paris ${P.jour} ${P.heure} h : ${fait.join(" | ") || "rien à faire"}`);
@@ -162,11 +184,8 @@ Deno.serve(async (req) => {
 // =============================================================================
 // Chargement des données (les 75 derniers jours suffisent pour tous les calculs)
 // =============================================================================
-async function charger(auj: Date) {
-  // a) Le compte de Paul : son identifiant (pour écrire au coach) et son e-mail
-  const u = await fetch(`${URL_BASE}/auth/v1/admin/users?per_page=1`, { headers: ENTETES }).then((r) => r.json());
-  const user = u.users?.[0] as { id: string; email: string };
-  if (!user) throw new Error("Aucun utilisateur trouvé");
+async function charger(auj: Date, user: { id: string; email: string }) {
+  // a) Le compte traité (identifiant pour écrire au coach, e-mail pour les bilans) est fourni par la boucle principale
 
   // b) Les relevés récents, lus par paquets de 1000 (limite de l'API)
   const debut = iso(plus(auj, -75));
@@ -191,7 +210,9 @@ async function charger(auj: Date) {
   // Salle de sport : Samsung l'envoie en « autre sport » (confirmé par Paul)
   D.seances.forEach((s) => { if (s.s === "Musculation" || s.s === "Autre sport") s.s = "Salle de sport"; });
   const fixe = (c: string) => fixes.find((x) => x.categorie === c)?.donnees ?? null;
-  return { user, D, profil: fixe("profil"), fiche: fixe("fiche"), programme: fixe("programme") };
+  const fiche = fixe("fiche");
+  const prenom = prenomDe(fiche, user.email);                   // prénom noté dans Profil (ou deviné depuis l'e-mail)
+  return { user, D, profil: fixe("profil"), fiche, programme: fixe("programme"), prenom };
 }
 type Donnees = Awaited<ReturnType<typeof charger>>;
 
@@ -271,7 +292,7 @@ async function bilan(d: Donnees, type: "semaine" | "mois", auj: Date) {
   // Petit mot du coach (Gemini) : encourageant, avec 2 conseils concrets
   let mot = "";
   try {
-    mot = await gemini(`Tu es ${nomDuCoach(d)} coach santé de Paul (tutoiement, français, bienveillant et motivant).
+    mot = await gemini(`Tu es ${nomDuCoach(d)} coach santé de ${d.prenom} (tutoiement, français, bienveillant et motivant).
 Voici son bilan ${type === "semaine" ? "de la semaine" : "du mois"} comparé à la période précédente :
 ${texte.join("\n")}
 ${prog ? "Programme d'entraînement : " + prog : ""}
@@ -315,7 +336,7 @@ async function matin(d: Donnees, auj: Date) {
   const al = alertesServeur(D, auj);                          // signaux à surveiller
   const prog = d.programme ? programmeDuJour(d.programme, D.seances, auj) : "";
 
-  const texte = await gemini(`Tu es ${nomDuCoach(d)} coach santé personnel de Paul (tutoiement, français, chaleureux, concret).
+  const texte = await gemini(`Tu es ${nomDuCoach(d)} coach santé personnel de ${d.prenom} (tutoiement, français, chaleureux, concret).
 Nous sommes le ${JOURS[auj.getUTCDay()]} ${joli(auj)}. Écris son MESSAGE DU MATIN.
 Ses 15 derniers jours (le dernier = aujourd'hui, souvent incomplet) :
 ${lignes.join("\n") || "(pas de données récentes)"}
@@ -414,9 +435,9 @@ const nomDuCoach = (d: Donnees) => { const n = String(d.fiche?.reglages?.coach?.
 // Fiche de Paul (page "Profil") + profil Samsung, en texte pour l'IA
 function ficheTexte(d: Donnees) {
   const f = { ...(d.profil || {}), ...(d.fiche || {}) };      // ce que Paul a noté passe avant Samsung Health
-  const morceaux = Object.entries(f).filter(([k, v]) => v && !["d", "planning", "reglages"].includes(k)).map(([k, v]) => `${k} : ${v}`);
+  const morceaux = Object.entries(f).filter(([k, v]) => v && !["d", "planning", "reglages", "partage"].includes(k)).map(([k, v]) => `${k} : ${v}`);
   const semaine = (f.planning || []).map((a: any) => `${a.jour} ${a.heure || ""} ${a.sport} ${a.duree} min (${a.type})`);
-  return (morceaux.length ? "Profil de Paul : " + morceaux.join(" ; ") : "") +
+  return (morceaux.length ? `Profil de ${d.prenom} : ` + morceaux.join(" ; ") : "") +
     (semaine.length ? "\nSa semaine type : " + semaine.join(" ; ") : "");
 }
 
@@ -467,4 +488,12 @@ async function gemini(consigne: string): Promise<string> {
     derniere = `Gemini ${r.status} (${modele}) : ${d?.error?.message ?? "réponse vide"}`;   // on essaie le modèle suivant
   }
   throw new Error(derniere);
+}
+
+// Prénom de la personne : celui noté dans Profil, sinon deviné depuis l'e-mail ("paul.dubernard19@..." -> "Paul")
+function prenomDe(fiche: any, email: string) {
+  const note = String(fiche?.prenom || "").trim();
+  if (note) return note;
+  const debut = (email || "").split("@")[0].split(/[._\-0-9]/)[0];   // partie avant le 1er point, tiret ou chiffre
+  return debut ? debut[0].toUpperCase() + debut.slice(1).toLowerCase() : "l'utilisateur";
 }

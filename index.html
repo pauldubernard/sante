@@ -200,6 +200,16 @@ details{margin-top:12px}
 .r-interrupteur::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
 .r-interrupteur:checked{background:var(--activite)}
 .r-interrupteur:checked::after{left:23px}
+/* ---- Coach d'équipe : choix du compte affiché ---- */
+#amis-barre{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:8px 12px;border-radius:14px;background:var(--card)}
+#amis-barre[hidden]{display:none}
+#amis-barre .sous{margin:0}
+#amis-barre .sous button{background:var(--bg)}
+#amis-barre .sous button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+body.ami #amis-barre{background:color-mix(in srgb,var(--c1) 22%,var(--card))}    /* bandeau teinté : on regarde un ami */
+/* En regardant un ami : pas de coach ni de pages qui modifient MES réglages */
+body.ami #matin,body.ami #coach-btn,body.ami #menu a[data-page=entrainement],body.ami #menu a[data-page=profil],body.ami #menu a[data-page=reglages],
+body.ami #sous-onglets button[data-p=profil],body.ami #sous-onglets button[data-p=reglages]{display:none}
 .c-appel{font-size:12px;color:var(--muted);margin-bottom:4px}      /* étiquette des messages venus d'un appel */
 .c-msg.user .c-appel{color:rgba(255,255,255,.85)}                 /* lisible sur la bulle verte */                                                   /* panneau fermé */
 @media (max-width:560px){#coach{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}}                  /* plein écran sur téléphone */
@@ -480,14 +490,16 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   </form>
   <!-- Import de l'historique : affiché seulement si la table "archive" est vide -->
   <div id="import" hidden>
-    <p>Aucun historique dans ta base. Choisis le fichier <b>donnees.json</b> de ton export pour l'importer (une seule fois).</p>
+    <p>Bienvenue ! Pour démarrer, installe l'app <b>Santé Sync</b> sur ton téléphone et lance une synchro : tes données arriveront ici toutes seules.
+       Si tu as un fichier <b>donnees.json</b> (ancien export), tu peux aussi l'importer pour avoir ton historique complet.</p>
     <input id="fichier" type="file" accept=".json,application/json">
     <button class="btn sec" id="sans-archive" type="button">Continuer sans historique</button>
   </div>
 </div>
 
 <div id="contenu" hidden>  <!-- tout le tableau de bord, caché tant qu'on n'est pas connecté -->
-<div id="menu" role="navigation" aria-label="Rubriques"></div>   <!-- menu des rubriques, rempli par le script -->
+<div id="menu" role="navigation" aria-label="Rubriques"></div>
+<div id="amis-barre" hidden></div>   <!-- « Moi | Léo » : stats de qui ? (si un ami partage avec moi) -->   <!-- menu des rubriques, rempli par le script -->
 <!-- ======================= BANDEAU D'EN-TÊTE ======================= -->
 <div class="haut" id="haut">
   <p class="date" id="date-auj"></p>                   <!-- ex. « vendredi 18 décembre » -->
@@ -619,6 +631,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
       <div class="card fiche">
         <h3 style="margin:0">Moi</h3>
         <p class="avis" id="fiche-samsung"></p>                <!-- ce qui a été pré-rempli par Samsung Health -->
+        <label>Prénom<input name="prenom" maxlength="30" placeholder="utilisé par le coach et les messages"></label>
         <div class="ligne">
           <label>Date de naissance<input name="naissance" type="date"></label>
           <label>Sexe<select name="sexe"><option value="">–</option><option value="h">Homme</option><option value="f">Femme</option></select></label>
@@ -671,13 +684,14 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
       <h3 class="r-titre"><svg class="ico" style="color:var(--stress)"><use href="#i-soleil"/></svg> Notifications et e-mails</h3>
       <label class="r-ligne"><span><b>Message du matin du coach</b><br><small>Notification de Santé Sync + discussion du coach</small></span>
         <select name="heureMatin" aria-label="Heure du message du matin"></select><input type="checkbox" name="matin" class="r-interrupteur"></label>
-      <label class="r-ligne"><span><b>Bilan de la semaine</b><br><small>E-mail le dimanche à 20 h</small></span><input type="checkbox" name="semaine" class="r-interrupteur"></label>
-      <label class="r-ligne"><span><b>Bilan du mois</b><br><small>E-mail le 1er du mois à 8 h</small></span><input type="checkbox" name="mois" class="r-interrupteur"></label>
-      <label class="r-ligne"><span><b>Alerte synchro arrêtée</b><br><small>E-mail si le téléphone n'envoie plus rien depuis…</small></span>
+      <p class="avis" id="r-mails-note" hidden>Les e-mails (bilans, alerte) sont réservés au compte principal avec l'offre gratuite. Tu as le message du matin et le coach.</p>
+      <label class="r-ligne r-mail"><span><b>Bilan de la semaine</b><br><small>E-mail le dimanche à 20 h</small></span><input type="checkbox" name="semaine" class="r-interrupteur"></label>
+      <label class="r-ligne r-mail"><span><b>Bilan du mois</b><br><small>E-mail le 1er du mois à 8 h</small></span><input type="checkbox" name="mois" class="r-interrupteur"></label>
+      <label class="r-ligne r-mail"><span><b>Alerte synchro arrêtée</b><br><small>E-mail si le téléphone n'envoie plus rien depuis…</small></span>
         <select name="delai" aria-label="Délai avant l'alerte"><option value="3">3 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24">24 h</option></select><input type="checkbox" name="alerte" class="r-interrupteur"></label>
       <div class="tests">
-        <button class="btn sec" type="button" data-test="semaine">Tester l'e-mail de la semaine</button>
-        <button class="btn sec" type="button" data-test="mois">Tester l'e-mail du mois</button>
+        <button class="btn sec r-mail" type="button" data-test="semaine">Tester l'e-mail de la semaine</button>
+        <button class="btn sec r-mail" type="button" data-test="mois">Tester l'e-mail du mois</button>
         <button class="btn sec" type="button" data-test="matin">Tester le message du matin</button>
       </div>
       <p class="avis" id="test-msg" role="status"></p>
@@ -717,6 +731,15 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   </form>
 
   <div class="card">
+    <h3 class="r-titre"><svg class="ico" style="color:var(--c4)"><use href="#i-perso"/></svg> Coach d'équipe : partager mes stats</h3>
+    <p class="avis" style="margin-top:0">La personne pourra <b>voir</b> tes statistiques (jamais les modifier, ni lire ta discussion avec le coach). Tu peux arrêter quand tu veux.</p>
+    <div class="r-ligne r-bloc"><input id="r-ami-email" type="email" placeholder="e-mail de son compte" style="flex:1 1 200px;font:inherit;padding:9px 11px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)">
+      <button class="btn sec" type="button" id="r-partager">Partager</button></div>
+    <ul class="envois" id="r-partages"></ul>
+    <p class="avis" id="r-recus"></p>
+  </div>
+
+  <div class="card">
     <h3 class="r-titre"><svg class="ico" style="color:var(--corps)"><use href="#i-perso"/></svg> Données et compte</h3>
     <p id="r-infos" class="avis" style="margin-top:0"></p>
     <div class="tests">
@@ -724,6 +747,10 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
       <button class="btn sec" type="button" id="r-maj">Actualiser les données</button>
       <button class="btn sec" type="button" id="r-deco">Se déconnecter</button>
     </div>
+    <div class="r-ligne r-bloc"><input id="r-mdp-nv" type="password" autocomplete="new-password" placeholder="nouveau mot de passe (8 caractères min.)" style="flex:1 1 200px;font:inherit;padding:9px 11px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)">
+      <button class="btn sec" type="button" id="r-mdp">Changer mon mot de passe</button></div>
+    <p class="avis" id="r-compte-msg" role="status"></p>
+    <button class="btn sec" type="button" id="r-suppr" style="color:var(--coeur)">Supprimer mon compte et mes données</button>
     <p class="avis">Tes données restent dans ta base Supabase privée ; le fichier téléchargé (format JSON) en est une copie complète.</p>
   </div>
 </section>
@@ -2055,11 +2082,17 @@ const REGLAGES_DEFAUT = {obj: {pas: 8000, sport: 150, eau: 2},
   envois: {matin: true, heureMatin: 8, semaine: true, mois: true, alerte: true, delai: 6},
   coach: {nom: '', longueur: 'normale', ton: 'bienveillant', internet: true}};
 // Fusionne les réglages enregistrés avec les valeurs par défaut (un réglage absent garde sa valeur par défaut)
-const reglages = () => { const r = FICHE.reglages || {};
+const reglages = () => { const r = MOI_FICHE.reglages || FICHE.reglages || {};
   return {obj: {...REGLAGES_DEFAUT.obj, ...r.obj}, envois: {...REGLAGES_DEFAUT.envois, ...r.envois}, coach: {...REGLAGES_DEFAUT.coach, ...r.coach}}; };
 // Recopie les objectifs de la fiche dans OBJECTIFS (appelé à chaque lecture / enregistrement de la fiche)
+// Prénom de la personne connectée : celui du Profil, sinon deviné depuis l'e-mail ("paul.dubernard19@..." -> "Paul")
+function prenom(){
+  if (MOI_FICHE.prenom) return MOI_FICHE.prenom;
+  const d = (session?.user?.email || '').split('@')[0].split(/[._\-0-9]/)[0];
+  return d ? d[0].toUpperCase() + d.slice(1).toLowerCase() : '';
+}
 // Nom donné au coach (Paramètres) ; « Coach » s'il n'en a pas
-const nomCoach = () => (FICHE.reglages?.coach?.nom || '').trim() || 'Coach';
+const nomCoach = () => (MOI_FICHE.reglages?.coach?.nom || '').trim() || 'Coach';
 function afficherNomCoach(){                                    // met le nom partout où le coach apparaît
   $('coach-titre').textContent = nomCoach() === 'Coach' ? 'Coach santé' : nomCoach();
   $('a-nom').textContent = nomCoach();
@@ -2389,9 +2422,10 @@ $('f-fiche').addEventListener('submit', async e => {
 });
 // Écrit la fiche dans la base (une ligne "fiche / moi", remplacée à chaque fois)
 async function sauverFiche(donnees){
+  if (enModeAmi()) throw new Error('Reviens sur tes propres stats pour modifier ta fiche.');   // sécurité
   await api('/rest/v1/releves?on_conflict=user_id,categorie,cle', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
     corps: {user_id: session.user.id, categorie: 'fiche', cle: 'moi', donnees}});
-  FICHE = donnees;
+  FICHE = donnees; MOI_FICHE = donnees;
   appliquerObjectifs();
   if (FICHE.fcmax) D.fcmax = FICHE.fcmax;
 }
@@ -2709,11 +2743,21 @@ function deconnecter(){
   try { localStorage.removeItem('sb_refresh'); } catch(e) {}
 }
 
+// ===================================================================
+// PLUSIEURS COMPTES : on peut afficher SES stats ou celles d'un ami qui les partage
+// ===================================================================
+let VU = null;                 // identifiant du compte affiché (null = le mien)
+let AMIS = [];                 // personnes qui partagent leurs stats avec moi [{proprietaire, email, prenom}]
+let MOI_FICHE = {};            // MA fiche (même quand j'affiche celle d'un ami : prénom, réglages, coach)
+const vuId = () => VU || session.user.id;                      // compte dont on lit les données
+const enModeAmi = () => !!VU && VU !== session?.user?.id;      // vrai si j'affiche les stats d'un ami
+const rpc = (nom, corps = {}) => api('/rest/v1/rpc/' + nom, {methode: 'POST', corps});   // appelle une fonction SQL
+
 // Lit tous les relevés, 1000 par 1000 (limite de Supabase par requête)
 async function lireReleves(){
   const tout = [];
   for (let o = 0; ; o += 1000){
-    const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&order=categorie,cle&limit=1000&offset=${o}`);
+    const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&user_id=eq.${vuId()}&order=categorie,cle&limit=1000&offset=${o}`);   // seulement le compte affiché
     tout.push(...lot);
     if (lot.length < 1000) return tout;                        // dernier paquet : on s'arrête
   }
@@ -2842,14 +2886,23 @@ function bilans(){
 // Charge les deux tables puis dessine tout le tableau de bord
 async function demarrer(sansArchive = false){
   $('msg-cnx').textContent = 'Chargement des données…';
-  const lignes = await api('/rest/v1/archive?select=contenu'); // 0 ou 1 ligne (la tienne)
-  if (!lignes.length && !sansArchive){                         // pas d'historique : proposer l'import
+  if (!enModeAmi()){                                          // ma fiche (prénom, réglages) et la liste des amis
+    MOI_FICHE = (await api(`/rest/v1/releves?select=donnees&user_id=eq.${session.user.id}&categorie=eq.fiche&limit=1`))[0]?.donnees || {};
+    try { AMIS = await rpc('partages_recus'); } catch(e) { AMIS = []; }   // (fonction absente = pas encore de partage)
+  }
+  const lignes = await api(`/rest/v1/archive?select=contenu&user_id=eq.${vuId()}`); // 0 ou 1 ligne
+  const releves = await lireReleves();
+  // Ni historique ni données du téléphone (nouveau compte) : on propose l'import d'un export Samsung (facultatif)
+  if (!lignes.length && !releves.length && !sansArchive && !enModeAmi()){
     $('f-cnx').hidden = true; $('import').hidden = false; $('msg-cnx').textContent = '';
     return;
   }
-  const releves = await lireReleves();
   D = fusionner(lignes[0]?.contenu, releves);
-  if (!D.pas.length){ $('msg-cnx').textContent = 'Aucune donnée pour l\'instant : lance une synchro depuis l\'app Android.'; return; }
+  if (!enModeAmi()) MOI_FICHE = FICHE;                         // (fusionner a rangé la fiche du compte affiché dans FICHE)
+  appliquerObjectifs();                                        // objectifs du compte affiché, nom du coach : le mien
+  if (!D.pas.length){ $('msg-cnx').textContent = enModeAmi() ? 'Ton ami n\'a pas encore de données.' :
+    'Aucune donnée pour l\'instant : installe l\'app Santé Sync sur ton téléphone et lance une synchro.'; $('connexion').hidden = false; $('contenu').hidden = true; return; }
+  barreAmis();                                                 // choix « Moi / mon ami » (si quelqu'un partage avec moi)
   D.annees = bilans();
   J = null;                                                    // force le recalcul des corrélations
   $('connexion').hidden = true; $('contenu').hidden = false;   // affiche le tableau de bord
@@ -3021,7 +3074,7 @@ $('coach-btn').onclick = async () => {
   coachCharge = true;
   try {
     const anciens = await api('/rest/v1/coach_messages?select=role,texte,sources,document,genre,cree&order=id.asc&limit=300');
-    if (!anciens.length) bulle({role: 'model', texte: 'Salut Paul, c\'est ' + nomCoach() + ' ! Je connais toutes tes statistiques. Pose-moi une question, ou joins un document (analyse de sang, programme…) avec le trombone 📎.'});
+    if (!anciens.length) bulle({role: 'model', texte: 'Salut ' + prenom() + ', c\'est ' + nomCoach() + ' ! Je connais toutes tes statistiques. Pose-moi une question, ou joins un document (analyse de sang, programme…) avec le trombone 📎.'});
     anciens.forEach(bulle);
   } catch(e){ bulle({role: 'model', texte: 'Impossible de lire l\'historique : ' + e.message}); }
   $('coach-q').focus();
@@ -3224,7 +3277,7 @@ async function lancerAppel(){
   appel.debut = Date.now(); majDuree();
   appel.minuteur = setInterval(majDuree, 1000);
   const h = new Date().getHours();
-  const salut = (h < 18 ? 'Salut' : 'Bonsoir') + ' Paul, c\'est ' + nomCoach() + ', ton coach. Je t\'écoute, qu\'est-ce que je peux faire pour toi ?';
+  const salut = (h < 18 ? 'Salut' : 'Bonsoir') + ' ' + prenom() + ', c\'est ' + nomCoach() + ', ton coach. Je t\'écoute, qu\'est-ce que je peux faire pour toi ?';
   etatAppel('parle', esc(salut));
   await parler(salut);
   ecouter();
@@ -3270,7 +3323,7 @@ appliquerTaille();
 function sectionReglages(){
   const f = $('f-reglages'), r = reglages();
   f.pas.value = r.obj.pas; f.sport.value = r.obj.sport; f.eau.value = r.obj.eau;
-  f.sommeil.value = FICHE.sommeil || 7.5;
+  f.sommeil.value = MOI_FICHE.sommeil || 7.5;
   f.heureMatin.innerHTML = [6, 7, 8, 9, 10, 11].map(h => `<option value="${h}">${h} h</option>`).join('');
   for (const k of ['matin', 'semaine', 'mois', 'alerte']) f[k].checked = r.envois[k];
   f.heureMatin.value = r.envois.heureMatin; f.delai.value = r.envois.delai;
@@ -3283,6 +3336,12 @@ function sectionReglages(){
   $('r-vitesse').value = vitesseVoix();
   $('r-demarrage').innerHTML = '<option value="derniere">La dernière ouverte</option>' +
     PAGES.map(([id, t]) => `<option value="${id}"${id === dm ? ' selected' : ''}>${t}</option>`).join('');
+  // E-mails : réservés au compte principal (le premier créé) avec l'offre gratuite de Resend
+  rpc('est_principal').then(oui => {
+    document.querySelectorAll('.r-mail').forEach(el => el.hidden = !oui);
+    $('r-mails-note').hidden = !!oui;
+  }).catch(() => {});
+  dessinerPartages();
   // Infos du compte
   const der = D.derniere_synchro;
   $('r-infos').innerHTML = `Connecté avec <b>${esc(session?.user?.email || '?')}</b>` +
@@ -3299,7 +3358,7 @@ $('r-demarrage').onchange = e => { try { localStorage.setItem('demarrage', e.tar
 $('r-essai').onclick = () => {                                   // fait entendre la voix choisie
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance('Salut Paul, voici ma voix pendant nos appels.');
+  const u = new SpeechSynthesisUtterance('Salut ' + prenom() + ', voici ma voix pendant nos appels.');
   u.lang = 'fr-FR'; u.rate = vitesseVoix(); const v = voixFr(); if (v) u.voice = v;
   speechSynthesis.speak(u);
 };
@@ -3315,7 +3374,7 @@ $('f-reglages').addEventListener('submit', async e => {
     coach: {nom: f.nomCoach.value.trim().slice(0, 20), longueur: f.longueur.value, ton: f.ton.value, internet: f.internet.checked}};
   $('reglages-msg').textContent = 'Enregistrement…';
   try {
-    await sauverFiche({...FICHE, reglages: r, sommeil: nb(f.sommeil, 7.5)});   // garde le reste de la fiche
+    await sauverFiche({...MOI_FICHE, reglages: r, sommeil: nb(f.sommeil, 7.5)});   // garde le reste de la fiche
     $('reglages-msg').textContent = '✓ Enregistré';
     try { tout(); } catch(er) {}                                   // anneaux, séries et badges avec les nouveaux objectifs
   } catch(err){ $('reglages-msg').textContent = 'Erreur : ' + err.message; }
@@ -3327,11 +3386,11 @@ $('r-export').onclick = async () => {
   try {
     const tout_ = {exporte_le: new Date().toISOString(), releves: [], coach_messages: [], archive: null};
     for (let i = 0; ; i += 1000){                                  // la base renvoie 1000 lignes max par demande
-      const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&order=categorie,cle&offset=${i}&limit=1000`);
+      const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&user_id=eq.${session.user.id}&order=categorie,cle&offset=${i}&limit=1000`);   // MES données
       tout_.releves.push(...lot); if (lot.length < 1000) break;
     }
     tout_.coach_messages = await api('/rest/v1/coach_messages?select=role,texte,genre,cree&order=id.asc');
-    tout_.archive = (await api('/rest/v1/archive?select=contenu&limit=1'))[0]?.contenu ?? null;   // historique de l'export Samsung
+    tout_.archive = (await api(`/rest/v1/archive?select=contenu&user_id=eq.${session.user.id}&limit=1`))[0]?.contenu ?? null;   // historique de l'export Samsung
     const a = document.createElement('a');                         // lien invisible vers le fichier créé en mémoire
     a.href = URL.createObjectURL(new Blob([JSON.stringify(tout_)], {type: 'application/json'}));
     a.download = 'mes-donnees-sante-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -3341,6 +3400,57 @@ $('r-export').onclick = async () => {
 };
 $('r-maj').onclick = () => demarrer(true);                        // relit tout depuis la base
 $('r-deco').onclick = () => { deconnecter(); location.reload(); };
+
+// ---- Barre « Moi / mon ami » ----
+function barreAmis(){
+  document.body.classList.toggle('ami', enModeAmi());
+  if (!AMIS.length){ $('amis-barre').hidden = true; return; }
+  const nomAmi = a => a.prenom || a.email.split('@')[0];
+  $('amis-barre').hidden = false;
+  $('amis-barre').innerHTML = `<span class="avis" style="margin:0">${enModeAmi() ? 'Tu regardes les stats de <b>' + esc(nomAmi(AMIS.find(a => a.proprietaire === VU) || {email: '?'})) + '</b> (lecture seule)' : 'Stats de :'}</span>
+    <div class="sous"><button type="button" data-u="" aria-pressed="${!enModeAmi()}">Moi</button>` +
+    AMIS.map(a => `<button type="button" data-u="${esc(a.proprietaire)}" aria-pressed="${VU === a.proprietaire}">${esc(nomAmi(a))}</button>`).join('') + '</div>';
+  $('amis-barre').querySelectorAll('button').forEach(b => b.onclick = () => voir(b.dataset.u || null));
+}
+// Affiche les stats d'un ami (ou les miennes avec null) : on relit tout depuis la base
+async function voir(uid){
+  VU = uid;
+  if (enModeAmi() && ['entrainement', 'profil', 'reglages'].includes(page)) allerA('accueil', false);   // pages à moi seulement
+  await demarrer(true);
+}
+
+// ---- Compte : mot de passe, suppression, partage ----
+$('r-mdp').onclick = async () => {                               // changer mon mot de passe
+  const m = $('r-mdp-nv').value;
+  if (m.length < 8){ $('r-compte-msg').textContent = 'Au moins 8 caractères.'; return; }
+  try { await api('/auth/v1/user', {methode: 'PUT', corps: {password: m}}); $('r-mdp-nv').value = ''; $('r-compte-msg').textContent = '✓ Mot de passe changé'; }
+  catch(err){ $('r-compte-msg').textContent = 'Erreur : ' + err.message; }
+};
+$('r-suppr').onclick = async () => {                             // supprimer mon compte et TOUTES mes données
+  if (!confirm('Supprimer définitivement ton compte et toutes tes données ? Ce n\'est pas réversible.')) return;
+  if (prompt('Pour confirmer, écris SUPPRIMER') !== 'SUPPRIMER') return;
+  try { await rpc('supprimer_mon_compte'); deconnecter(); location.reload(); }
+  catch(err){ $('r-compte-msg').textContent = 'Erreur : ' + err.message; }
+};
+// Partager MES stats avec un ami (c'est moi qui décide, je peux arrêter quand je veux)
+async function dessinerPartages(){
+  try {
+    const miens = await api(`/rest/v1/partages?select=lecteur,lecteur_email&proprietaire=eq.${session.user.id}`);
+    $('r-partages').innerHTML = miens.length ? miens.map(x => `<li><span>${esc(x.lecteur_email)} peut voir tes stats</span>
+      <button class="btn sec" type="button" data-l="${esc(x.lecteur)}">Arrêter</button></li>`).join('') : '<li class="avis">Tu ne partages tes stats avec personne.</li>';
+    $('r-partages').querySelectorAll('button').forEach(b => b.onclick = async () => {
+      await api(`/rest/v1/partages?proprietaire=eq.${session.user.id}&lecteur=eq.${b.dataset.l}`, {methode: 'DELETE'});
+      dessinerPartages();
+    });
+    $('r-recus').innerHTML = AMIS.length ? 'Partagent leurs stats avec toi : ' + AMIS.map(a => '<b>' + esc(a.prenom || a.email) + '</b>').join(', ') + ' (choix en haut de la page).' : '';
+  } catch(e){ $('r-partages').innerHTML = '<li class="avis">Partage pas encore activé dans la base.</li>'; }
+}
+$('r-partager').onclick = async () => {
+  const email = $('r-ami-email').value.trim();
+  if (!email) return;
+  try { await rpc('partager_avec', {email_ami: email}); $('r-ami-email').value = ''; $('r-compte-msg').textContent = '✓ Partage activé'; dessinerPartages(); }
+  catch(err){ $('r-compte-msg').textContent = 'Erreur : ' + err.message; }
+};
 
 // ---- Choix du thème ----
 function majChoixTheme(){                                       // met en surbrillance le bouton choisi
