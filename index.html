@@ -1764,7 +1764,7 @@ function anneau(pct, coul, texte, sous){
 // ---- Section « Aujourd'hui » : les chiffres du jour même ----
 // Icône de chaque carte du jour
 const ICONES_JOUR = {'Cœur': 'coeur', 'Calories actives': 'flamme', 'Minutes actives': 'chrono', 'Sport': 'haltere', 'Nuit dernière': 'lune',
-  'Énergie': 'eclair', 'Score de sommeil': 'etoile', 'Alimentation': 'repas', 'Hydratation': 'goutte'};
+  'Énergie': 'eclair', 'Score de sommeil': 'etoile', 'Alimentation': 'repas', 'Hydratation': 'goutte', 'Sieste': 'lune'};
 function aujourdhui(){
   const maintenant = jourVu;                                    // jour choisi (aujourd'hui par défaut)
   const j = isoJour(maintenant);                               // ex. "2026-12-18"
@@ -1792,6 +1792,8 @@ function aujourdhui(){
     ['var(--sommeil)', 'Nuit dernière', nuit ? hm(nuit.profond + nuit.rem + nuit.leger) : '–',
       nuit ? `couché ${nuit.couche}, levé ${nuit.leve}` : 'montre non portée cette nuit-là'],
   ];
+  const si = D.sieste.filter(x => x.t.startsWith(j));          // siestes du jour (rangées à part de la nuit)
+  if (si.length) cartes.push(['var(--sommeil)', 'Sieste', hm(si.reduce((a, x) => a + x.min, 0)), si.map(x => `${x.t.slice(11, 16)} → ${x.fin}${x.score != null ? ' · score ' + x.score : ''}`).join(' · ')]);
   const en = D.energie.find(x => x.d === j);                   // score d'énergie du matin (Samsung)
   if (en) cartes.push(['var(--stress)', 'Énergie', en.v + ' / 100', en.v >= 70 ? 'en forme : bonne journée pour une séance' : en.v >= 50 ? 'correcte' : 'basse : journée tranquille conseillée']);
   if (nuit && nuit.score != null) cartes.push(['var(--sommeil)', 'Score de sommeil', nuit.score + ' / 100', nuit.score >= 80 ? 'excellente nuit' : nuit.score >= 60 ? 'nuit correcte' : 'nuit peu réparatrice']);
@@ -1811,7 +1813,9 @@ function aujourdhui(){
 // PAGES DE DÉTAIL : un cadre de l'Accueil -> sa page (Jour / Semaine / Mois / Année)
 // ===================================================================
 const MESURE_DE = {'Cœur': 'coeur', 'Calories actives': 'kcal', 'Minutes actives': 'min', 'Sport': 'sport', 'Nuit dernière': 'nuit',
-  'Énergie': 'energie', 'Score de sommeil': 'score', 'Alimentation': 'repas', 'Hydratation': 'eau'};   // titre du cadre -> mesure
+  'Énergie': 'energie', 'Score de sommeil': 'score', 'Alimentation': 'repas', 'Hydratation': 'eau', 'Sieste': 'sieste'};   // titre du cadre -> mesure
+const ZNOMS = ['Zone 1 · échauffement', 'Zone 2 · endurance', 'Zone 3 · aérobie', 'Zone 4 · seuil', 'Zone 5 · maximum'];   // zones cardiaques
+const ZCOUL = ['var(--z1)', 'var(--z2)', 'var(--z3)', 'var(--z4)', 'var(--z5)'];                                         // leurs couleurs
 const hmin = m => m == null ? '–' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0');   // 95 -> "1 h 35"
 const dureeNuit = n => n.profond + n.rem + n.leger;                    // minutes réellement dormies
 // Chaque mesure : où lire la valeur d'un jour, comment l'afficher, comment cumuler
@@ -1842,6 +1846,9 @@ const MESURES = {
   score:  {titre: 'Score de sommeil', ico: 'etoile', coul: 'var(--sommeil)', unite: '/100', cumul: 'moyenne', type: 'ligne',
            val: j => D.sommeil.find(x => x.d === j)?.score ?? null, fmt: v => Math.round(v) + ' / 100',
            aide: 'Score Samsung : durée, régularité, sommeil profond et réveils. 80 et plus : excellente nuit.'},
+  sieste: {titre: 'Siestes', ico: 'lune', coul: 'var(--sommeil)', unite: 'min', cumul: 'somme', type: 'barre',
+           val: j => { const t = D.sieste.filter(x => x.t.startsWith(j)); return t.length ? t.reduce((a, x) => a + x.min, 0) : 0; }, fmt: v => hmin(v),
+           aide: 'Une sieste de 10 à 20 minutes repose sans gêner la nuit ; au-delà de 30 minutes, ou après 16 h, elle peut retarder l\'endormissement.'},
   repas:  {titre: 'Alimentation', ico: 'repas', coul: 'var(--nutri)', unite: 'kcal', cumul: 'moyenne', type: 'barre',
            val: j => D.nutrition.find(x => x.d === j)?.kcal ?? null, fmt: v => nf(v) + ' kcal', aide: 'Calories notées dans Samsung Health.'},
   eau:    {titre: 'Hydratation', ico: 'goutte', coul: 'var(--eau)', unite: 'L', cumul: 'moyenne', type: 'barre',
@@ -2005,6 +2012,15 @@ function blocsDetail(m, jours){
   let h = '';
   if (m === 'pas' || m === 'kcal' || m === 'min'){
     const t = D.pas.filter(x => dansP(x.d));
+    // Calories de la journée : repos + activité (si Samsung les donne)
+    const tot = t.filter(x => x.kcal_total || x.kcal_tot);
+    if (m === 'kcal' && tot.length) h += `<div class="card"><h3 style="margin-top:0">Calories de la journée</h3><ul class="d-liste">
+      <li><span>Total moyen (repos + activité)</span><b>${nf(Math.round(moyenne(tot.map(x => x.kcal_total || x.kcal_tot))))} kcal / jour</b></li>
+      ${t.some(x => x.kcal_bmr) ? `<li><span>Métabolisme de repos</span><b>${nf(Math.round(moyenne(t.filter(x => x.kcal_bmr).map(x => x.kcal_bmr))))} kcal / jour</b></li>` : ''}</ul></div>`;
+    const et = D.etages.filter(x => dansP(x.d) && (x.etages || x.dp));
+    if (et.length) h += `<div class="card"><h3 style="margin-top:0">Étages et dénivelé</h3><ul class="d-liste">
+      <li><span>Étages montés</span><b>${nf(et.reduce((a, x) => a + (x.etages || 0), 0))}</b></li>
+      <li><span>Dénivelé</span><b>${nf(et.reduce((a, x) => a + (x.dp || 0), 0))} m</b></li></ul></div>`;
     const km = t.reduce((a, x) => a + (x.km || 0), 0), kc = t.reduce((a, x) => a + (x.kcal || 0), 0), pp = t.reduce((a, x) => a + x.p, 0);
     h += `<div class="card"><h3 style="margin-top:0">Sur cette période</h3><ul class="d-liste">
       <li><span>Pas</span><b>${nf(pp)}</b></li><li><span>Distance</span><b>${String(Math.round(km * 10) / 10).replace('.', ',')} km</b></li>
@@ -2020,6 +2036,21 @@ function blocsDetail(m, jours){
         <span style="flex:1;align-self:center"><span class="d-barre"><i style="width:${mx ? moyJS[k] / mx * 100 : 0}%;background:var(--activite)"></i></span></span><b>${nf(Math.round(moyJS[k]))}</b></li>`).join('') + '</ul></div>';
     }
   }
+  if (m === 'coeur' || m === 'energie'){
+    // Autres signes du cœur et de la récupération, quand la montre les mesure
+    const moyP = (liste, cle = 'v', k = 'd') => { const v = liste.filter(x => dansP(x[k]) && x[cle] != null).map(x => x[cle]); return v.length ? moyenne(v) : null; };
+    const lignes = [
+      ['Variabilité cardiaque (HRV)', moyP(D.hrv), v => Math.round(v) + ' ms', 'plus elle est haute, mieux tu récupères'],
+      ['Stress moyen', moyP(D.stress), v => Math.round(v) + ' / 100', 'sous 50 : calme'],
+      ['Oxygène (SpO2)', moyP(D.spo2), v => v.toFixed(1).replace('.', ',') + ' %', 'normal : 95 à 100 %'],
+      ['Oxygène la nuit', moyP(D.spo2_nuit, 'moy'), v => v.toFixed(1).replace('.', ',') + ' %', ''],
+      ['Respiration', moyP(D.resp), v => v.toFixed(1).replace('.', ',') + ' /min', 'normal : 12 à 20'],
+      ['Température de la peau la nuit', moyP(D.temp_nuit, 'moy'), v => v.toFixed(1).replace('.', ',') + ' °C', ''],
+      ['Énergie du matin', moyP(D.energie), v => Math.round(v) + ' / 100', ''],
+    ].filter(l => l[1] != null);
+    if (lignes.length) h += `<div class="card"><h3 style="margin-top:0">Récupération</h3><ul class="d-liste">` +
+      lignes.map(([n, v, f, a]) => `<li><span>${n}${a ? '<br><small>' + a + '</small>' : ''}</span><b>${f(v)}</b></li>`).join('') + '</ul></div>';
+  }
   if (m === 'coeur'){
     const t = D.bpm_jour.filter(x => dansP(x.d));
     if (t.length) h += `<div class="card"><h3 style="margin-top:0">Fréquence cardiaque</h3><ul class="d-liste">
@@ -2031,8 +2062,29 @@ function blocsDetail(m, jours){
     if (rep.length) h += `<div class="card"><h3 style="margin-top:0">Cœur au repos (nuits)</h3><ul class="d-liste">` +
       rep.slice(-10).reverse().map(x => `<li><span>${fmtJour(enDate(x.t))}</span><b>${x.v} BPM</b></li>`).join('') + '</ul></div>';
   }
+  if (m === 'sieste'){
+    const t = D.sieste.filter(x => dansP(x.t));
+    h += `<div class="card"><h3 style="margin-top:0">Siestes (${t.length})</h3>` + (t.length ? '<ul class="d-liste">' + t.slice().reverse().slice(0, 40).map(x =>
+      `<li><span>${fmtJour(enDate(x.t))}<br><small>${x.t.slice(11, 16)} → ${x.fin}</small></span><b>${hmin(x.min)}${x.score != null ? '<br><small>score ' + x.score + '</small>' : ''}</b></li>`).join('') + '</ul>'
+      : '<p class="avis">Aucune sieste sur cette période.</p>') + '</div>';
+  }
   if (m === 'sport'){
     const se = D.seances.filter(x => dansP(x.t));
+    // Zones cardiaques cumulées sur la période (minutes passées dans chaque zone)
+    const Z = [0, 0, 0, 0, 0]; se.forEach(x => (x.z || []).forEach((v, k) => Z[k] += v || 0));
+    const zt = Z.reduce((a, b) => a + b, 0);
+    if (zt) h += `<div class="card"><h3 style="margin-top:0">Zones cardiaques</h3><div class="d-barre" style="height:16px">` +
+      Z.map((v, k) => `<i style="width:${v / zt * 100}%;background:${ZCOUL[k]}"></i>`).join('') + '</div><ul class="d-liste" style="margin-top:8px">' +
+      ZNOMS.map((n, k) => `<li><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${ZCOUL[k]};margin-right:6px"></i>${n}</span><b>${hmin(Z[k])} · ${Math.round(Z[k] / zt * 100)} %</b></li>`).join('') +
+      `</ul><p class="avis" style="margin:6px 0 0">Zones calculées sur ta FC max (${D.fcmax} BPM). Les zones 4 et 5 améliorent la VO2 max ; les zones 1 et 2, l'endurance.</p></div>`;
+    // Totaux de la période
+    if (se.length) h += `<div class="card"><h3 style="margin-top:0">Totaux</h3><ul class="d-liste">
+      <li><span>Séances</span><b>${se.length}</b></li><li><span>Durée</span><b>${hmin(se.reduce((a, x) => a + x.min, 0))}</b></li>
+      <li><span>Distance</span><b>${se.reduce((a, x) => a + (x.km || 0), 0).toFixed(1).replace('.', ',')} km</b></li>
+      <li><span>Calories</span><b>${nf(se.reduce((a, x) => a + (x.kcal || 0), 0))} kcal</b></li>
+      ${se.some(x => x.bat) ? `<li><span>Battements de cœur</span><b>${nf(se.reduce((a, x) => a + (x.bat || 0), 0))}</b></li>` : ''}
+      ${se.some(x => x.max) ? `<li><span>BPM le plus haut</span><b>${Math.max(...se.map(x => x.max || 0))} BPM</b></li>` : ''}
+      ${se.some(x => x.dp) ? `<li><span>Dénivelé</span><b>${nf(se.reduce((a, x) => a + (x.dp || 0), 0))} m</b></li>` : ''}</ul></div>`;
     const parS = {}; se.forEach(x => { (parS[x.s] ||= {n: 0, min: 0, kcal: 0, km: 0}); parS[x.s].n++; parS[x.s].min += x.min; parS[x.s].kcal += x.kcal || 0; parS[x.s].km += x.km || 0; });
     if (se.length > 1) h += `<div class="card"><h3 style="margin-top:0">Par sport</h3><ul class="d-liste">` +
       Object.entries(parS).sort((p, q) => q[1].min - p[1].min).map(([n, v]) => `<li><span>${esc(n)}<br><small>${v.n} séance(s)${v.km ? ' · ' + v.km.toFixed(1).replace('.', ',') + ' km' : ''}</small></span><b>${hmin(v.min)}<br><small>${nf(v.kcal)} kcal</small></b></li>`).join('') + '</ul></div>';
@@ -2043,6 +2095,23 @@ function blocsDetail(m, jours){
   if (m === 'nuit' || m === 'score'){
     const t = D.sommeil.filter(x => dansP(x.d));
     if (t.length){
+      // Régularité : heure moyenne de coucher et de lever, et écart d'un soir à l'autre
+      const enMin = hhmm => { const [a, b] = hhmm.split(':').map(Number); return (a < 12 ? a + 24 : a) * 60 + b; };   // 01:30 -> 25 h 30 (après minuit)
+      const versH = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0');
+      const co = t.map(n => enMin(n.couche)), le = t.map(n => { const [a, b] = n.leve.split(':').map(Number); return a * 60 + b; });
+      const ecart = v => { const mo = moyenne(v); return Math.round(Math.sqrt(moyenne(v.map(x => (x - mo) ** 2)))); };
+      const sieP = D.sieste.filter(x => dansP(x.t));
+      h += `<div class="card"><h3 style="margin-top:0">Horaires</h3><ul class="d-liste">
+        <li><span>Coucher moyen</span><b>${versH(moyenne(co))}</b></li><li><span>Lever moyen</span><b>${versH(moyenne(le))}</b></li>
+        ${t.length > 2 ? `<li><span>Régularité du coucher<br><small>écart moyen d'un soir à l'autre (idéal : moins de 30 min)</small></span><b>± ${ecart(co)} min</b></li>` : ''}
+        <li><span>Nuits sous 6 h</span><b>${t.filter(n => dureeNuit(n) < 360).length}</b></li>
+        ${sieP.length ? `<li><span>Siestes (à part)</span><b>${sieP.length} · ${hmin(sieP.reduce((a, x) => a + x.min, 0))}</b></li>` : ''}</ul></div>`;
+      const nuitsTemp = D.temp_nuit.filter(x => dansP(x.d)), nuitsOx = D.spo2_nuit.filter(x => dansP(x.d));
+      const rep = D.fc_repos.filter(x => dansP(x.t) && /min/i.test(x.src || ''));
+      if (nuitsTemp.length || nuitsOx.length || rep.length) h += `<div class="card"><h3 style="margin-top:0">Pendant la nuit</h3><ul class="d-liste">
+        ${rep.length ? `<li><span>Cœur au plus bas</span><b>${Math.min(...rep.map(x => x.v))} BPM</b></li>` : ''}
+        ${nuitsOx.length ? `<li><span>Oxygène moyen / plus bas</span><b>${moyenne(nuitsOx.map(x => x.moy)).toFixed(1).replace('.', ',')} % / ${Math.min(...nuitsOx.map(x => x.min))} %</b></li>` : ''}
+        ${nuitsTemp.length ? `<li><span>Température de la peau</span><b>${moyenne(nuitsTemp.map(x => x.moy)).toFixed(1).replace('.', ',')} °C</b></li>` : ''}</ul></div>`;
       const tot = t.reduce((a, n) => a + dureeNuit(n), 0) || 1;
       const ph = [['Profond', 'profond', '#3a4ecf'], ['Paradoxal (rêves)', 'rem', '#8f7cff'], ['Léger', 'leger', '#bfb7ff']];
       h += `<div class="card"><h3 style="margin-top:0">Phases du sommeil</h3><div class="d-barre" style="height:16px">` +
@@ -3083,14 +3152,14 @@ async function lireReleves(){
 }
 
 // Champ qui porte la date selon la catégorie ('t' = date + heure, 'd' = date seule)
-const CLE_DATE = {seances: 't', fc_repos: 't', tension: 't', parcours: 't', glycemie: 't', types: 't'};
+const CLE_DATE = {seances: 't', fc_repos: 't', tension: 't', parcours: 't', glycemie: 't', types: 't', sieste: 't', sieste_samsung: 't'};
 
 // Fusionne l'historique (archive) et les relevés en direct en un seul objet D
 // Règle, catégorie par catégorie : l'archive fait foi jusqu'à son dernier jour,
 // les relevés en direct prennent le relais après (jamais de doublon).
 function fusionner(archive, releves){
   const d = {pas:[], seances:[], stress:[], hrv:[], sommeil:[], poids:[], spo2:[], temp:[], resp:[], fc_repos:[], bpm_jour:[], tension:[],
-             parcours:[], types:[], nutrition:[], hydratation:[], etages:[], vo2:[], glycemie:[], corps:[], fc_samsung:[], activite_samsung:[], energie:[], sommeil_samsung:[], profil:[], temp_nuit:[], spo2_nuit:[], fcmax: 190};   // listes vides par défaut
+             parcours:[], types:[], nutrition:[], hydratation:[], etages:[], vo2:[], glycemie:[], corps:[], fc_samsung:[], activite_samsung:[], energie:[], sommeil_samsung:[], profil:[], temp_nuit:[], spo2_nuit:[], sieste:[], sieste_samsung:[], fcmax: 190};   // listes vides par défaut
   Object.assign(d, archive || {});                             // l'historique remplace les listes vides
   const parCat = {};                                           // catégorie -> liste de résumés
   releves.forEach(r => (parCat[r.categorie] ||= []).push(r.donnees));
@@ -3136,6 +3205,25 @@ function fusionner(archive, releves){
     if (a.kcal_act != null){ j.kcal_estime = j.kcal; j.kcal = a.kcal_act; }   // garde l'ancienne valeur pour comparaison
     if (a.kcal_tot != null) j.kcal_total = a.kcal_tot;          // calories totales de la journée (repos compris)
   });
+  // SIESTES : un sommeil qui commence entre 9 h et 20 h et dure moins de 4 h n'est pas la nuit.
+  // L'ancienne version de l'app les rangeait parfois comme « nuit » : on les remet à part ici.
+  const minutesEntre = (a, b) => { const [h1, m1] = a.split(':').map(Number), [h2, m2] = b.split(':').map(Number); return ((h2 * 60 + m2) - (h1 * 60 + m1) + 1440) % 1440; };
+  const sieste = x => x.couche && x.leve && +x.couche.slice(0, 2) >= 9 && +x.couche.slice(0, 2) < 20 && minutesEntre(x.couche, x.leve) < 240;
+  const dejaS = new Set(d.sieste.map(x => x.t.slice(0, 13)));          // siestes déjà envoyées à part (même heure de début)
+  d.sommeil = d.sommeil.filter(n => {
+    if (!sieste(n)) return true;                                        // vraie nuit : on garde
+    const t = n.d + ' ' + n.couche;
+    if (!dejaS.has(t.slice(0, 13))) d.sieste.push({t, fin: n.leve, min: n.profond + n.rem + n.leger});
+    return false;                                                       // sortie de la liste des nuits
+  });
+  // Score Samsung d'une sieste : rangé avec la sieste, il ne remplace plus celui de la nuit
+  d.sommeil_samsung = d.sommeil_samsung.filter(x => {
+    if (!sieste(x)) return true;
+    d.sieste_samsung.push({t: x.d + ' ' + x.couche, score: x.score, min: x.min});
+    return false;
+  });
+  d.sieste.sort((a, b) => a.t < b.t ? -1 : 1);
+  d.sieste.forEach(x => { const sc = d.sieste_samsung.find(y => y.t.slice(0, 13) === x.t.slice(0, 13)); if (sc && sc.score != null) x.score = sc.score; });
   // Score de sommeil de Samsung ajouté à la nuit du même jour
   const sc = new Map(d.sommeil_samsung.map(x => [x.d, x]));
   d.sommeil.forEach(n => { const x = sc.get(n.d); if (x && x.score != null) n.score = x.score; });
