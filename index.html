@@ -125,6 +125,14 @@ nav .in{max-width:1240px;margin:0 auto;padding:8px 0;display:flex;gap:6px;flex-w
 nav button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;background:var(--card);color:var(--ink);border-radius:22px;cursor:pointer}
 nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}   /* bouton actif */
 nav button:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+/* Choix de période : une seule ligne de pastilles qui défile, sans barre de défilement visible */
+.p-choix{display:flex;gap:6px;flex:1 1 100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.p-choix::-webkit-scrollbar{display:none}
+.p-choix button{flex:none;white-space:nowrap}
+@media (max-width:899px){
+  #periodes button{min-height:36px;padding:0 13px;font-size:14px;border-radius:18px}   /* pastilles plus fines sur téléphone */
+  #periodes #p-prec,#periodes #p-suiv{min-width:36px;padding:0}
+}
 /* ---- sections ---- */
 section{padding:30px 0 4px}
 section>p.lead{color:var(--muted);margin:6px 0 14px;max-width:70ch;font-size:15px}
@@ -350,6 +358,18 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 .sous button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .card .sous button{background:var(--bg)}                         /* sur une carte : boutons gris */
 .card .sous button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* Onglets du haut (téléphone) : « contrôle segmenté » comme sur iPhone / Samsung :
+   une seule piste arrondie, des cases de même largeur, icône au-dessus du nom, jamais de défilement */
+#sous-onglets{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;margin-top:12px;
+  background:var(--card);border-radius:14px;overflow:visible}
+#sous-onglets:empty{display:none}                                   /* page seule : pas de piste vide */
+#sous-onglets button{flex-direction:column;justify-content:center;gap:2px;min-height:50px;padding:4px 2px;border-radius:11px;
+  background:transparent;color:var(--muted);font:600 11.5px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sous-onglets button .ico{width:21px;height:21px}
+#sous-onglets button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+/* La bulle du coach se cache sur les pages de formulaires (elle masquait des réglages) */
+body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:none}
+@media (min-width:900px){#sous-onglets{display:none}}         /* sur PC, le menu de gauche suffit */
 /* ---- carte « message du coach » de l'accueil ---- */
 #matin{margin-top:12px}
 #matin h3{display:flex;gap:8px;align-items:center;color:var(--ink)}
@@ -512,6 +532,7 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 <div class="tete-page hors-page" id="tete-page"><h1 id="titre-page"></h1></div>   <!-- titre de la rubrique -->
 <div class="sous" id="sous-onglets"></div>             <!-- onglets du groupe (téléphone) -->
 <nav><div class="in navt" id="periodes">
+  <div class="p-choix">                                <!-- une seule ligne qui défile au doigt (téléphone) -->
   <!-- Périodes du calendrier : semaine (lundi → dimanche), mois (1er → fin), année (1er janvier → 31 décembre) -->
   <button data-p="semaine">Cette semaine</button>
   <button data-p="moiscal">Ce mois-ci</button>
@@ -523,6 +544,7 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
   <button data-m="12">1 an</button>
   <button data-m="0">Tout</button>
   <button id="p-cal" type="button" aria-haspopup="dialog"><svg class="ico"><use href="#i-calendrier"/></svg> Dates…</button>   <!-- dates libres : un jour ou une plage -->
+  </div>
   <!-- Déplacement de la fenêtre dans le temps : période précédente / suivante -->
   <button id="p-prec" type="button" aria-label="Période précédente">‹</button>
   <button id="p-suiv" type="button" aria-label="Période suivante">›</button>
@@ -1597,6 +1619,7 @@ function tout(){
   document.querySelectorAll('#periodes button[data-m]').forEach(x => x.setAttribute('aria-pressed',
     String((mode === 'glissant' && +x.dataset.m === mois) || (mode === 'tout' && x.dataset.m === '0'))));
   document.querySelectorAll('#periodes button[data-p]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.p === mode)));
+  document.querySelector('.p-choix [aria-pressed=true]')?.scrollIntoView({block: 'nearest', inline: 'center'});   // pastille choisie visible
   $('p-cal').setAttribute('aria-pressed', String(mode === 'plage'));
   $('p-prec').disabled = mode === 'tout';                      // pas de recul possible sur "Tout"
   $('p-suiv').disabled = mode === 'tout' || bornes(decalage - 1)[0] > auj;   // pas d'avance si la période suivante commence dans le futur
@@ -2282,6 +2305,7 @@ function allerA(p, redessiner = true){
   $('sous-onglets').innerHTML = g[3].length > 1 ? g[3].map(id => { const x = PAGES.find(y => y[0] === id);
     return `<button type="button" data-p="${id}" aria-pressed="${id === p}">${ic(x[2])}${esc(x[1])}</button>`; }).join('') : '';
   $('sous-onglets').querySelectorAll('button').forEach(b => b.onclick = () => allerA(b.dataset.p));
+  document.body.dataset.page = p;                              // sert au CSS (ex. cacher la bulle du coach)
   if (location.hash !== '#' + p) history.replaceState(null, '', '#' + p);
   window.scrollTo(0, 0);
   if (redessiner && D){                                        // les graphiques d'une page cachée n'ont pas de taille : on redessine
