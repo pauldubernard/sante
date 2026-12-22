@@ -17,7 +17,21 @@
 <title>Tableau de bord santé</title> <!-- titre de l'onglet -->
 <!-- Page installable comme une appli (icône sur l'écran d'accueil du téléphone) -->
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#21a453">
+<!-- Couleur des barres du téléphone (heure en haut, navigation en bas) = couleur du fond de l'appli -->
+<meta name="theme-color" id="couleur-barres" content="#000000">
+<script>
+// Appliqué AVANT l'affichage, pour éviter un flash de la mauvaise couleur au démarrage.
+// Choix mémorisé : 'auto' (comme le téléphone), 'clair' ou 'sombre'.
+function appliquerTheme(){
+  let t = 'auto'; try { t = localStorage.getItem('theme') || 'auto'; } catch(e) {}
+  const sombre = t === 'sombre' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme');          // suit le téléphone
+  else document.documentElement.dataset.theme = sombre ? 'dark' : 'light';          // forcé
+  document.getElementById('couleur-barres').content = sombre ? '#000000' : '#f2f2f7'; // barres = fond de page
+}
+appliquerTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', appliquerTheme); // le téléphone change de thème
+</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">  <!-- icône sur iPhone -->
 <link rel="icon" type="image/png" href="icone-192.png">     <!-- icône de l'onglet -->
 <meta name="mobile-web-app-capable" content="yes">          <!-- plein écran une fois installée -->
@@ -317,6 +331,8 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 .sous{display:flex;gap:6px;margin-top:14px;overflow-x:auto}       /* onglets Cœur / Sommeil / Corps (téléphone) */
 .sous button{display:flex;align-items:center;gap:6px;font:600 15px system-ui,sans-serif;min-height:40px;padding:0 14px;border:0;border-radius:20px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
 .sous button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.card .sous button{background:var(--bg)}                         /* sur une carte : boutons gris */
+.card .sous button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 /* ---- carte « message du coach » de l'accueil ---- */
 #matin{margin-top:12px}
 #matin h3{display:flex;gap:8px;align-items:center;color:var(--ink)}
@@ -587,6 +603,15 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
     </div>
     <div style="margin-top:12px"><button class="btn" type="submit">Enregistrer mon profil</button> <span id="fiche-msg" role="status"></span></div>
   </form>
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin:0 0 8px">Apparence</h3>
+    <div class="sous" id="choix-theme" style="margin-top:0" aria-label="Thème">   <!-- 3 boutons, celui choisi est en surbrillance -->
+      <button type="button" data-t="auto">Automatique</button>
+      <button type="button" data-t="clair">Clair</button>
+      <button type="button" data-t="sombre">Sombre</button>
+    </div>
+    <p class="avis" style="margin:8px 0 0">« Automatique » suit le thème de ton téléphone.</p>
+  </div>
   <div class="card" style="margin-top:14px">
     <h3 style="margin:0 0 8px">Envois automatiques</h3>
     <ul class="envois">
@@ -3095,6 +3120,19 @@ $('a-muet').onclick = () => {                                     // coupe / ral
   if (appel.muet){ try { appel.reco?.abort(); } catch(e) {} etatAppel('', 'Micro coupé'); }
   else if (appel.etat !== 'parle' && appel.etat !== 'reflechit') ecouter();
 };
+
+// ---- Choix du thème (page Profil) ----
+function majChoixTheme(){                                       // met en surbrillance le bouton choisi
+  let t = 'auto'; try { t = localStorage.getItem('theme') || 'auto'; } catch(e) {}
+  document.querySelectorAll('#choix-theme button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t ? 'true' : 'false'));
+}
+document.querySelectorAll('#choix-theme button').forEach(b => b.onclick = () => {
+  try { localStorage.setItem('theme', b.dataset.t); } catch(e) {}   // mémorisé sur cet appareil
+  appliquerTheme();                                               // couleurs + barres du téléphone
+  majChoixTheme();
+  try { tout(); } catch(e) {}                                     // redessine les graphiques avec les nouvelles couleurs
+});
+majChoixTheme();
 
 // --- Au chargement de la page ---
 try {                                                          // période mémorisée
