@@ -120,7 +120,9 @@ Deno.serve(async (req) => {
       bienveillant: "",
       direct: "Ton direct et franc, sans détour ni formules de politesse inutiles.",
     };
-    const styleChoisi = [STYLE[rc.longueur], STYLE[rc.ton]].filter(Boolean).join(" ");
+    const nom = String(fiche?.reglages?.coach?.nom || "").trim();   // nom donné au coach par Paul (Paramètres)
+    const styleChoisi = [nom ? `Tu t'appelles ${nom} : c'est le nom que Paul t'a donné, présente-toi ainsi si besoin.` : "",
+      STYLE[rc.longueur], STYLE[rc.ton]].filter(Boolean).join(" ");
 
     // ---------- Action spéciale : créer un programme d'entraînement ----------
     if (action === "programme") {
@@ -171,7 +173,7 @@ Deno.serve(async (req) => {
     contenus.push({ role: "user", parts });
     const rep = await gemini(cle, {
       system_instruction: {                                     // consignes + données personnelles
-        parts: [{ text: `${CONSIGNES}${styleChoisi && !vocal ? "\n" + styleChoisi : ""}${vocal ? CONSIGNES_APPEL : ""}\n\nDate du jour : ${new Date().toISOString().slice(0, 10)}\n\n## Statistiques de Paul\n${stats}\n\n## Documents de Paul\n${texteDocs || "(aucun)"}\n\n## Fiche remplie par Paul\n${texteFiche}\n\n## Programme d'entraînement en cours (JSON)\n${texteProg}` }],
+        parts: [{ text: `${CONSIGNES}${styleChoisi ? "\n" + styleChoisi : ""}${vocal ? CONSIGNES_APPEL : ""}\n\nDate du jour : ${new Date().toISOString().slice(0, 10)}\n\n## Statistiques de Paul\n${stats}\n\n## Documents de Paul\n${texteDocs || "(aucun)"}\n\n## Fiche remplie par Paul\n${texteFiche}\n\n## Programme d'entraînement en cours (JSON)\n${texteProg}` }],
       },
       contents: contenus,
       // Recherche internet seulement à l'écrit : à l'oral elle ralentit trop la réponse

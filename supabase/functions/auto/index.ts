@@ -271,7 +271,7 @@ async function bilan(d: Donnees, type: "semaine" | "mois", auj: Date) {
   // Petit mot du coach (Gemini) : encourageant, avec 2 conseils concrets
   let mot = "";
   try {
-    mot = await gemini(`Tu es le coach santé de Paul (tutoiement, français, bienveillant et motivant).
+    mot = await gemini(`Tu es ${nomDuCoach(d)} coach santé de Paul (tutoiement, français, bienveillant et motivant).
 Voici son bilan ${type === "semaine" ? "de la semaine" : "du mois"} comparé à la période précédente :
 ${texte.join("\n")}
 ${prog ? "Programme d'entraînement : " + prog : ""}
@@ -315,7 +315,7 @@ async function matin(d: Donnees, auj: Date) {
   const al = alertesServeur(D, auj);                          // signaux à surveiller
   const prog = d.programme ? programmeDuJour(d.programme, D.seances, auj) : "";
 
-  const texte = await gemini(`Tu es le coach santé personnel de Paul (tutoiement, français, chaleureux, concret).
+  const texte = await gemini(`Tu es ${nomDuCoach(d)} coach santé personnel de Paul (tutoiement, français, chaleureux, concret).
 Nous sommes le ${JOURS[auj.getUTCDay()]} ${joli(auj)}. Écris son MESSAGE DU MATIN.
 Ses 15 derniers jours (le dernier = aujourd'hui, souvent incomplet) :
 ${lignes.join("\n") || "(pas de données récentes)"}
@@ -407,6 +407,9 @@ function avancementPeriode(prog: any, seances: any[], a: string, b: string) {
     [...sports].some((sp) => memeSport(s.s, sp as string))).length;
   return `objectif « ${prog.objectif} » : ${faites} séance(s) faite(s)${prevues ? ` sur ${prevues} prévue(s)` : ""}.`;
 }
+
+// Début de présentation du coach : « Léo, le » si Paul lui a donné un nom (Paramètres), sinon « le »
+const nomDuCoach = (d: Donnees) => { const n = String(d.fiche?.reglages?.coach?.nom || "").trim(); return n ? `${n}, le` : "le"; };
 
 // Fiche de Paul (page "Profil") + profil Samsung, en texte pour l'IA
 function ficheTexte(d: Donnees) {

@@ -181,9 +181,13 @@ details{margin-top:12px}
 .a-rouge .ico{transform:rotate(135deg)}                            /* combiné « raccroché » */
 /* ---- Page Paramètres ---- */
 #reglages .card{margin-bottom:14px}
+#reglages .r-titre{color:var(--ink)}                              /* titres de carte bien lisibles */
 .r-titre{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:18px;color:var(--ink)}
 .r-bloc{flex-wrap:wrap}                                           /* ligne qui passe à la ligne sur petit écran */
 .r-bloc>span{flex:1 1 160px}
+#noms-idees{flex-wrap:wrap}                                       /* idées de noms : pastilles sur plusieurs lignes */
+#noms-idees button{flex:none;min-height:34px}
+.card .sous button{flex:none}                                     /* une pastille ne se tasse jamais */
 .r-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .r-grille label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
 .r-grille input,.r-ligne select{font:inherit;padding:9px 11px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
@@ -681,6 +685,11 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
 
     <div class="card">
       <h3 class="r-titre"><svg class="ico" style="color:var(--c1)"><use href="#i-bulle"/></svg> Coach</h3>
+      <label class="r-ligne r-bloc"><span><b>Nom du coach</b><br><small>Choisis-le ou touche une idée</small></span>
+        <input name="nomCoach" maxlength="20" placeholder="ex. Léo" style="font:inherit;padding:9px 11px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);width:160px"></label>
+      <div class="sous" id="noms-idees" style="margin-top:0;padding-bottom:8px" aria-label="Idées de noms">
+        <button type="button">Léo</button><button type="button">Maya</button><button type="button">Atlas</button><button type="button">Nova</button><button type="button">Sacha</button><button type="button">Max</button><button type="button">Iris</button>
+      </div>
       <label class="r-ligne"><span><b>Longueur des réponses</b></span>
         <select name="longueur"><option value="courte">Courtes</option><option value="normale">Normales</option><option value="detaillee">Détaillées</option></select></label>
       <label class="r-ligne"><span><b>Ton</b></span>
@@ -892,7 +901,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
 <button id="coach-btn" type="button" aria-label="Ouvrir le coach santé"><svg class="ico"><use href="#i-bulle"/></svg></button>   <!-- bulle ronde -->
 <aside id="coach" hidden aria-label="Coach santé">
   <div class="c-tete">
-    <b>Coach santé</b>
+    <b id="coach-titre">Coach santé</b>   <!-- remplacé par le nom choisi dans Paramètres -->
     <button id="coach-appel" type="button" aria-label="Appeler le coach" title="Appeler le coach"><svg class="ico"><use href="#i-combine"/></svg> Appeler</button>
     <button id="coach-nouv" type="button">Nouvelle discussion</button>   <!-- efface l'historique -->
     <button id="coach-x" type="button" aria-label="Fermer"><svg class="ico"><use href="#i-croix"/></svg></button>    <!-- ferme le panneau -->
@@ -912,7 +921,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
 <div id="appel" hidden role="dialog" aria-label="Appel avec le coach">
   <div class="a-haut">
     <div class="a-avatar" id="a-avatar"><img src="icone-192.png" alt=""></div>   <!-- photo du « contact » : le logo -->
-    <div class="a-nom">Coach Santé</div>
+    <div class="a-nom" id="a-nom">Coach Santé</div>
     <div class="a-etat" id="a-etat">Appel…</div>                                     <!-- Appel… / En ligne · 01:23 -->
   </div>
   <div class="a-texte" id="a-texte"></div>                                           <!-- ce que tu dis / ce qu'il dit -->
@@ -2044,14 +2053,22 @@ const OBJECTIFS = {pas: OBJECTIF_PAS, sommeil: 450, sport: 150, eau: 2};   // va
 // Réglages du compte (rangés dans la fiche, champ "reglages") avec leurs valeurs par défaut
 const REGLAGES_DEFAUT = {obj: {pas: 8000, sport: 150, eau: 2},
   envois: {matin: true, heureMatin: 8, semaine: true, mois: true, alerte: true, delai: 6},
-  coach: {longueur: 'normale', ton: 'bienveillant', internet: true}};
+  coach: {nom: '', longueur: 'normale', ton: 'bienveillant', internet: true}};
 // Fusionne les réglages enregistrés avec les valeurs par défaut (un réglage absent garde sa valeur par défaut)
 const reglages = () => { const r = FICHE.reglages || {};
   return {obj: {...REGLAGES_DEFAUT.obj, ...r.obj}, envois: {...REGLAGES_DEFAUT.envois, ...r.envois}, coach: {...REGLAGES_DEFAUT.coach, ...r.coach}}; };
 // Recopie les objectifs de la fiche dans OBJECTIFS (appelé à chaque lecture / enregistrement de la fiche)
+// Nom donné au coach (Paramètres) ; « Coach » s'il n'en a pas
+const nomCoach = () => (FICHE.reglages?.coach?.nom || '').trim() || 'Coach';
+function afficherNomCoach(){                                    // met le nom partout où le coach apparaît
+  $('coach-titre').textContent = nomCoach() === 'Coach' ? 'Coach santé' : nomCoach();
+  $('a-nom').textContent = nomCoach();
+  $('coach-btn').setAttribute('aria-label', 'Ouvrir la discussion avec ' + nomCoach());
+}
 function appliquerObjectifs(){
   const o = reglages().obj;
   OBJECTIFS.pas = o.pas; OBJECTIFS.sport = o.sport; OBJECTIFS.eau = o.eau;
+  afficherNomCoach();                                          // (appelé au même moment : lecture / enregistrement de la fiche)
   OBJECTIFS.sommeil = FICHE.sommeil ? Math.round(FICHE.sommeil * 60) : 450;   // sommeil visé (fiche), sinon 7 h 30
 }
 let FICHE = {}, PROG = null;                                   // fiche du coach et programme d'entraînement (lus dans la base)   // 8 000 pas, 7 h 30 (en minutes), 150 min/semaine, 2 L
@@ -2324,7 +2341,7 @@ async function carteMatin(){
     if (!m){ $('matin').hidden = true; return; }
     const quand = new Date(m.cree);
     const ajd = isoJour(quand) === isoJour(new Date());
-    $('matin').innerHTML = `<h3>${ic('soleil', 'var(--stress)')}Message du coach · ${ajd ? 'ce matin' : esc(quand.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}))}</h3>
+    $('matin').innerHTML = `<h3>${ic('soleil', 'var(--stress)')}Message ${/^[aeiouyhâéèêîôûAEIOUYHÂÉÈÊÎÔÛ]/.test(nomCoach()) ? 'd\'' : 'de '}${esc(nomCoach())} · ${ajd ? 'ce matin' : esc(quand.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}))}</h3>
       <div class="matin-txt">${miseEnForme(m.texte)}</div>
       <button class="btn sec" type="button" id="matin-rep">Répondre au coach</button>`;
     $('matin').hidden = false;
@@ -3004,7 +3021,7 @@ $('coach-btn').onclick = async () => {
   coachCharge = true;
   try {
     const anciens = await api('/rest/v1/coach_messages?select=role,texte,sources,document,genre,cree&order=id.asc&limit=300');
-    if (!anciens.length) bulle({role: 'model', texte: 'Salut Paul ! Je connais toutes tes statistiques. Pose-moi une question, ou joins un document (analyse de sang, programme…) avec le trombone 📎.'});
+    if (!anciens.length) bulle({role: 'model', texte: 'Salut Paul, c\'est ' + nomCoach() + ' ! Je connais toutes tes statistiques. Pose-moi une question, ou joins un document (analyse de sang, programme…) avec le trombone 📎.'});
     anciens.forEach(bulle);
   } catch(e){ bulle({role: 'model', texte: 'Impossible de lire l\'historique : ' + e.message}); }
   $('coach-q').focus();
@@ -3207,7 +3224,7 @@ async function lancerAppel(){
   appel.debut = Date.now(); majDuree();
   appel.minuteur = setInterval(majDuree, 1000);
   const h = new Date().getHours();
-  const salut = (h < 18 ? 'Salut' : 'Bonsoir') + ' Paul, c\'est ton coach. Je t\'écoute, qu\'est-ce que je peux faire pour toi ?';
+  const salut = (h < 18 ? 'Salut' : 'Bonsoir') + ' Paul, c\'est ' + nomCoach() + ', ton coach. Je t\'écoute, qu\'est-ce que je peux faire pour toi ?';
   etatAppel('parle', esc(salut));
   await parler(salut);
   ecouter();
@@ -3257,6 +3274,7 @@ function sectionReglages(){
   f.heureMatin.innerHTML = [6, 7, 8, 9, 10, 11].map(h => `<option value="${h}">${h} h</option>`).join('');
   for (const k of ['matin', 'semaine', 'mois', 'alerte']) f[k].checked = r.envois[k];
   f.heureMatin.value = r.envois.heureMatin; f.delai.value = r.envois.delai;
+  f.nomCoach.value = r.coach.nom || '';
   f.longueur.value = r.coach.longueur; f.ton.value = r.coach.ton; f.internet.checked = r.coach.internet;
   // Réglages de l'appareil
   const voix = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(x => x.lang.replace('_', '-').startsWith('fr')) : [];
@@ -3272,6 +3290,8 @@ function sectionReglages(){
 }
 if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', () => { if (page === 'reglages') sectionReglages(); });
 
+// Idées de noms : un appui remplit le champ (il reste à enregistrer)
+document.querySelectorAll('#noms-idees button').forEach(b => b.onclick = () => { $('f-reglages').nomCoach.value = b.textContent; });
 // Réglages de l'appareil : appliqués tout de suite (pas besoin d'enregistrer)
 $('r-voix').onchange = e => { try { localStorage.setItem('voix', e.target.value); } catch(er) {} appel.voix = voixFr(); };
 $('r-vitesse').oninput = e => { try { localStorage.setItem('vitesseVoix', e.target.value); } catch(er) {} };
@@ -3292,7 +3312,7 @@ $('f-reglages').addEventListener('submit', async e => {
     obj: {pas: nb(f.pas, 8000), sport: nb(f.sport, 150), eau: nb(f.eau, 2)},
     envois: {matin: f.matin.checked, heureMatin: +f.heureMatin.value, semaine: f.semaine.checked, mois: f.mois.checked,
              alerte: f.alerte.checked, delai: +f.delai.value},
-    coach: {longueur: f.longueur.value, ton: f.ton.value, internet: f.internet.checked}};
+    coach: {nom: f.nomCoach.value.trim().slice(0, 20), longueur: f.longueur.value, ton: f.ton.value, internet: f.internet.checked}};
   $('reglages-msg').textContent = 'Enregistrement…';
   try {
     await sauverFiche({...FICHE, reglages: r, sommeil: nb(f.sommeil, 7.5)});   // garde le reste de la fiche
