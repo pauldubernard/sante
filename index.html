@@ -185,6 +185,13 @@ details{margin-top:12px}
 .r-titre{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:18px;color:var(--ink)}
 .r-bloc{flex-wrap:wrap}                                           /* ligne qui passe à la ligne sur petit écran */
 .r-bloc>span{flex:1 1 160px}
+/* Pastilles de voix : un appui = choisie + extrait joué */
+#r-voix-g h4{margin:10px 0 6px;font-size:13px;color:var(--muted);font-weight:600}
+#r-voix-g .sous{flex-wrap:wrap;margin:0}
+#r-voix-g button{flex:none;min-height:40px;text-align:left;line-height:1.15}
+#r-voix-g button small{font-size:11px;opacity:.75;color:inherit;margin-left:5px}
+#r-voix-g button[aria-pressed=true]{background:var(--activite);color:#000}
+#r-voix-g button.joue::after{content:" ♪"}                          /* l'extrait est en train d'être lu */
 #noms-idees{flex-wrap:wrap}                                       /* idées de noms : pastilles sur plusieurs lignes */
 #noms-idees button{flex:none;min-height:34px}
 .card .sous button{flex:none}                                     /* une pastille ne se tasse jamais */
@@ -712,7 +719,8 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
       <label class="r-ligne"><span><b>Ton</b></span>
         <select name="ton"><option value="bienveillant">Bienveillant</option><option value="motivant">Très motivant</option><option value="direct">Direct, sans détour</option></select></label>
       <label class="r-ligne"><span><b>Recherche sur internet</b><br><small>Plus précis mais un peu plus lent</small></span><input type="checkbox" name="internet" class="r-interrupteur"></label>
-      <label class="r-ligne"><span><b>Voix du coach</b><br><small>Voix Google, ou celle du téléphone</small></span><select id="r-voix-g" aria-label="Voix du coach"></select></label>
+      <div class="r-ligne" style="display:block"><span><b>Voix du coach</b><br><small>Touche une voix : elle est choisie et tu l'entends tout de suite</small></span>
+        <div id="r-voix-g" aria-label="Voix du coach"></div></div>   <!-- pastilles de voix, rangées Homme / Femme -->
       <label class="r-ligne" id="r-voix-tel"><span><b>Voix du téléphone</b><br><small>Utilisée si la limite Google du jour est atteinte</small></span><select id="r-voix" aria-label="Voix du téléphone"></select></label>
       <label class="r-ligne"><span><b>Vitesse de la voix</b></span><input type="range" id="r-vitesse" min="0.8" max="1.4" step="0.05" aria-label="Vitesse de la voix"></label>
       <button class="btn sec" type="button" id="r-essai">Écouter la voix</button>
@@ -3422,10 +3430,14 @@ function sectionReglages(){
   const voix = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(x => x.lang.replace('_', '-').startsWith('fr')) : [];
   let choisie = '', dm = 'derniere'; try { choisie = localStorage.getItem('voix') || ''; dm = localStorage.getItem('demarrage') || 'derniere'; } catch(e) {}
   $('r-voix').innerHTML = '<option value="">Automatique</option>' + voix.map(v => `<option${v.name === choisie ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
-  const vg = voixGoogle(), opt = g => VOIX_GOOGLE.filter(v => v[1] === g)
-    .map(v => `<option value="${v[0]}"${v[0] === vg ? ' selected' : ''}>${v[0]} · ${v[2]}</option>`).join('');
-  $('r-voix-g').innerHTML = `<optgroup label="Homme">${opt('h')}</optgroup><optgroup label="Femme">${opt('f')}</optgroup>
-    <option value=""${vg ? '' : ' selected'}>Voix du téléphone</option>`;
+  // Pastilles de voix : Homme, Femme, puis la voix du téléphone
+  const vg = voixGoogle(), pastille = (val, nom, desc) =>
+    `<button type="button" data-v="${val}" aria-pressed="${val === vg}">${nom}<small>${desc}</small></button>`;
+  const groupe = g => VOIX_GOOGLE.filter(v => v[1] === g).map(v => pastille(v[0], v[0], v[2])).join('');
+  $('r-voix-g').innerHTML = `<h4>Homme</h4><div class="sous">${groupe('h')}</div>
+    <h4>Femme</h4><div class="sous">${groupe('f')}</div>
+    <h4>Autre</h4><div class="sous">${pastille('', 'Voix du téléphone', 'sans internet')}</div>`;
+  $('r-voix-g').querySelectorAll('button').forEach(b => b.onclick = () => choisirVoix(b));
   $('r-vitesse').value = vitesseVoix();
   $('r-demarrage').innerHTML = '<option value="derniere">La dernière ouverte</option>' +
     PAGES.map(([id, t]) => `<option value="${id}"${id === dm ? ' selected' : ''}>${t}</option>`).join('');
@@ -3445,7 +3457,39 @@ if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged
 // Idées de noms : un appui remplit le champ (il reste à enregistrer)
 document.querySelectorAll('#noms-idees button').forEach(b => b.onclick = () => { $('f-reglages').nomCoach.value = b.textContent; });
 // Réglages de l'appareil : appliqués tout de suite (pas besoin d'enregistrer)
-$('r-voix-g').onchange = e => { try { localStorage.setItem('voixGoogle', e.target.value); } catch(er) {} };
+// ---- Choisir une voix en la touchant : elle est enregistrée et un court extrait est lu ----
+const EXTRAIT = 'Salut ! Voici ma voix. On se lance dans ta prochaine séance ?';   // même phrase pour toutes : extrait réutilisable
+let essaiNo = 0;                                                    // numéro de l'essai en cours (un nouvel appui annule le précédent)
+// Récupère l'extrait d'une voix : d'abord dans la mémoire du téléphone (Cache), sinon chez Google (une seule fois par voix)
+async function extraitVoix(voix){
+  const cle = '/extraits-voix/' + voix + '.json';                  // adresse fictive qui sert de clé de rangement
+  let boite = null;
+  try { boite = await caches.open('extraits-voix'); const deja = await boite.match(cle); if (deja) return deja.json(); } catch(e) {}
+  const d = await appelCoach({action: 'voix', question: EXTRAIT, voix});   // demande à Google (compte dans la limite du jour)
+  try { await boite?.put(cle, new Response(JSON.stringify({audio: d.audio, mime: d.mime}))); } catch(e) {}   // gardé pour la prochaine fois
+  return d;
+}
+async function choisirVoix(b){
+  const v = b.dataset.v, no = ++essaiNo;
+  try { localStorage.setItem('voixGoogle', v); } catch(e) {}
+  $('r-voix-g').querySelectorAll('button').forEach(x => { x.setAttribute('aria-pressed', x === b); x.classList.remove('joue'); });
+  taire();                                                          // coupe l'extrait précédent
+  b.classList.add('joue');
+  if (!v){ await parlerTel(EXTRAIT); b.classList.remove('joue'); return; }   // voix du téléphone
+  try {
+    preparerLecteur();
+    const d = await extraitVoix(v);
+    if (no !== essaiNo) return;                                     // une autre voix a été touchée entre-temps
+    const tampon = await decoderSon(d.audio, d.mime);
+    const src = lecteur.ctx.createBufferSource();
+    src.buffer = tampon; src.playbackRate.value = vitesseVoix(); src.connect(lecteur.gain);
+    src.onended = () => { if (lecteur.source === src) lecteur.source = null; b.classList.remove('joue'); };
+    lecteur.source = src; src.start();
+  } catch(err){
+    b.classList.remove('joue');
+    $('r-essai').textContent = 'Voix Google indisponible (' + err.message.slice(0, 60) + ')';
+  }
+}
 $('r-voix').onchange = e => { try { localStorage.setItem('voix', e.target.value); } catch(er) {} appel.voix = voixFr(); };
 $('r-vitesse').oninput = e => { try { localStorage.setItem('vitesseVoix', e.target.value); } catch(er) {} };
 $('r-demarrage').onchange = e => { try { localStorage.setItem('demarrage', e.target.value); } catch(er) {} };
