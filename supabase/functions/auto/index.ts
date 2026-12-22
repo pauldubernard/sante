@@ -490,7 +490,7 @@ async function gemini(consigne: string): Promise<string> {
   throw new Error(derniere);
 }
 
-// Prénom de la personne : celui noté dans Profil, sinon deviné depuis l'e-mail ("paul.dubernard19@..." -> "Paul")
+// Prénom de la personne : celui noté dans Profil, sinon deviné depuis l'e-mail ("prenom.nom42@..." -> "Prenom")
 function prenomDe(fiche: any, email: string) {
   const note = String(fiche?.prenom || "").trim();
   if (note) return note;

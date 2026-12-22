@@ -2085,7 +2085,7 @@ const REGLAGES_DEFAUT = {obj: {pas: 8000, sport: 150, eau: 2},
 const reglages = () => { const r = MOI_FICHE.reglages || FICHE.reglages || {};
   return {obj: {...REGLAGES_DEFAUT.obj, ...r.obj}, envois: {...REGLAGES_DEFAUT.envois, ...r.envois}, coach: {...REGLAGES_DEFAUT.coach, ...r.coach}}; };
 // Recopie les objectifs de la fiche dans OBJECTIFS (appelé à chaque lecture / enregistrement de la fiche)
-// Prénom de la personne connectée : celui du Profil, sinon deviné depuis l'e-mail ("paul.dubernard19@..." -> "Paul")
+// Prénom de la personne connectée : celui du Profil, sinon deviné depuis l'e-mail ("prenom.nom42@..." -> "Prenom")
 function prenom(){
   if (MOI_FICHE.prenom) return MOI_FICHE.prenom;
   const d = (session?.user?.email || '').split('@')[0].split(/[._\-0-9]/)[0];

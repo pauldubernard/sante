@@ -281,7 +281,7 @@ Réponds UNIQUEMENT avec ce JSON :
 
 // -----------------------------------------------------------------------------
 // Prénom de la personne : celui noté dans Profil, sinon deviné depuis l'e-mail
-// ("paul.dubernard19@..." -> "Paul")
+// ("prenom.nom42@..." -> "Prenom")
 // -----------------------------------------------------------------------------
 function prenomDe(fiche: any, email: string) {
   const note = String(fiche?.prenom || "").trim();
