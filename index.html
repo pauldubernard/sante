@@ -2838,7 +2838,13 @@ function miseEnForme(t){
 }
 
 // Ajoute une bulle de message dans le fil
-function bulle(m){
+// Ajoute un message dans la discussion.
+// defil : 'bas'   = descend tout en bas (historique, tes propres messages) ;
+//         'debut' = nouvelle réponse du coach : on montre son DÉBUT pour lire de haut en bas,
+//                   et seulement si tu étais en bas (si tu étais remonté lire, rien ne bouge).
+function bulle(m, defil = 'bas'){
+  const fil = $('coach-fil');
+  const etaitEnBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 80;   // à moins de 80 px du bas ?
   const div = document.createElement('div');
   div.className = 'c-msg ' + m.role;                           // "user" (toi) ou "model" (coach)
   div.innerHTML = (m.genre === 'appel' ? `<div class="c-appel">${ic('combine')} Pendant un appel</div>` : '') +
@@ -2846,8 +2852,10 @@ function bulle(m){
     (m.document ? `<div class="c-doc">${ic('trombone')} ${esc(m.document)}</div>` : '') +
     (m.role === 'model' ? miseEnForme(m.texte) : esc(m.texte).replace(/\n/g, '<br>')) +
     (m.sources?.length ? '<div class="c-src">Sources : ' + m.sources.map(s => `<a href="${esc(s.lien)}" target="_blank" rel="noopener">${esc(s.titre)}</a>`).join(', ') + '</div>' : '');
-  $('coach-fil').appendChild(div);
-  $('coach-fil').scrollTop = $('coach-fil').scrollHeight;    // fait défiler jusqu'en bas
+  fil.appendChild(div);
+  if (defil === 'bas') fil.scrollTop = fil.scrollHeight;       // fait défiler jusqu'en bas
+  else if (etaitEnBas)                                         // 'debut' : haut de la réponse en haut de la zone
+    fil.scrollTop += div.getBoundingClientRect().top - fil.getBoundingClientRect().top - 10;
 }
 
 let coachCharge = false;                                       // historique déjà lu ?
@@ -2919,9 +2927,11 @@ $('coach-f').addEventListener('submit', async e => {
   $('coach-fil').appendChild(attente); $('coach-fil').scrollTop = $('coach-fil').scrollHeight;
   try {
     const rep = await appelCoach({question, stats: resumeCoach(), fichier});
-    bulle({role: 'model', texte: rep.texte, sources: rep.sources});
+    attente.remove();                                          // retiré AVANT d'afficher la réponse (sinon tout se décale)
+    bulle({role: 'model', texte: rep.texte, sources: rep.sources}, 'debut');
   } catch(err){
-    bulle({role: 'model', texte: 'Erreur : ' + err.message});
+    attente.remove();
+    bulle({role: 'model', texte: 'Erreur : ' + err.message}, 'debut');
   } finally {
     attente.remove(); $('coach-env').disabled = false;
   }
@@ -3036,7 +3046,7 @@ async function envoyerOral(texte){
   try { rep = (await appelCoach({question: texte, stats: resumeCoach(), vocal: true})).texte; }
   catch(err){ rep = 'Désolé, je n\'ai pas pu répondre : ' + err.message; }
   if (!appel.actif) return;                                       // tu as raccroché entre-temps
-  if (coachCharge) bulle({role: 'model', texte: rep, genre: 'appel'});
+  if (coachCharge) bulle({role: 'model', texte: rep, genre: 'appel'}, 'debut');
   etatAppel('parle', esc(pourOral(rep)));
   await parler(rep);
   if (appel.actif) ecouter();                                     // à toi de parler
