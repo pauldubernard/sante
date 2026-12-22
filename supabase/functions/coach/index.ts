@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     if (!cle) return json({ erreur: "Clé GEMINI_API_KEY absente des secrets Supabase" }, 500);
 
     // Contenu envoyé par la page
-    const { question, stats, fichier, action, objectif, seances, semaines, precisions, vocal } = await req.json() as {
+    const { question, stats, fichier, action, objectif, seances, semaines, precisions, vocal, voix } = await req.json() as {
       question: string;                                          // texte de la question
       stats: string;                                             // résumé de tes stats calculé par la page
       fichier?: { nom: string; mime: string; data: string };    // document joint (encodé en base64), facultatif
@@ -89,7 +89,13 @@ Deno.serve(async (req) => {
       objectif?: string; seances?: number; semaines?: number;    // réglages du programme demandé
       precisions?: string;                                       // contraintes notées par Paul (facultatif)
       vocal?: boolean;                                           // vrai pendant un « appel » : réponse courte, à lire à voix haute
+      voix?: string;                                             // action "voix" : nom de la voix Google (ex. "Charon")
     };
+    // Action "voix" : transforme un texte en audio avec une voix Google (lecture pendant un appel)
+    if (action === "voix"){
+      if (!question?.trim()) return json({ erreur: "Texte vide" }, 400);
+      return json(await voixGemini(cle, question.slice(0, 1500), voix || "Charon"));   // 1500 caractères max par lecture
+    }
     if (action !== "programme" && !question?.trim() && !fichier) return json({ erreur: "Question vide" }, 400);
 
     // Raccourcis pour lire et écrire dans la base (les règles RLS s'appliquent : seulement TES lignes)
@@ -288,4 +294,36 @@ function prenomDe(fiche: any, email: string) {
   if (note) return note;
   const debut = (email || "").split("@")[0].split(/[._\-0-9]/)[0];   // partie avant le 1er point, tiret ou chiffre
   return debut ? debut[0].toUpperCase() + debut.slice(1).toLowerCase() : "l'utilisateur";
+}
+
+// =====================================================================
+// VOIX GOOGLE : texte -> audio (Gemini TTS). Gratuit dans la limite par jour de la clé.
+// On essaie plusieurs modèles : si l'un est retiré ou au maximum, on passe au suivant.
+// Renvoie { audio: base64, mime: "audio/wav" ou "audio/L16;rate=24000" }.
+// =====================================================================
+const MODELES_VOIX = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"];
+async function voixGemini(cle: string, texte: string, voix: string) {
+  let derniere = "";
+  // Deux écritures du choix de voix existent selon les versions de l'API : on essaie l'une puis l'autre
+  const formes = [{ prebuiltVoiceConfig: { voiceName: voix } }, { voice: voix }];
+  for (const modele of MODELES_VOIX) for (const voiceConfig of formes) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": cle },
+      body: JSON.stringify({
+        // La consigne fixe le ton ; le texte après « : » est lu tel quel
+        contents: [{ role: "user", parts: [{ text: `Lis en français, d'un ton chaleureux et naturel de coach sportif : ${texte}` }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],                                       // on veut du son, pas du texte
+          speechConfig: { voiceConfig },                                       // voix choisie
+        },
+      }),
+    });
+    const d = await r.json().catch(() => ({}));
+    const morceau = d?.candidates?.[0]?.content?.parts?.find((p: any) => p.inlineData)?.inlineData;
+    if (r.ok && morceau?.data) return { audio: morceau.data, mime: morceau.mimeType || "audio/L16;rate=24000", modele };
+    derniere = `${modele} : ${d?.error?.message ?? r.status}`;                  // on garde l'erreur et on essaie le suivant
+    if (r.status === 429 || r.status === 404) break;                           // limite atteinte / modèle absent : inutile d'essayer l'autre écriture
+  }
+  return { erreur: "Voix Google indisponible (" + derniere.slice(0, 200) + ")" };
 }

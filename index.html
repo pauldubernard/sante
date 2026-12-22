@@ -192,7 +192,9 @@ details{margin-top:12px}
 .r-grille label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
 .r-grille input,.r-ligne select{font:inherit;padding:9px 11px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
 .r-ligne{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
-.r-ligne>span{flex:1}
+.r-ligne>span{flex:1 1 9em;min-width:9em}                      /* le texte garde de la place */
+.r-ligne{flex-wrap:wrap}                                          /* sur petit écran, le choix passe dessous */
+.r-ligne select{max-width:100%}
 .r-ligne small{color:var(--muted)}
 .r-ligne input[type=range]{width:140px;accent-color:var(--activite)}
 /* interrupteur façon iOS / Android, fait à partir d'une simple case à cocher */
@@ -455,6 +457,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
     <symbol id="i-envoyer" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></symbol>
     <symbol id="i-telephone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
     <symbol id="i-combine" viewBox="0 0 24 24"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.5a11 11 0 0 0 6.5 6.5l1.5-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></symbol>
+    <symbol id="i-hp" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
     <symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4"/></symbol>
     <symbol id="i-micro-off" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4M3.5 3.5l17 17"/></symbol>
     <symbol id="i-engrenage" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
@@ -709,7 +712,8 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
       <label class="r-ligne"><span><b>Ton</b></span>
         <select name="ton"><option value="bienveillant">Bienveillant</option><option value="motivant">Très motivant</option><option value="direct">Direct, sans détour</option></select></label>
       <label class="r-ligne"><span><b>Recherche sur internet</b><br><small>Plus précis mais un peu plus lent</small></span><input type="checkbox" name="internet" class="r-interrupteur"></label>
-      <label class="r-ligne"><span><b>Voix pendant l'appel</b><br><small>Sur cet appareil</small></span><select id="r-voix" aria-label="Voix"></select></label>
+      <label class="r-ligne"><span><b>Voix du coach</b><br><small>Voix Google, ou celle du téléphone</small></span><select id="r-voix-g" aria-label="Voix du coach"></select></label>
+      <label class="r-ligne" id="r-voix-tel"><span><b>Voix du téléphone</b><br><small>Utilisée si la limite Google du jour est atteinte</small></span><select id="r-voix" aria-label="Voix du téléphone"></select></label>
       <label class="r-ligne"><span><b>Vitesse de la voix</b></span><input type="range" id="r-vitesse" min="0.8" max="1.4" step="0.05" aria-label="Vitesse de la voix"></label>
       <button class="btn sec" type="button" id="r-essai">Écouter la voix</button>
     </div>
@@ -954,6 +958,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   <div class="a-texte" id="a-texte"></div>                                           <!-- ce que tu dis / ce qu'il dit -->
   <div class="a-boutons">
     <button id="a-muet" type="button" class="a-rond"><svg class="ico"><use href="#i-micro"/></svg><span>Muet</span></button>
+    <button id="a-hp" type="button" class="a-rond" aria-pressed="false"><svg class="ico"><use href="#i-hp"/></svg><span>Haut-parleur</span></button>
     <button id="a-couper" type="button" class="a-rond"><svg class="ico"><use href="#i-pouls"/></svg><span>Interrompre</span></button>
     <button id="a-raccrocher" type="button" class="a-rond a-rouge" aria-label="Raccrocher"><svg class="ico"><use href="#i-combine"/></svg></button>
   </div>
@@ -3198,8 +3203,84 @@ function sonnerie(fois){
 const pourOral = t => t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/https?:\/\/\S+/g, '')
   .replace(/[*_#>`|]/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/\s+/g, ' ').trim();
 
-// Lit un texte à voix haute ; la promesse se termine quand il a fini (ou a été interrompu)
-function parler(texte){
+// ---------------------------------------------------------------
+// VOIX GOOGLE (Gemini) : le serveur renvoie un fichier son, joué ici.
+// Avantages : vraies voix d'homme et de femme, et volume réglable (bouton Haut-parleur).
+// Si ça échoue (limite du jour atteinte, pas de réseau), on reprend la voix du téléphone.
+// ---------------------------------------------------------------
+const VOIX_GOOGLE = [   // [nom Google, genre, description]
+  ['Charon', 'h', 'posée, claire'], ['Orus', 'h', 'ferme'], ['Puck', 'h', 'enjouée'], ['Fenrir', 'h', 'énergique'],
+  ['Iapetus', 'h', 'nette'], ['Algieba', 'h', 'douce'], ['Alnilam', 'h', 'assurée'], ['Algenib', 'h', 'grave, rauque'],
+  ['Rasalgethi', 'h', 'pédagogue'], ['Schedar', 'h', 'calme'], ['Achird', 'h', 'amicale'], ['Sadaltager', 'h', 'experte'],
+  ['Umbriel', 'h', 'détendue'], ['Zubenelgenubi', 'h', 'décontractée'], ['Sadachbia', 'h', 'vive'], ['Enceladus', 'h', 'soufflée'],
+  ['Kore', 'f', 'ferme'], ['Aoede', 'f', 'légère'], ['Leda', 'f', 'jeune'], ['Zephyr', 'f', 'lumineuse'],
+  ['Sulafat', 'f', 'chaleureuse'], ['Despina', 'f', 'douce'], ['Callirrhoe', 'f', 'détendue'], ['Autonoe', 'f', 'vive'],
+  ['Erinome', 'f', 'claire'], ['Laomedeia', 'f', 'enjouée'], ['Achernar', 'f', 'tendre'], ['Gacrux', 'f', 'mûre'],
+  ['Pulcherrima', 'f', 'directe'], ['Vindemiatrix', 'f', 'apaisante'],
+];
+const voixGoogle = () => { try { return localStorage.getItem('voixGoogle') ?? 'Charon'; } catch(e) { return 'Charon'; } };  // '' = voix du téléphone
+const hautParleur = () => { try { return localStorage.getItem('hautParleur') === '1'; } catch(e) { return false; } };
+const lecteur = {ctx: null, gain: null, source: null};           // le « lecteur audio » de la page
+
+// Prépare le lecteur (doit être fait après un appui : règle des navigateurs)
+function preparerLecteur(){
+  if (!lecteur.ctx){
+    lecteur.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    lecteur.gain = lecteur.ctx.createGain();                     // bouton de volume logiciel
+    lecteur.gain.connect(lecteur.ctx.destination);
+  }
+  lecteur.ctx.resume();
+  lecteur.gain.gain.value = hautParleur() ? 3 : 1;               // Haut-parleur : volume × 3
+}
+
+// Transforme la réponse du serveur (base64) en son jouable
+async function decoderSon(b64, mime){
+  const octets = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  if (/wav|mpeg|mp3|ogg/i.test(mime)) return lecteur.ctx.decodeAudioData(octets.buffer);   // fichier complet : le navigateur sait le lire
+  // Sinon : PCM brut 16 bits (L16), 24 000 échantillons par seconde, mono
+  const taux = +(mime.match(/rate=(\d+)/)?.[1] || 24000);
+  const n = octets.length >> 1, vue = new DataView(octets.buffer);
+  const tampon = lecteur.ctx.createBuffer(1, n, taux);
+  const canal = tampon.getChannelData(0);
+  for (let i = 0; i < n; i++) canal[i] = vue.getInt16(i * 2, true) / 32768;   // entier -> nombre entre -1 et 1
+  return tampon;
+}
+
+// Lit un texte avec une voix Google ; renvoie false si ça n'a pas marché (on passera à la voix du téléphone)
+async function parlerGoogle(texte, voix){
+  try {
+    preparerLecteur();
+    const d = await appelCoach({action: 'voix', question: texte, voix});
+    const tampon = await decoderSon(d.audio, d.mime);
+    return await new Promise(fini => {
+      const src = lecteur.ctx.createBufferSource();
+      src.buffer = tampon;
+      src.playbackRate.value = vitesseVoix();                    // vitesse choisie dans Paramètres
+      src.connect(lecteur.gain);
+      src.onended = () => { lecteur.source = null; fini(true); };
+      lecteur.source = src;
+      src.start();
+    });
+  } catch(e){ console.warn('Voix Google indisponible :', e.message); return false; }
+}
+// Arrête toute voix en cours (Google ou téléphone)
+function taire(){
+  try { lecteur.source?.stop(); } catch(e) {}
+  lecteur.source = null;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+// Lit un texte à voix haute : voix Google d'abord, voix du téléphone en secours
+async function parler(texte){
+  const t = pourOral(texte);
+  if (!t) return;
+  if (voixGoogle() && await parlerGoogle(t, voixGoogle())) return;
+  if (appel.actif === false && appel.etat !== 'essai') return;    // raccroché pendant le chargement
+  return parlerTel(texte);
+}
+
+// Lit un texte avec la voix du téléphone ; la promesse se termine quand il a fini (ou a été interrompu)
+function parlerTel(texte){
   return new Promise(fini => {
     speechSynthesis.cancel();                                     // arrête une lecture précédente
     // Chrome coupe parfois les longs textes : on lit phrase par phrase
@@ -3266,6 +3347,8 @@ async function lancerAppel(){
     alert('L\'appel vocal a besoin de Chrome (sur ton téléphone ou ton PC).'); return;
   }
   Object.assign(appel, {actif: true, muet: false});
+  preparerLecteur();                                              // ici, juste après ton appui : autorisé à jouer du son
+  $('a-hp').classList.toggle('actif', hautParleur()); $('a-hp').setAttribute('aria-pressed', hautParleur());
   appel.voix = voixFr();
   $('a-muet').classList.remove('actif');
   $('a-etat').textContent = 'Appel…';
@@ -3287,7 +3370,7 @@ async function lancerAppel(){
 function raccrocher(){
   appel.actif = false;
   try { appel.reco?.abort(); } catch(e) {}
-  speechSynthesis.cancel();
+  taire();
   clearInterval(appel.minuteur);
   appel.verrou?.release?.(); appel.verrou = null;
   $('appel').hidden = true;
@@ -3295,7 +3378,13 @@ function raccrocher(){
 
 $('coach-appel').onclick = lancerAppel;
 $('a-raccrocher').onclick = raccrocher;
-$('a-couper').onclick = () => { speechSynthesis.cancel(); };      // coupe la parole du coach -> il t'écoute
+$('a-couper').onclick = () => { taire(); };                       // coupe la parole du coach -> il t'écoute
+$('a-hp').onclick = () => {                                       // Haut-parleur : volume du coach × 3 (voix Google)
+  const oui = !hautParleur();
+  try { localStorage.setItem('hautParleur', oui ? '1' : '0'); } catch(e) {}
+  $('a-hp').classList.toggle('actif', oui); $('a-hp').setAttribute('aria-pressed', oui);
+  if (lecteur.gain) lecteur.gain.gain.value = oui ? 3 : 1;        // s'applique tout de suite, même en pleine phrase
+};
 $('a-muet').onclick = () => {                                     // coupe / rallume ton micro
   appel.muet = !appel.muet;
   $('a-muet').classList.toggle('actif', appel.muet);
@@ -3333,6 +3422,10 @@ function sectionReglages(){
   const voix = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(x => x.lang.replace('_', '-').startsWith('fr')) : [];
   let choisie = '', dm = 'derniere'; try { choisie = localStorage.getItem('voix') || ''; dm = localStorage.getItem('demarrage') || 'derniere'; } catch(e) {}
   $('r-voix').innerHTML = '<option value="">Automatique</option>' + voix.map(v => `<option${v.name === choisie ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
+  const vg = voixGoogle(), opt = g => VOIX_GOOGLE.filter(v => v[1] === g)
+    .map(v => `<option value="${v[0]}"${v[0] === vg ? ' selected' : ''}>${v[0]} · ${v[2]}</option>`).join('');
+  $('r-voix-g').innerHTML = `<optgroup label="Homme">${opt('h')}</optgroup><optgroup label="Femme">${opt('f')}</optgroup>
+    <option value=""${vg ? '' : ' selected'}>Voix du téléphone</option>`;
   $('r-vitesse').value = vitesseVoix();
   $('r-demarrage').innerHTML = '<option value="derniere">La dernière ouverte</option>' +
     PAGES.map(([id, t]) => `<option value="${id}"${id === dm ? ' selected' : ''}>${t}</option>`).join('');
@@ -3352,15 +3445,18 @@ if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged
 // Idées de noms : un appui remplit le champ (il reste à enregistrer)
 document.querySelectorAll('#noms-idees button').forEach(b => b.onclick = () => { $('f-reglages').nomCoach.value = b.textContent; });
 // Réglages de l'appareil : appliqués tout de suite (pas besoin d'enregistrer)
+$('r-voix-g').onchange = e => { try { localStorage.setItem('voixGoogle', e.target.value); } catch(er) {} };
 $('r-voix').onchange = e => { try { localStorage.setItem('voix', e.target.value); } catch(er) {} appel.voix = voixFr(); };
 $('r-vitesse').oninput = e => { try { localStorage.setItem('vitesseVoix', e.target.value); } catch(er) {} };
 $('r-demarrage').onchange = e => { try { localStorage.setItem('demarrage', e.target.value); } catch(er) {} };
-$('r-essai').onclick = () => {                                   // fait entendre la voix choisie
-  if (!('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance('Salut ' + prenom() + ', voici ma voix pendant nos appels.');
-  u.lang = 'fr-FR'; u.rate = vitesseVoix(); const v = voixFr(); if (v) u.voice = v;
-  speechSynthesis.speak(u);
+$('r-essai').onclick = async () => {                             // fait entendre la voix choisie
+  taire(); appel.voix = voixFr();
+  const b = $('r-essai'); b.disabled = true; b.textContent = 'Chargement…';
+  appel.etat = 'essai';
+  const t = 'Salut ' + prenom() + ', c\'est ' + nomCoach() + '. Voici ma voix pendant nos appels.';
+  const ok = voixGoogle() ? await parlerGoogle(t, voixGoogle()) : false;
+  if (!ok){ if (voixGoogle()) b.textContent = 'Voix Google indisponible, voix du téléphone…'; await parlerTel(t); }
+  appel.etat = ''; b.disabled = false; b.textContent = 'Écouter la voix';
 };
 
 // Réglages du compte : enregistrés dans la fiche (le serveur les lit pour les e-mails et le coach)
