@@ -235,6 +235,10 @@ body.ami #sous-onglets button[data-p=profil],body.ami #sous-onglets button[data-
 .c-doc{font-size:12px;opacity:.85;margin-bottom:4px}                           /* "📎 nom du document" */
 .c-attente{align-self:flex-start;color:var(--muted);font-size:14px}            /* "Le coach réfléchit…" */
 #coach-f{display:flex;gap:6px;align-items:flex-end;padding:10px;border-top:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+/* Dictaphone : le bouton micro devient rouge et pulse pendant qu'il écoute */
+#coach-dicte{background:transparent;color:var(--ink)}
+#coach-dicte[aria-pressed=true]{background:#ff3b30;color:#fff;animation:dicte 1.2s ease-in-out infinite}
+@keyframes dicte{50%{box-shadow:0 0 0 7px rgba(255,59,48,.25)}}
 #coach-q{flex:1;resize:none;border:0;border-radius:18px;padding:9px 13px;background:var(--bg);color:var(--ink);font:inherit;max-height:120px}
 #coach-f .rond{width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;flex:none;display:grid;place-items:center;font-size:18px}
 #coach-pj{background:var(--bg);color:var(--ink)}                               /* bouton trombone */
@@ -951,6 +955,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
     <label class="rond" id="coach-pj" title="Joindre un document (PDF, photo, texte)"><svg class="ico"><use href="#i-trombone"/></svg>
       <input type="file" id="coach-fichier" accept=".pdf,image/*,.txt,.csv" hidden></label>
     <textarea id="coach-q" rows="1" placeholder="Pose ta question…"></textarea>
+    <button class="rond" id="coach-dicte" type="button" aria-label="Dicter" title="Dicter (parle, le texte s'écrit)" aria-pressed="false"><svg class="ico"><use href="#i-micro"/></svg></button>
     <button class="rond" id="coach-env" type="submit" aria-label="Envoyer"><svg class="ico"><use href="#i-envoyer"/></svg></button>
   </form>
 </aside>
@@ -3132,8 +3137,43 @@ async function appelFonction(nom, corps, essai = 1){
   return d;
 }
 
+// ---------------------------------------------------------------
+// DICTAPHONE : appui sur le micro -> tu parles, le texte s'écrit dans la zone ; nouvel appui -> arrêt.
+// Le texte n'est PAS envoyé tout seul : tu peux le relire et le corriger avant d'appuyer sur Envoyer.
+// Utilise la reconnaissance vocale de Chrome (gratuite).
+// ---------------------------------------------------------------
+const dicte = {reco: null, avant: ''};                            // reco = écoute en cours ; avant = texte déjà tapé
+function arreterDictee(){
+  if (dicte.reco){ const r = dicte.reco; dicte.reco = null; try { r.stop(); } catch(e) {} }
+  $('coach-dicte').setAttribute('aria-pressed', 'false');
+}
+$('coach-dicte').onclick = () => {
+  if (dicte.reco) return arreterDictee();                          // 2e appui : on arrête
+  if (!Reco){ alert('La dictée a besoin de Chrome (sur ton téléphone ou ton PC).'); return; }
+  const r = new Reco();
+  r.lang = 'fr-FR';
+  r.continuous = true;                                             // continue même après une pause
+  r.interimResults = true;                                         // affiche les mots pendant que tu parles
+  dicte.avant = $('coach-q').value ? $('coach-q').value.replace(/\s*$/, ' ') : '';   // on ajoute à la suite de ce qui est déjà écrit
+  r.onresult = e => {
+    let t = '';
+    for (const res of e.results) t += res[0].transcript;           // tout ce qui a été dit depuis l'appui
+    t = t.trim();
+    if (t && (!dicte.avant || /[.!?]\s*$/.test(dicte.avant))) t = t[0].toUpperCase() + t.slice(1);   // majuscule en début de phrase
+    const q = $('coach-q');
+    q.value = dicte.avant + t;
+    q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 120) + 'px';   // la zone grandit avec le texte (120 px max)
+  };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') alert('Autorise le micro pour cette page (icône du cadenas à côté de l\'adresse).'); };
+  r.onend = () => { if (dicte.reco === r) arreterDictee(); };       // Chrome s'est arrêté seul (long silence)
+  dicte.reco = r;
+  $('coach-dicte').setAttribute('aria-pressed', 'true');
+  try { r.start(); } catch(e) { arreterDictee(); }
+};
+
 // Envoi d'une question
 $('coach-f').addEventListener('submit', async e => {
+  arreterDictee();                                                 // envoyer arrête la dictée
   e.preventDefault();
   const question = $('coach-q').value.trim();
   if (!question && !coachFichier) return;                      // rien à envoyer
