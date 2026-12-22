@@ -157,6 +157,35 @@ details{margin-top:12px}
   background:var(--card);border-radius:22px;box-shadow:0 10px 40px rgb(0 0 0/.3);display:flex;flex-direction:column;overflow:hidden}
 #coach[hidden]{display:none}
 /* ---- Écran d'appel (plein écran, sombre, comme un vrai téléphone) ---- */
+/* ---- Page de détail ---- */
+#detail{position:fixed;inset:0;z-index:45;overflow-y:auto;background:var(--bg);padding:max(12px,env(safe-area-inset-top)) 14px 40px;
+  display:flex;flex-direction:column;gap:12px}
+#detail[hidden]{display:none}
+#detail>*{flex:none}                                              /* aucun bloc ne s'écrase */
+.d-tete h2::before{display:none}
+@media(min-width:900px){#detail{padding-left:calc(50% - 420px);padding-right:calc(50% - 420px)}}   /* centré sur PC */
+.d-tete{display:flex;align-items:center;gap:10px}
+.d-tete h2{margin:0;font-size:22px;display:flex;align-items:center;gap:8px}
+.d-rond{width:40px;height:40px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:22px;cursor:pointer;display:grid;place-items:center;flex:none}
+.d-rond:disabled{opacity:.3}
+.d-vues{margin:0}.d-vues button{flex:1}
+.d-vues button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.d-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
+.d-resume b{display:block;font-size:40px;line-height:1.1;margin:2px 0}
+.d-resume small{color:var(--muted)}
+.d-resume .haut{color:var(--activite)}.d-resume .bas{color:var(--coeur)}
+.d-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.d-stats .card{padding:12px 14px}.d-stats .card small{color:var(--muted);display:block}.d-stats .card b{font-size:20px}
+.d-liste{list-style:none;margin:0;padding:0}
+.d-liste li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--rule)}
+.d-liste li:first-child{border-top:0}
+.d-liste small{color:var(--muted)}
+.d-barre{height:10px;border-radius:6px;background:var(--rule);overflow:hidden;display:flex}
+.d-barre i{display:block;height:100%}
+#auj .card{cursor:pointer;transition:transform .12s}                 /* cadres de l'Accueil : on peut les toucher */
+#auj .card:active{transform:scale(.97)}
+#auj .card h3::after{content:"›";margin-left:auto;color:var(--muted);font-size:20px;line-height:1}   /* petite flèche : « ouvrir » */
+#auj .card h3{display:flex;align-items:center}
 #appel{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
   padding:max(48px,env(safe-area-inset-top)) 24px max(40px,env(safe-area-inset-bottom));
   background:linear-gradient(160deg,#0f3d2e,#0b1f2a 60%,#05080c);color:#fff;text-align:center}
@@ -468,6 +497,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
     <symbol id="i-envoyer" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></symbol>
     <symbol id="i-telephone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
     <symbol id="i-combine" viewBox="0 0 24 24"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.5a11 11 0 0 0 6.5 6.5l1.5-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></symbol>
+    <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-hp" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
     <symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4"/></symbol>
     <symbol id="i-micro-off" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4M3.5 3.5l17 17"/></symbol>
@@ -962,6 +992,27 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
 </div>  <!-- fin de #contenu -->
 
 <!-- Écran d'appel : ressemble à un appel téléphonique, mais tout passe par internet (aucun numéro) -->
+<!-- Page de détail d'une mesure (ouverte en touchant un cadre de l'Accueil) -->
+<div id="detail" hidden role="dialog" aria-label="Détail">
+  <div class="d-tete">
+    <button type="button" id="d-retour" class="d-rond" aria-label="Retour"><svg class="ico"><use href="#i-retour"/></svg></button>
+    <h2 id="d-titre"></h2>
+  </div>
+  <div class="sous d-vues" id="d-vues">                     <!-- Jour / Semaine / Mois / Année -->
+    <button type="button" data-v="j">Jour</button><button type="button" data-v="s">Semaine</button>
+    <button type="button" data-v="m">Mois</button><button type="button" data-v="a">Année</button>
+  </div>
+  <div class="d-nav">
+    <button type="button" id="d-prec" class="d-rond" aria-label="Période précédente">‹</button>
+    <span id="d-periode"></span>
+    <button type="button" id="d-suiv" class="d-rond" aria-label="Période suivante">›</button>
+  </div>
+  <div class="card d-resume" id="d-resume"></div>           <!-- grand chiffre + comparaison -->
+  <div class="card"><div class="chart" id="d-graphe"></div><p class="avis" id="d-legende" style="margin:6px 0 0"></p></div>
+  <div class="d-stats" id="d-stats"></div>                  <!-- petites cases : moyenne, min, max, record... -->
+  <div id="d-plus"></div>                                   <!-- blocs propres à la mesure (séances, phases du sommeil...) -->
+</div>
+
 <div id="appel" hidden role="dialog" aria-label="Appel avec le coach">
   <div class="a-haut">
     <div class="a-avatar" id="a-avatar"><img src="icone-192.png" alt=""></div>   <!-- photo du « contact » : le logo -->
@@ -1063,8 +1114,8 @@ function graphe(el, cfg){
     } else if (s.type === 'ligne'){
       let d = '';                                             // chemin SVG ("M" = aller à, "L" = tracer jusqu'à)
       s.v.forEach((v,i) => { if (v != null) d += (d ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); });
-      svg += `<path d="${d}" fill="none" stroke="${s.coul}" stroke-width="2" stroke-linejoin="round"/>`;
-      if (n < 60) s.v.forEach((v,i) => { if (v != null) svg += `<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="${s.coul}" stroke="var(--bg)" stroke-width="1.5"/>`; }); // points si peu de données
+      svg += `<path d="${d}" fill="none" stroke="${s.coul}" stroke-width="2" stroke-linejoin="round"${s.pointille ? ' stroke-dasharray="5 4"' : ''}/>`;   // pointillé : ligne d'objectif
+      if (n < 60 && !s.sansPoints) s.v.forEach((v,i) => { if (v != null) svg += `<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="${s.coul}" stroke="var(--bg)" stroke-width="1.5"/>`; }); // points si peu de données
     } else if (s.type === 'point'){
       s.v.forEach((v,i) => { if (v != null) svg += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${s.coul}" fill-opacity=".8" stroke="var(--bg)" stroke-width="1"/>`; });
     }
@@ -1749,11 +1800,261 @@ function aujourdhui(){
     [repas.prot != null && `prot. ${repas.prot} g`, repas.gluc != null && `gluc. ${repas.gluc} g`, repas.lip != null && `lip. ${repas.lip} g`].filter(Boolean).join(' · ')]);
   if (eau) cartes.push(['var(--eau)', 'Hydratation', String(eau.l).replace('.', ',') + ' L', 'eau bue']);
   $('auj').innerHTML =
-    `<div class="card grand">${anneau(pasJ / OBJECTIFS.pas, 'var(--activite)', nf(pasJ), 'sur ' + nf(OBJECTIFS.pas))}
+    `<div class="card grand" data-mesure="pas">${anneau(pasJ / OBJECTIFS.pas, 'var(--activite)', nf(pasJ), 'sur ' + nf(OBJECTIFS.pas))}
        <div><h3>${ic('pas', 'var(--activite)')}Pas</h3>
        <b>${Math.round(pasJ / OBJECTIFS.pas * 100)} %</b>
        <small>${pasJ >= OBJECTIFS.pas ? 'Objectif atteint, bravo !' : 'encore ' + nf(OBJECTIFS.pas - pasJ) + ' pas pour l\'objectif'}</small></div></div>` +
-    cartes.map(([coul, t, v, d]) => `<div class="card"><h3>${ic(ICONES_JOUR[t] || 'pouls', coul)}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
+    cartes.map(([coul, t, v, d]) => `<div class="card" data-mesure="${MESURE_DE[t] || ''}"><h3>${ic(ICONES_JOUR[t] || 'pouls', coul)}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
+}
+
+// ===================================================================
+// PAGES DE DÉTAIL : un cadre de l'Accueil -> sa page (Jour / Semaine / Mois / Année)
+// ===================================================================
+const MESURE_DE = {'Cœur': 'coeur', 'Calories actives': 'kcal', 'Minutes actives': 'min', 'Sport': 'sport', 'Nuit dernière': 'nuit',
+  'Énergie': 'energie', 'Score de sommeil': 'score', 'Alimentation': 'repas', 'Hydratation': 'eau'};   // titre du cadre -> mesure
+const hmin = m => m == null ? '–' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0');   // 95 -> "1 h 35"
+const dureeNuit = n => n.profond + n.rem + n.leger;                    // minutes réellement dormies
+// Chaque mesure : où lire la valeur d'un jour, comment l'afficher, comment cumuler
+//   val(jour iso) -> nombre ou null ; cumul 'somme' (on additionne sur la période) ou 'moyenne'
+const MESURES = {
+  pas:    {titre: 'Pas', ico: 'pas', coul: 'var(--activite)', unite: 'pas', cumul: 'somme', type: 'barre',
+           val: j => D.pas.find(x => x.d === j)?.p ?? null, fmt: v => nf(v), obj: () => OBJECTIFS.pas,
+           aide: 'Repère : 8 000 à 10 000 pas par jour réduisent nettement les risques pour le cœur.'},
+  kcal:   {titre: 'Calories actives', ico: 'flamme', coul: 'var(--activite)', unite: 'kcal', cumul: 'somme', type: 'barre',
+           val: j => D.pas.find(x => x.d === j)?.kcal ?? null, fmt: v => nf(v) + ' kcal',
+           aide: 'Calories dépensées en bougeant (marche et sport), en plus de celles du repos.'},
+  min:    {titre: 'Minutes actives', ico: 'chrono', coul: 'var(--activite)', unite: 'min', cumul: 'somme', type: 'barre',
+           val: j => D.pas.find(x => x.d === j)?.min ?? null, fmt: v => nf(v) + ' min', obj: () => Math.round(OBJECTIFS.sport / 7),
+           aide: 'Marche soutenue (plus de 60 pas par minute). L\'OMS conseille 150 min d\'activité modérée par semaine.'},
+  coeur:  {titre: 'Cœur', ico: 'coeur', coul: 'var(--coeur)', unite: 'BPM', cumul: 'moyenne', type: 'ligne',
+           val: j => D.bpm_jour.find(x => x.d === j)?.moy ?? null, fmt: v => Math.round(v) + ' BPM',
+           aide: 'Moyenne de la journée. Le minimum (souvent la nuit) reflète ta forme : plus il est bas, mieux le cœur récupère.'},
+  sport:  {titre: 'Sport', ico: 'haltere', coul: 'var(--sport)', unite: 'min', cumul: 'somme', type: 'barre',
+           val: j => { const t = D.seances.filter(x => x.t.startsWith(j)); return t.length ? t.reduce((a, x) => a + x.min, 0) : 0; },
+           fmt: v => hmin(v), aide: 'Minutes de séances enregistrées par la montre.'},
+  nuit:   {titre: 'Sommeil', ico: 'lune', coul: 'var(--sommeil)', unite: 'min', cumul: 'moyenne', type: 'barre',
+           val: j => { const n = D.sommeil.find(x => x.d === j); return n ? dureeNuit(n) : null; }, fmt: v => hmin(v),
+           obj: () => FICHE.sommeil ? Math.round(FICHE.sommeil * 60) : OBJECTIFS.sommeil,   // objectif en minutes
+           aide: 'Entre 7 h et 9 h par nuit conseillées pour un adulte. La nuit est datée du jour du réveil.'},
+  energie:{titre: 'Énergie', ico: 'eclair', coul: 'var(--stress)', unite: '/100', cumul: 'moyenne', type: 'ligne',
+           val: j => D.energie.find(x => x.d === j)?.v ?? null, fmt: v => Math.round(v) + ' / 100',
+           aide: 'Score du matin de Samsung : sommeil, cœur au repos et activité de la veille. 70 et plus : en forme.'},
+  score:  {titre: 'Score de sommeil', ico: 'etoile', coul: 'var(--sommeil)', unite: '/100', cumul: 'moyenne', type: 'ligne',
+           val: j => D.sommeil.find(x => x.d === j)?.score ?? null, fmt: v => Math.round(v) + ' / 100',
+           aide: 'Score Samsung : durée, régularité, sommeil profond et réveils. 80 et plus : excellente nuit.'},
+  repas:  {titre: 'Alimentation', ico: 'repas', coul: 'var(--nutri)', unite: 'kcal', cumul: 'moyenne', type: 'barre',
+           val: j => D.nutrition.find(x => x.d === j)?.kcal ?? null, fmt: v => nf(v) + ' kcal', aide: 'Calories notées dans Samsung Health.'},
+  eau:    {titre: 'Hydratation', ico: 'goutte', coul: 'var(--eau)', unite: 'L', cumul: 'moyenne', type: 'barre',
+           val: j => D.hydratation.find(x => x.d === j)?.l ?? null, fmt: v => String(Math.round(v * 10) / 10).replace('.', ',') + ' L',
+           obj: () => OBJECTIFS.eau, aide: 'Environ 1,5 à 2 L d\'eau par jour, plus quand tu fais du sport.'},
+};
+const DET = {m: null, vue: 's', ref: null};          // mesure ouverte, vue (j/s/m/a), jour de référence de la période
+
+// Bornes de la période affichée : [a ; b] (dates) pour la vue et le jour de référence
+function bornesDetail(){
+  const r = new Date(DET.ref), a = new Date(r), b = new Date(r);
+  if (DET.vue === 's'){ a.setDate(r.getDate() - (r.getDay() + 6) % 7); b.setTime(a.getTime()); b.setDate(a.getDate() + 6); }   // lundi -> dimanche
+  if (DET.vue === 'm'){ a.setDate(1); b.setMonth(r.getMonth() + 1, 0); }                                                    // 1er -> dernier jour du mois
+  if (DET.vue === 'a'){ a.setMonth(0, 1); b.setMonth(11, 31); }                                                             // 1er janvier -> 31 décembre
+  return [a, b];
+}
+// Jours (iso) entre deux dates incluses
+const joursEntre = (a, b) => { const t = []; for (const x = new Date(a); x <= b; x.setDate(x.getDate() + 1)) t.push(isoJour(x)); return t; };
+// Cumul d'une liste de valeurs selon la mesure (somme ou moyenne), en ignorant les jours vides
+function cumuler(M, vals){ const v = vals.filter(x => x != null); if (!v.length) return null; return M.cumul === 'somme' ? v.reduce((a, b) => a + b, 0) : moyenne(v); }
+
+function ouvrirDetail(m){
+  if (!MESURES[m]) return;
+  DET.m = m; DET.ref = new Date(jourVu); DET.vue = (m === 'coeur' || m === 'sport' || m === 'nuit') ? 'j' : 's';   // le jour même d'abord pour ces 3
+  $('detail').hidden = false; document.body.style.overflow = 'hidden';
+  history.pushState({detail: m}, '');                                  // le bouton « retour » du téléphone ferme la page
+  dessinerDetail();
+}
+function fermerDetail(){ $('detail').hidden = true; document.body.style.overflow = ''; DET.m = null; }
+$('d-retour').onclick = () => history.back();                          // retour = comme le bouton du téléphone
+window.addEventListener('popstate', () => { if (DET.m) fermerDetail(); });
+$('d-vues').querySelectorAll('button').forEach(b => b.onclick = () => { DET.vue = b.dataset.v; dessinerDetail(); });
+$('d-prec').onclick = () => deplacerDetail(-1);
+$('d-suiv').onclick = () => deplacerDetail(1);
+// Recule ou avance d'une période (1 jour, 1 semaine, 1 mois ou 1 an)
+function deplacerDetail(k){
+  const r = DET.ref;
+  if (DET.vue === 'j') r.setDate(r.getDate() + k);
+  if (DET.vue === 's') r.setDate(r.getDate() + 7 * k);
+  if (DET.vue === 'm') r.setMonth(r.getMonth() + k, 1);
+  if (DET.vue === 'a') r.setFullYear(r.getFullYear() + k, 0, 1);
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  if (r > auj) DET.ref = auj;                                          // jamais dans le futur
+  dessinerDetail();
+}
+// Clic sur un cadre de l'Accueil
+$('auj').addEventListener('click', e => { const c = e.target.closest('[data-mesure]'); if (c && c.dataset.mesure) ouvrirDetail(c.dataset.mesure); });
+
+function dessinerDetail(){
+  const M = MESURES[DET.m];
+  $('d-titre').innerHTML = ic(M.ico, M.coul) + esc(M.titre);
+  $('d-vues').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === DET.vue));
+  const [a, b] = DET.vue === 'j' ? [new Date(DET.ref), new Date(DET.ref)] : bornesDetail();
+  const auj = new Date(); auj.setHours(0, 0, 0, 0);
+  $('d-suiv').disabled = b >= auj;                                     // pas de période future
+  // Titre de la période
+  const JL = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  $('d-periode').textContent = DET.vue === 'j' ? JL[a.getDay()] + ' ' + fmtJour(a) : DET.vue === 's' ? 'du ' + a.getDate() + ' ' + MOIS[a.getMonth()] + ' au ' + fmtJour(b)
+    : DET.vue === 'm' ? MOIS_LONGS[a.getMonth()] + ' ' + a.getFullYear() : String(a.getFullYear());
+  // Valeurs de la période, et de la période d'avant (même durée) pour comparer
+  const jours = joursEntre(a, b > auj ? auj : b);
+  const vals = jours.map(M.val);
+  const total = cumuler(M, vals);
+  const duree = Math.round((b - a) / 864e5) + 1;
+  const pa = new Date(a), pb = new Date(a); pa.setDate(a.getDate() - duree); pb.setDate(a.getDate() - 1);
+  if (DET.vue === 'm'){ pa.setTime(new Date(a.getFullYear(), a.getMonth() - 1, 1)); pb.setTime(new Date(a.getFullYear(), a.getMonth(), 0)); }
+  if (DET.vue === 'a'){ pa.setTime(new Date(a.getFullYear() - 1, 0, 1)); pb.setTime(new Date(a.getFullYear() - 1, 11, 31)); }
+  const avant = cumuler(M, joursEntre(pa, pb).map(M.val));
+  const remplis = vals.filter(v => v != null && !(M.cumul === 'somme' && v === 0 && DET.m !== 'sport'));
+  // --- Résumé : grand chiffre + évolution ---
+  const nomP = {j: 'la veille', s: 'la semaine d\'avant', m: 'le mois d\'avant', a: 'l\'année d\'avant'}[DET.vue];
+  // Comparaison : pour un total (pas, calories...), on compare la MOYENNE PAR JOUR, sinon une semaine
+  // commencée (2 jours) paraîtrait toujours plus faible que la semaine complète d'avant
+  let cA = total, cB = avant;
+  if (M.cumul === 'somme' && DET.vue !== 'j'){
+    const vb = joursEntre(pa, pb).map(M.val).filter(v => v != null && !(v === 0 && DET.m !== 'sport'));
+    cA = remplis.length ? moyenne(remplis) : null; cB = vb.length ? moyenne(vb) : null;
+  }
+  const comp = cA != null && cB ? Math.round((cA - cB) / cB * 100) : null;
+  const parJour = M.cumul === 'somme' && DET.vue !== 'j' && remplis.length ? cumuler({cumul: 'moyenne'}, remplis) : null;
+  $('d-resume').innerHTML = `<small>${DET.vue === 'j' ? 'Ce jour-là' : M.cumul === 'somme' ? 'Total' : 'Moyenne'}</small>
+    <b>${total == null ? '–' : M.fmt(total)}</b>
+    ${parJour != null ? `<small>soit ${M.fmt(Math.round(parJour))} par jour en moyenne</small><br>` : ''}
+    ${comp != null ? `<small class="${(comp >= 0) === (DET.m !== 'coeur') ? 'haut' : 'bas'}">${comp >= 0 ? '▲ +' : '▼ '}${comp} %${M.cumul === 'somme' && DET.vue !== 'j' ? ' par jour' : ''} par rapport à ${nomP}</small>` : `<small>Pas de comparaison possible avec ${nomP}</small>`}`;
+  // --- Graphique ---
+  const el = $('d-graphe'), obj = M.obj?.();
+  if (DET.vue === 'j') grapheJour(M, a, el);
+  else if (DET.vue === 'a'){                                           // année : une barre par mois
+    const mois = [...Array(12).keys()];
+    const parMois = mois.map(k => { const d1 = new Date(a.getFullYear(), k, 1), d2 = new Date(a.getFullYear(), k + 1, 0);
+      if (d1 > auj) return null; const v = joursEntre(d1, d2 > auj ? auj : d2).map(M.val).filter(x => x != null);
+      return v.length ? Math.round(DET.m === 'sport' ? v.reduce((p, q) => p + q, 0) : moyenne(v) * (M.unite === 'L' ? 10 : 1)) / (M.unite === 'L' ? 10 : 1) : null; });
+    graphe(el, {x: mois.map(k => new Date(a.getFullYear(), k, 1)), etiquettes: MOIS.map(x => x.replace('.', '')),
+      // Sommeil : en heures pour un axe lisible
+      series: [{nom: DET.m === 'sport' ? 'Minutes du mois' : 'Moyenne par jour', v: DET.m === 'nuit' ? parMois.map(v => v == null ? null : v / 60) : parMois,
+                type: M.type === 'ligne' ? 'ligne' : 'barre', coul: M.coul, fmt: DET.m === 'nuit' ? v => hmin(v * 60) : M.fmt},
+               ...(obj ? [{nom: 'Objectif', v: mois.map(() => DET.m === 'nuit' ? obj / 60 : obj), type: 'ligne', coul: 'var(--muted)', fmt: DET.m === 'nuit' ? v => hmin(v * 60) : M.fmt, sansPoints: true, pointille: true}] : [])]});
+    $('d-legende').textContent = DET.m === 'sport' ? 'Minutes de sport par mois.' : 'Chaque barre : moyenne par jour du mois.';
+  } else {                                                             // semaine ou mois : une barre par jour
+    const tous = joursEntre(a, b);
+    const serie = DET.m === 'nuit' ? null : [{nom: M.titre, v: tous.map(j => enDate(j) > auj ? null : M.val(j)), type: M.type, coul: M.coul, fmt: M.fmt}];
+    const nuits = tous.map(j => D.sommeil.find(x => x.d === j));
+    graphe(el, {x: tous.map(enDate), etiquettes: DET.vue === 's' ? tous.map(j => JL[enDate(j).getDay()].slice(0, 3)) : null,
+      series: (serie || [   // sommeil : barres empilées par phase
+        {nom: 'Profond', v: nuits.map(n => n ? n.profond / 60 : null), type: 'pile', coul: '#3a4ecf', fmt: v => hmin(v * 60)},   // en heures
+        {nom: 'Paradoxal', v: nuits.map(n => n ? n.rem / 60 : null), type: 'pile', coul: '#8f7cff', fmt: v => hmin(v * 60)},
+        {nom: 'Léger', v: nuits.map(n => n ? n.leger / 60 : null), type: 'pile', coul: '#bfb7ff', fmt: v => hmin(v * 60)}]).concat(
+        obj ? [{nom: 'Objectif', v: tous.map(() => DET.m === 'nuit' ? obj / 60 : obj), type: 'ligne', coul: 'var(--muted)', fmt: DET.m === 'nuit' ? v => hmin(v * 60) : M.fmt, sansPoints: true, pointille: true}] : [])});
+    $('d-legende').textContent = DET.m === 'nuit' ? 'En heures. Profond (foncé), paradoxal, léger (clair). Touche une barre pour le détail.' : 'Touche une barre pour voir le chiffre du jour.';
+  }
+  // --- Petites cases de statistiques ---
+  const stats = [];
+  if (DET.vue !== 'j' && remplis.length){
+    const mx = Math.max(...remplis), mn = Math.min(...remplis);
+    const jourDe = v => { const i = vals.indexOf(v); return i >= 0 ? fmtJour(enDate(jours[i])).replace(/ \d{4}$/, '') : ''; };
+    stats.push(['Moyenne par jour', M.fmt(Math.round(moyenne(remplis) * 10) / 10)], ['Meilleur jour', M.fmt(mx) + ' · ' + jourDe(mx)],
+               ['Jour le plus bas', M.fmt(mn) + ' · ' + jourDe(mn)], ['Jours avec données', remplis.length + ' / ' + jours.length]);
+    if (obj) stats.push(['Objectif atteint', remplis.filter(v => v >= obj).length + ' jour(s)']);
+  }
+  const toutes = D.pas.length ? joursEntre(enDate(D.pas[0].d), auj).map(M.val).filter(v => v != null && v > 0) : [];
+  if (toutes.length) stats.push(['Record (tout l\'historique)', M.fmt(Math.max(...toutes))], ['Moyenne (tout l\'historique)', M.fmt(Math.round(moyenne(toutes) * 10) / 10)]);
+  $('d-stats').innerHTML = stats.map(([t, v]) => `<div class="card"><small>${esc(t)}</small><b>${esc(v)}</b></div>`).join('');
+  // --- Blocs propres à la mesure ---
+  $('d-plus').innerHTML = blocsDetail(DET.m, jours) + `<div class="card"><p class="avis" style="margin:0">${esc(M.aide)}</p></div>`;
+}
+
+// Graphique de la vue « Jour »
+function grapheJour(M, jour, el){
+  const j = isoJour(jour);
+  if (DET.m === 'coeur'){                                              // cœur : profil heure par heure
+    const c = D.bpm_jour.find(x => x.d === j);
+    graphe(el, {x: [...Array(24).keys()].map(h => jour), etiquettes: [...Array(24).keys()].map(h => h + ' h'),
+      series: [{nom: 'BPM moyen', v: c ? c.h : [], type: 'ligne', coul: M.coul, fmt: v => v + ' BPM'}]});
+    $('d-legende').textContent = c ? 'BPM moyen de chaque heure de la journée.' : 'Pas de mesure ce jour-là.';
+    if (!c) el.innerHTML = '<div class="vide">Pas de mesure ce jour-là.</div>';
+    return;
+  }
+  if (DET.m === 'sport'){                                              // sport : BPM minute par minute de la 1re séance qui en a
+    const se = D.seances.filter(x => x.t.startsWith(j) && x.bm?.length);
+    if (se.length){
+      const s0 = se[0];
+      graphe(el, {x: s0.bm.map(() => jour), etiquettes: s0.bm.map((_, i) => i + ' min'),
+        series: [{nom: 'BPM', v: s0.bm, type: 'ligne', coul: 'var(--coeur)', fmt: v => v + ' BPM'}]});
+      $('d-legende').textContent = `Cœur minute par minute : ${s0.s} de ${s0.t.slice(11, 16)}.`;
+      return;
+    }
+  }
+  // Autres mesures : la journée replacée dans ses 14 derniers jours (le jour choisi en couleur)
+  const d14 = new Date(jour); d14.setDate(d14.getDate() - 13);
+  const t = joursEntre(d14, jour);
+  graphe(el, {x: t.map(enDate), series: [
+    {nom: 'Jours d\'avant', v: t.map((x, i) => i < 13 ? M.val(x) : null), type: 'barre', coul: 'color-mix(in srgb,' + M.coul + ' 35%,transparent)', fmt: M.fmt},
+    {nom: 'Ce jour-là', v: t.map((x, i) => i === 13 ? M.val(x) : null), type: 'barre', coul: M.coul, fmt: M.fmt}]});
+  $('d-legende').textContent = 'Le jour choisi (en couleur) comparé aux 13 jours d\'avant.';
+}
+
+// Blocs de détails selon la mesure (liste de séances, phases du sommeil, heures de coucher...)
+function blocsDetail(m, jours){
+  const deb = jours[0], fin = jours[jours.length - 1];
+  const dansP = x => x >= deb && x.slice(0, 10) <= fin;
+  let h = '';
+  if (m === 'pas' || m === 'kcal' || m === 'min'){
+    const t = D.pas.filter(x => dansP(x.d));
+    const km = t.reduce((a, x) => a + (x.km || 0), 0), kc = t.reduce((a, x) => a + (x.kcal || 0), 0), pp = t.reduce((a, x) => a + x.p, 0);
+    h += `<div class="card"><h3 style="margin-top:0">Sur cette période</h3><ul class="d-liste">
+      <li><span>Pas</span><b>${nf(pp)}</b></li><li><span>Distance</span><b>${String(Math.round(km * 10) / 10).replace('.', ',')} km</b></li>
+      <li><span>Calories actives</span><b>${nf(kc)} kcal</b></li><li><span>Minutes actives</span><b>${nf(t.reduce((a, x) => a + (x.min || 0), 0))} min</b></li>
+      ${km ? `<li><span>Équivalent</span><b>${km >= 42.2 ? (km / 42.195).toFixed(1).replace('.', ',') + ' marathon(s)' : Math.round(km / 0.4) + ' tours de piste'}</b></li>` : ''}</ul></div>`;
+    // Jours de la semaine où tu marches le plus
+    const parJS = [0,0,0,0,0,0,0], nJS = [0,0,0,0,0,0,0];
+    t.forEach(x => { const k = (enDate(x.d).getDay() + 6) % 7; parJS[k] += x.p; nJS[k]++; });
+    if (t.length >= 7){
+      const moyJS = parJS.map((v, k) => nJS[k] ? v / nJS[k] : 0), mx = Math.max(...moyJS);
+      h += `<div class="card"><h3 style="margin-top:0">Pas moyens par jour de la semaine</h3><ul class="d-liste">` +
+        ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'].map((n, k) => `<li><span style="width:90px">${n}</span>
+        <span style="flex:1;align-self:center"><span class="d-barre"><i style="width:${mx ? moyJS[k] / mx * 100 : 0}%;background:var(--activite)"></i></span></span><b>${nf(Math.round(moyJS[k]))}</b></li>`).join('') + '</ul></div>';
+    }
+  }
+  if (m === 'coeur'){
+    const t = D.bpm_jour.filter(x => dansP(x.d));
+    if (t.length) h += `<div class="card"><h3 style="margin-top:0">Fréquence cardiaque</h3><ul class="d-liste">
+      <li><span>Plus bas</span><b>${Math.min(...t.map(x => x.min))} BPM</b></li>
+      <li><span>Moyenne</span><b>${Math.round(moyenne(t.map(x => x.moy)))} BPM</b></li>
+      <li><span>Plus haut</span><b>${Math.max(...t.map(x => x.max))} BPM</b></li>
+      ${t.length === 1 && t[0].min_t ? `<li><span>Heure du plus bas</span><b>${t[0].min_t}</b></li>` : ''}</ul></div>`;
+    const rep = D.fc_repos.filter(x => dansP(x.t) && /min/i.test(x.src || ''));
+    if (rep.length) h += `<div class="card"><h3 style="margin-top:0">Cœur au repos (nuits)</h3><ul class="d-liste">` +
+      rep.slice(-10).reverse().map(x => `<li><span>${fmtJour(enDate(x.t))}</span><b>${x.v} BPM</b></li>`).join('') + '</ul></div>';
+  }
+  if (m === 'sport'){
+    const se = D.seances.filter(x => dansP(x.t));
+    const parS = {}; se.forEach(x => { (parS[x.s] ||= {n: 0, min: 0, kcal: 0, km: 0}); parS[x.s].n++; parS[x.s].min += x.min; parS[x.s].kcal += x.kcal || 0; parS[x.s].km += x.km || 0; });
+    if (se.length > 1) h += `<div class="card"><h3 style="margin-top:0">Par sport</h3><ul class="d-liste">` +
+      Object.entries(parS).sort((p, q) => q[1].min - p[1].min).map(([n, v]) => `<li><span>${esc(n)}<br><small>${v.n} séance(s)${v.km ? ' · ' + v.km.toFixed(1).replace('.', ',') + ' km' : ''}</small></span><b>${hmin(v.min)}<br><small>${nf(v.kcal)} kcal</small></b></li>`).join('') + '</ul></div>';
+    h += `<div class="card"><h3 style="margin-top:0">Séances (${se.length})</h3>` + (se.length ? `<ul class="d-liste">` +
+      se.slice().reverse().slice(0, 40).map(x => `<li><span>${esc(x.s)}<br><small>${fmtJour(enDate(x.t))} à ${x.t.slice(11, 16)}</small></span>
+        <span style="text-align:right">${hmin(x.min)}<br><small>${[x.km ? String(x.km).replace('.', ',') + ' km' : '', x.kcal ? nf(x.kcal) + ' kcal' : '', x.bpm ? x.bpm + ' BPM moy.' : '', x.max ? 'max ' + x.max : ''].filter(Boolean).join(' · ')}</small></span></li>`).join('') + '</ul>' : '<p class="avis">Aucune séance sur cette période.</p>') + '</div>';
+  }
+  if (m === 'nuit' || m === 'score'){
+    const t = D.sommeil.filter(x => dansP(x.d));
+    if (t.length){
+      const tot = t.reduce((a, n) => a + dureeNuit(n), 0) || 1;
+      const ph = [['Profond', 'profond', '#3a4ecf'], ['Paradoxal (rêves)', 'rem', '#8f7cff'], ['Léger', 'leger', '#bfb7ff']];
+      h += `<div class="card"><h3 style="margin-top:0">Phases du sommeil</h3><div class="d-barre" style="height:16px">` +
+        ph.map(([, k, c]) => `<i style="width:${t.reduce((a, n) => a + n[k], 0) / tot * 100}%;background:${c}"></i>`).join('') + `</div><ul class="d-liste" style="margin-top:8px">` +
+        ph.map(([n, k, c]) => `<li><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c};margin-right:6px"></i>${n}</span><b>${hmin(t.reduce((a, x) => a + x[k], 0) / t.length)} · ${Math.round(t.reduce((a, x) => a + x[k], 0) / tot * 100)} %</b></li>`).join('') +
+        `<li><span>Éveils</span><b>${Math.round(moyenne(t.map(n => n.eveil || 0)))} min par nuit</b></li></ul>
+        <p class="avis" style="margin:6px 0 0">Repères adulte : profond 13 à 23 %, paradoxal 20 à 25 %.</p></div>`;
+      h += `<div class="card"><h3 style="margin-top:0">Nuits</h3><ul class="d-liste">` + t.slice().reverse().slice(0, 31).map(n =>
+        `<li><span>${fmtJour(enDate(n.d))}<br><small>couché ${n.couche} · levé ${n.leve}</small></span><b>${hmin(dureeNuit(n))}${n.score != null ? '<br><small>score ' + n.score + '</small>' : ''}</b></li>`).join('') + '</ul></div>';
+    } else h += '<div class="card"><p class="avis" style="margin:0">Aucune nuit enregistrée sur cette période (montre non portée ?).</p></div>';
+  }
+  return h;
 }
 
 // clic sur un bouton de durée (1 mois, 3 mois...)
