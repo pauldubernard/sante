@@ -106,10 +106,21 @@ Deno.serve(async (req) => {
     const fiche = fixes.find((x) => x.categorie === "fiche")?.donnees;
     const programme = fixes.find((x) => x.categorie === "programme")?.donnees;
     // Chaque champ rempli devient "nom : valeur" ; la semaine type (liste) est écrite en clair
-    const texteFiche = fiche ? Object.entries(fiche).filter(([k, v]) => v && k !== "planning").map(([k, v]) => `${k} : ${v}`).join(" ; ") +
+    const texteFiche = fiche ? Object.entries(fiche).filter(([k, v]) => v && !["planning", "reglages"].includes(k)).map(([k, v]) => `${k} : ${v}`).join(" ; ") +
       (fiche.planning?.length ? "\nSemaine type (activités habituelles) : " + fiche.planning.map((a: any) =>
         `${a.jour} ${a.heure || ""} ${a.sport} ${a.duree} min (${a.type})`).join(" ; ") : "") : "(non remplie)";
     const texteProg = programme ? JSON.stringify(programme) : "(aucun)";
+    // Réglages choisis par Paul (page Paramètres) : longueur, ton, recherche internet
+    const rc = { longueur: "normale", ton: "bienveillant", internet: true, ...(fiche?.reglages?.coach || {}) };
+    const STYLE: Record<string, string> = {
+      courte: "Réponses COURTES : 3 à 5 lignes maximum, l'essentiel seulement.",
+      normale: "",
+      detaillee: "Réponses DÉTAILLÉES : explique en profondeur, avec les raisons et des exemples chiffrés.",
+      motivant: "Ton très motivant et énergique, félicite chaque progrès.",
+      bienveillant: "",
+      direct: "Ton direct et franc, sans détour ni formules de politesse inutiles.",
+    };
+    const styleChoisi = [STYLE[rc.longueur], STYLE[rc.ton]].filter(Boolean).join(" ");
 
     // ---------- Action spéciale : créer un programme d'entraînement ----------
     if (action === "programme") {
@@ -160,11 +171,11 @@ Deno.serve(async (req) => {
     contenus.push({ role: "user", parts });
     const rep = await gemini(cle, {
       system_instruction: {                                     // consignes + données personnelles
-        parts: [{ text: `${CONSIGNES}${vocal ? CONSIGNES_APPEL : ""}\n\nDate du jour : ${new Date().toISOString().slice(0, 10)}\n\n## Statistiques de Paul\n${stats}\n\n## Documents de Paul\n${texteDocs || "(aucun)"}\n\n## Fiche remplie par Paul\n${texteFiche}\n\n## Programme d'entraînement en cours (JSON)\n${texteProg}` }],
+        parts: [{ text: `${CONSIGNES}${styleChoisi && !vocal ? "\n" + styleChoisi : ""}${vocal ? CONSIGNES_APPEL : ""}\n\nDate du jour : ${new Date().toISOString().slice(0, 10)}\n\n## Statistiques de Paul\n${stats}\n\n## Documents de Paul\n${texteDocs || "(aucun)"}\n\n## Fiche remplie par Paul\n${texteFiche}\n\n## Programme d'entraînement en cours (JSON)\n${texteProg}` }],
       },
       contents: contenus,
       // Recherche internet seulement à l'écrit : à l'oral elle ralentit trop la réponse
-      ...(vocal ? {} : { tools: [{ google_search: {} }] }),     // autorise Gemini à chercher sur internet
+      ...(vocal || !rc.internet ? {} : { tools: [{ google_search: {} }] }),   // recherche internet (si activée)
     });
 
     // ---------- 5) Historique + réponse ----------

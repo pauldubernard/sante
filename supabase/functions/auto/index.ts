@@ -115,6 +115,9 @@ Deno.serve(async (req) => {
     }
 
     const P = maintenantParis();                                // date et heure de Paris
+    // Réglages choisis par Paul dans la page Paramètres (rangés dans sa fiche) ; valeurs par défaut sinon
+    const fiche = (await lire("releves?select=donnees&categorie=eq.fiche&limit=1") as { donnees: any }[])[0]?.donnees;
+    const E = { matin: true, heureMatin: 8, semaine: true, mois: true, alerte: true, delai: 6, ...(fiche?.reglages?.envois || {}) };
     const jsem = P.date.getUTCDay();                            // 0 = dimanche ... 6 = samedi
     const fait: string[] = [];                                  // compte rendu (visible dans les journaux)
 
@@ -134,18 +137,18 @@ Deno.serve(async (req) => {
     let donnees: Awaited<ReturnType<typeof charger>> | null = null;
     const D = async () => donnees ??= await charger(P.date);
 
-    // 1) Message du matin, entre 8 h et 11 h
-    await tache("matin", P.jour, P.heure >= 8 && P.heure < 11, async () => matin(await D(), P.date));
+    // 1) Message du matin, dans les 3 h qui suivent l'heure choisie (8 h par défaut), s'il est activé
+    await tache("matin", P.jour, E.matin && P.heure >= E.heureMatin && P.heure < E.heureMatin + 3, async () => matin(await D(), P.date));
     // 2) Bilan de la semaine, le dimanche à partir de 20 h (ou test forcé, n'importe quel jour)
-    await tache("semaine", P.jour, jsem === 0 && P.heure >= 20, async () => bilan(await D(), "semaine", P.date));
+    await tache("semaine", P.jour, E.semaine && jsem === 0 && P.heure >= 20, async () => bilan(await D(), "semaine", P.date));
     // 3) Bilan du mois, le 1er à partir de 8 h
-    await tache("mois", P.jour.slice(0, 7), P.date.getUTCDate() === 1 && P.heure >= 8, async () => bilan(await D(), "mois", P.date));
+    await tache("mois", P.jour.slice(0, 7), E.mois && P.date.getUTCDate() === 1 && P.heure >= 8, async () => bilan(await D(), "mois", P.date));
     // 4) Synchro arrêtée : vérifiée entre 9 h et 21 h, au plus un e-mail par jour
-    if (!forcer && P.heure >= 9 && P.heure < 21) {
+    if (!forcer && E.alerte && P.heure >= 9 && P.heure < 21) {
       // dernier envoi du TÉLÉPHONE (la fiche et le programme, écrits par la page, ne comptent pas)
       const der = await lire("releves?select=maj&categorie=not.in.(fiche,programme)&order=maj.desc&limit=1") as { maj: string }[];
       const heures = der[0] ? (Date.now() - new Date(der[0].maj).getTime()) / 36e5 : 0;   // heures sans nouvelles
-      await tache("synchro", P.jour, heures > 6, async () => alerteSynchro(await D(), heures));
+      await tache("synchro", P.jour, heures > E.delai, async () => alerteSynchro(await D(), heures));
     }
 
     console.log(`Paris ${P.jour} ${P.heure} h : ${fait.join(" | ") || "rien à faire"}`);
@@ -408,7 +411,7 @@ function avancementPeriode(prog: any, seances: any[], a: string, b: string) {
 // Fiche de Paul (page "Profil") + profil Samsung, en texte pour l'IA
 function ficheTexte(d: Donnees) {
   const f = { ...(d.profil || {}), ...(d.fiche || {}) };      // ce que Paul a noté passe avant Samsung Health
-  const morceaux = Object.entries(f).filter(([k, v]) => v && !["d", "planning"].includes(k)).map(([k, v]) => `${k} : ${v}`);
+  const morceaux = Object.entries(f).filter(([k, v]) => v && !["d", "planning", "reglages"].includes(k)).map(([k, v]) => `${k} : ${v}`);
   const semaine = (f.planning || []).map((a: any) => `${a.jour} ${a.heure || ""} ${a.sport} ${a.duree} min (${a.type})`);
   return (morceaux.length ? "Profil de Paul : " + morceaux.join(" ; ") : "") +
     (semaine.length ? "\nSa semaine type : " + semaine.join(" ; ") : "");

@@ -171,6 +171,23 @@ details{margin-top:12px}
 .a-rond.actif{background:#fff;color:#0b1f2a}                       /* micro coupé */
 .a-rouge{background:#ff3b30}
 .a-rouge .ico{transform:rotate(135deg)}                            /* combiné « raccroché » */
+/* ---- Page Paramètres ---- */
+#reglages .card{margin-bottom:14px}
+.r-titre{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:18px;color:var(--ink)}
+.r-bloc{flex-wrap:wrap}                                           /* ligne qui passe à la ligne sur petit écran */
+.r-bloc>span{flex:1 1 160px}
+.r-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.r-grille label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.r-grille input,.r-ligne select{font:inherit;padding:9px 11px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+.r-ligne{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
+.r-ligne>span{flex:1}
+.r-ligne small{color:var(--muted)}
+.r-ligne input[type=range]{width:140px;accent-color:var(--activite)}
+/* interrupteur façon iOS / Android, fait à partir d'une simple case à cocher */
+.r-interrupteur{appearance:none;width:50px;height:30px;border-radius:15px;background:var(--rule);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.r-interrupteur::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.r-interrupteur:checked{background:var(--activite)}
+.r-interrupteur:checked::after{left:23px}
 .c-appel{font-size:12px;color:var(--muted);margin-bottom:4px}      /* étiquette des messages venus d'un appel */
 .c-msg.user .c-appel{color:rgba(255,255,255,.85)}                 /* lisible sur la bulle verte */                                                   /* panneau fermé */
 @media (max-width:560px){#coach{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}}                  /* plein écran sur téléphone */
@@ -406,6 +423,7 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
     <symbol id="i-combine" viewBox="0 0 24 24"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.5a11 11 0 0 0 6.5 6.5l1.5-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></symbol>
     <symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4"/></symbol>
     <symbol id="i-micro-off" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4M3.5 3.5l17 17"/></symbol>
+    <symbol id="i-engrenage" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
     <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19zM12 10v4.5M12 17.5h.01"/></symbol>
     <symbol id="i-soleil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
@@ -603,28 +621,79 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
     </div>
     <div style="margin-top:12px"><button class="btn" type="submit">Enregistrer mon profil</button> <span id="fiche-msg" role="status"></span></div>
   </form>
-  <div class="card" style="margin-top:14px">
-    <h3 style="margin:0 0 8px">Apparence</h3>
-    <div class="sous" id="choix-theme" style="margin-top:0" aria-label="Thème">   <!-- 3 boutons, celui choisi est en surbrillance -->
-      <button type="button" data-t="auto">Automatique</button>
-      <button type="button" data-t="clair">Clair</button>
-      <button type="button" data-t="sombre">Sombre</button>
+  <p class="avis" style="margin-top:14px">Objectifs, notifications, réglages du coach et thème : page <a href="#reglages">Paramètres</a>.</p>
+</section>
+<!-- ======================= PARAMÈTRES ======================= -->
+<!-- Chaque réglage a un vrai effet. Deux sortes de réglages :
+     - « compte » (objectifs, envois, coach) : rangés dans la base avec ta fiche, donc valables partout
+       et lus aussi par le serveur (e-mails, message du matin, coach) ;
+     - « cet appareil » (thème, taille du texte, page de démarrage, voix) : gardés dans le téléphone ou le PC. -->
+<section id="reglages" style="--sc:var(--muted)">
+  <form id="f-reglages">
+    <div class="card">
+      <h3 class="r-titre"><svg class="ico" style="color:var(--activite)"><use href="#i-cible"/></svg> Objectifs</h3>
+      <div class="r-grille">
+        <label>Pas par jour<input name="pas" type="number" min="1000" max="40000" step="500"></label>
+        <label>Sommeil par nuit (heures)<input name="sommeil" type="number" min="5" max="11" step="0.25"></label>
+        <label>Sport par semaine (minutes)<input name="sport" type="number" min="30" max="1500" step="10"></label>
+        <label>Eau par jour (litres)<input name="eau" type="number" min="0.5" max="5" step="0.1"></label>
+      </div>
+      <p class="avis">Utilisés pour l'anneau du jour, les séries, les badges, les e-mails et le coach.</p>
     </div>
-    <p class="avis" style="margin:8px 0 0">« Automatique » suit le thème de ton téléphone.</p>
-  </div>
-  <div class="card" style="margin-top:14px">
-    <h3 style="margin:0 0 8px">Envois automatiques</h3>
-    <ul class="envois">
-      <li><svg class="ico" style="color:var(--stress)"><use href="#i-soleil"/></svg><span><b>Message du matin</b> vers 8 h : notification de Santé Sync et discussion du coach</span></li>
-      <li><svg class="ico" style="color:var(--c1)"><use href="#i-mail"/></svg><span><b>Bilan de la semaine</b> le dimanche à 20 h, <b>bilan du mois</b> le 1er à 8 h</span></li>
-      <li><svg class="ico" style="color:var(--coeur)"><use href="#i-telephone"/></svg><span><b>E-mail d'alerte</b> si ton téléphone n'envoie plus rien pendant 6 h</span></li>
-    </ul>
+
+    <div class="card">
+      <h3 class="r-titre"><svg class="ico" style="color:var(--stress)"><use href="#i-soleil"/></svg> Notifications et e-mails</h3>
+      <label class="r-ligne"><span><b>Message du matin du coach</b><br><small>Notification de Santé Sync + discussion du coach</small></span>
+        <select name="heureMatin" aria-label="Heure du message du matin"></select><input type="checkbox" name="matin" class="r-interrupteur"></label>
+      <label class="r-ligne"><span><b>Bilan de la semaine</b><br><small>E-mail le dimanche à 20 h</small></span><input type="checkbox" name="semaine" class="r-interrupteur"></label>
+      <label class="r-ligne"><span><b>Bilan du mois</b><br><small>E-mail le 1er du mois à 8 h</small></span><input type="checkbox" name="mois" class="r-interrupteur"></label>
+      <label class="r-ligne"><span><b>Alerte synchro arrêtée</b><br><small>E-mail si le téléphone n'envoie plus rien depuis…</small></span>
+        <select name="delai" aria-label="Délai avant l'alerte"><option value="3">3 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24">24 h</option></select><input type="checkbox" name="alerte" class="r-interrupteur"></label>
+      <div class="tests">
+        <button class="btn sec" type="button" data-test="semaine">Tester l'e-mail de la semaine</button>
+        <button class="btn sec" type="button" data-test="mois">Tester l'e-mail du mois</button>
+        <button class="btn sec" type="button" data-test="matin">Tester le message du matin</button>
+      </div>
+      <p class="avis" id="test-msg" role="status"></p>
+    </div>
+
+    <div class="card">
+      <h3 class="r-titre"><svg class="ico" style="color:var(--c1)"><use href="#i-bulle"/></svg> Coach</h3>
+      <label class="r-ligne"><span><b>Longueur des réponses</b></span>
+        <select name="longueur"><option value="courte">Courtes</option><option value="normale">Normales</option><option value="detaillee">Détaillées</option></select></label>
+      <label class="r-ligne"><span><b>Ton</b></span>
+        <select name="ton"><option value="bienveillant">Bienveillant</option><option value="motivant">Très motivant</option><option value="direct">Direct, sans détour</option></select></label>
+      <label class="r-ligne"><span><b>Recherche sur internet</b><br><small>Plus précis mais un peu plus lent</small></span><input type="checkbox" name="internet" class="r-interrupteur"></label>
+      <label class="r-ligne"><span><b>Voix pendant l'appel</b><br><small>Sur cet appareil</small></span><select id="r-voix" aria-label="Voix"></select></label>
+      <label class="r-ligne"><span><b>Vitesse de la voix</b></span><input type="range" id="r-vitesse" min="0.8" max="1.4" step="0.05" aria-label="Vitesse de la voix"></label>
+      <button class="btn sec" type="button" id="r-essai">Écouter la voix</button>
+    </div>
+
+    <div class="card">
+      <h3 class="r-titre"><svg class="ico" style="color:var(--c4)"><use href="#i-grille"/></svg> Affichage <small class="avis">(sur cet appareil)</small></h3>
+      <div class="r-ligne r-bloc"><span><b>Thème</b><br><small>« Automatique » suit ton téléphone</small></span>
+        <div class="sous" id="choix-theme" style="margin-top:0" aria-label="Thème">
+          <button type="button" data-t="auto">Auto</button><button type="button" data-t="clair">Clair</button><button type="button" data-t="sombre">Sombre</button>
+        </div></div>
+      <div class="r-ligne r-bloc"><span><b>Taille du texte</b></span>
+        <div class="sous" id="choix-taille" style="margin-top:0" aria-label="Taille du texte">
+          <button type="button" data-z="1">Normale</button><button type="button" data-z="1.1">Grande</button><button type="button" data-z="1.2">Très grande</button>
+        </div></div>
+      <label class="r-ligne"><span><b>Page à l'ouverture</b></span><select id="r-demarrage"></select></label>
+    </div>
+
+    <div style="margin:14px 0"><button class="btn" type="submit">Enregistrer les réglages</button> <span id="reglages-msg" role="status"></span></div>
+  </form>
+
+  <div class="card">
+    <h3 class="r-titre"><svg class="ico" style="color:var(--corps)"><use href="#i-perso"/></svg> Données et compte</h3>
+    <p id="r-infos" class="avis" style="margin-top:0"></p>
     <div class="tests">
-      <button class="btn sec" type="button" data-test="semaine">Tester l'e-mail de la semaine</button>
-      <button class="btn sec" type="button" data-test="mois">Tester l'e-mail du mois</button>
-      <button class="btn sec" type="button" data-test="matin">Tester le message du matin</button>
+      <button class="btn sec" type="button" id="r-export">Télécharger toutes mes données</button>
+      <button class="btn sec" type="button" id="r-maj">Actualiser les données</button>
+      <button class="btn sec" type="button" id="r-deco">Se déconnecter</button>
     </div>
-    <p class="avis" id="test-msg" role="status"></p>
+    <p class="avis">Tes données restent dans ta base Supabase privée ; le fichier téléchargé (format JSON) en est une copie complète.</p>
   </div>
 </section>
 <!-- ======================= TOI ET LA POPULATION ======================= -->
@@ -849,7 +918,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim(); // lit une couleur CSS (non utilisé pour le dessin, gardé pour le débogage)
 
 let D = null;          // toutes les données (rempli au chargement)
-const OBJECTIF_PAS = 8000;   // objectif quotidien de pas (choisi par Paul)
+const OBJECTIF_PAS = 8000;   // objectif de pas PAR DÉFAUT (modifiable dans Paramètres -> OBJECTIFS.pas)
 // Date du jour au format "AAAA-MM-JJ", en heure locale (pas en UTC)
 const isoJour = x => x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
 let mois = 6;          // période affichée en mois (0 = tout)
@@ -1538,7 +1607,7 @@ function tout(){
   // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
   // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
   $('erreurs').hidden = true; $('erreurs').textContent = '';
-  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Badges: sectionBadges, Profil: sectionProfil, Entraînement: sectionEntrainement, Population: sectionPopulation, Récupération: sectionRecup, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Badges: sectionBadges, Profil: sectionProfil, Paramètres: sectionReglages, Entraînement: sectionEntrainement, Population: sectionPopulation, Récupération: sectionRecup, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
   for (const [nom, f] of Object.entries(sections)){
     try { f(); } catch(e){ signaler(nom, e); }
   }
@@ -1603,10 +1672,10 @@ function aujourdhui(){
     [repas.prot != null && `prot. ${repas.prot} g`, repas.gluc != null && `gluc. ${repas.gluc} g`, repas.lip != null && `lip. ${repas.lip} g`].filter(Boolean).join(' · ')]);
   if (eau) cartes.push(['var(--eau)', 'Hydratation', String(eau.l).replace('.', ',') + ' L', 'eau bue']);
   $('auj').innerHTML =
-    `<div class="card grand">${anneau(pasJ / OBJECTIF_PAS, 'var(--activite)', nf(pasJ), 'sur ' + nf(OBJECTIF_PAS))}
+    `<div class="card grand">${anneau(pasJ / OBJECTIFS.pas, 'var(--activite)', nf(pasJ), 'sur ' + nf(OBJECTIFS.pas))}
        <div><h3>${ic('pas', 'var(--activite)')}Pas</h3>
-       <b>${Math.round(pasJ / OBJECTIF_PAS * 100)} %</b>
-       <small>${pasJ >= OBJECTIF_PAS ? 'Objectif atteint, bravo !' : 'encore ' + nf(OBJECTIF_PAS - pasJ) + ' pas pour l\'objectif'}</small></div></div>` +
+       <b>${Math.round(pasJ / OBJECTIFS.pas * 100)} %</b>
+       <small>${pasJ >= OBJECTIFS.pas ? 'Objectif atteint, bravo !' : 'encore ' + nf(OBJECTIFS.pas - pasJ) + ' pas pour l\'objectif'}</small></div></div>` +
     cartes.map(([coul, t, v, d]) => `<div class="card"><h3>${ic(ICONES_JOUR[t] || 'pouls', coul)}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
 }
 
@@ -1948,7 +2017,20 @@ function sectionPopulation(){
 // nombre de jours (ou de semaines) d'affilée où l'objectif est atteint.
 // Les badges récompensent des exploits sur tout l'historique.
 // ===================================================================
-const OBJECTIFS = {pas: OBJECTIF_PAS, sommeil: 450, sport: 150, eau: 2};
+const OBJECTIFS = {pas: OBJECTIF_PAS, sommeil: 450, sport: 150, eau: 2};   // valeurs par défaut
+// Réglages du compte (rangés dans la fiche, champ "reglages") avec leurs valeurs par défaut
+const REGLAGES_DEFAUT = {obj: {pas: 8000, sport: 150, eau: 2},
+  envois: {matin: true, heureMatin: 8, semaine: true, mois: true, alerte: true, delai: 6},
+  coach: {longueur: 'normale', ton: 'bienveillant', internet: true}};
+// Fusionne les réglages enregistrés avec les valeurs par défaut (un réglage absent garde sa valeur par défaut)
+const reglages = () => { const r = FICHE.reglages || {};
+  return {obj: {...REGLAGES_DEFAUT.obj, ...r.obj}, envois: {...REGLAGES_DEFAUT.envois, ...r.envois}, coach: {...REGLAGES_DEFAUT.coach, ...r.coach}}; };
+// Recopie les objectifs de la fiche dans OBJECTIFS (appelé à chaque lecture / enregistrement de la fiche)
+function appliquerObjectifs(){
+  const o = reglages().obj;
+  OBJECTIFS.pas = o.pas; OBJECTIFS.sport = o.sport; OBJECTIFS.eau = o.eau;
+  OBJECTIFS.sommeil = FICHE.sommeil ? Math.round(FICHE.sommeil * 60) : 450;   // sommeil visé (fiche), sinon 7 h 30
+}
 let FICHE = {}, PROG = null;                                   // fiche du coach et programme d'entraînement (lus dans la base)   // 8 000 pas, 7 h 30 (en minutes), 150 min/semaine, 2 L
 
 // Nombre de minutes dormies d'une nuit (sans les éveils)
@@ -2158,13 +2240,14 @@ const PAGES = [
   ['entrainement', 'Entraînement', 'haltere', 'var(--sport)', ['entrainement']],
   ['badges', 'Badges', 'medaille', 'var(--stress)', ['objectifs']],
   ['profil', 'Profil', 'perso', 'var(--c1)', ['profil']],
+  ['reglages', 'Paramètres', 'engrenage', 'var(--muted)', ['reglages']],
 ];
 // Sur téléphone, la barre du bas n'a que 5 boutons : certains regroupent plusieurs pages
 // (affichées ensuite avec des onglets en haut de l'écran).
 const GROUPES = [
   ['accueil', 'Accueil', 'maison', ['accueil']], ['activite', 'Activité', 'flamme', ['activite']],
   ['sante', 'Santé', 'coeur', ['coeur', 'sommeil', 'corps']], ['entrainement', 'Entraîn.', 'haltere', ['entrainement']],
-  ['plus', 'Plus', 'grille', ['bilans', 'badges', 'profil']],
+  ['plus', 'Plus', 'grille', ['bilans', 'badges', 'profil', 'reglages']],
 ];
 const AVEC_PERIODE = new Set(['activite', 'coeur', 'sommeil', 'corps', 'bilans', 'badges']);   // pages où le choix de période sert
 let page = 'accueil';                                          // page affichée
@@ -2268,7 +2351,7 @@ async function sauverFiche(donnees){
   await api('/rest/v1/releves?on_conflict=user_id,categorie,cle', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
     corps: {user_id: session.user.id, categorie: 'fiche', cle: 'moi', donnees}});
   FICHE = donnees;
-  OBJECTIFS.sommeil = FICHE.sommeil ? Math.round(FICHE.sommeil * 60) : 450;
+  appliquerObjectifs();
   if (FICHE.fcmax) D.fcmax = FICHE.fcmax;
 }
 
@@ -2610,7 +2693,7 @@ function fusionner(archive, releves){
   // Fiche et programme : une seule ligne chacun, sans date -> rangés à part (variables globales)
   FICHE = parCat.fiche?.[0] || {}; PROG = parCat.programme?.[0] || null;
   delete parCat.fiche; delete parCat.programme;
-  OBJECTIFS.sommeil = FICHE.sommeil ? Math.round(FICHE.sommeil * 60) : 450;   // sommeil visé (fiche) ou 7 h 30
+  appliquerObjectifs();                                        // objectifs choisis dans Paramètres
   // Ancien nom donné par l'app ("Musculation") -> nom actuel ("Salle de sport")
   // Samsung envoie la salle de sport en « autre sport » (code 0) : Paul a confirmé que c'est la salle
   const renommer = x => { if (x.s === 'Musculation' || x.s === 'Autre sport') x.s = 'Salle de sport'; };
@@ -2729,16 +2812,20 @@ async function demarrer(sansArchive = false){
   D.annees = bilans();
   J = null;                                                    // force le recalcul des corrélations
   $('connexion').hidden = true; $('contenu').hidden = false;   // affiche le tableau de bord
-  let depart = location.hash.slice(1); try { depart ||= localStorage.getItem('page'); } catch(e) {}
+  let depart = location.hash.slice(1);
+  try { const dm = localStorage.getItem('demarrage');                  // réglage « Page à l'ouverture »
+    depart ||= (dm && dm !== 'derniere' ? dm : localStorage.getItem('page')); } catch(e) {}
   allerA(depart || 'accueil', false);                          // rubrique affichée (sans dessiner : c'est fait juste après)
   carteMatin();                                                // message du matin du coach (accueil)
   try { aujourdhui(); } catch(e){ signaler('Aujourd\'hui', e); }
   try { sectionBilan(); } catch(e){ signaler('Bilan', e); }
+  // Date de la dernière synchro (calculée avant tout() : la page Paramètres l'affiche)
+  const der = releves.filter(r => r.categorie !== 'fiche' && r.categorie !== 'programme')   // envois du téléphone seulement
+    .reduce((a, r) => r.maj > a ? r.maj : a, '');             // envoi le plus récent
+  D.derniere_synchro = der;
   largeur = document.body.clientWidth;
   tout();
   // Pied de page : date de la dernière synchro + boutons
-  const der = releves.filter(r => r.categorie !== 'fiche' && r.categorie !== 'programme')   // envois du téléphone seulement
-    .reduce((a, r) => r.maj > a ? r.maj : a, '');             // envoi le plus récent
   try { alertes(der); } catch(e){ signaler('Alertes', e); }      // alertes douces + synchro arrêtée
   $('pied').innerHTML = (der ? `Dernière synchro du téléphone : ${esc(new Date(der).toLocaleString('fr-FR'))}. ` : 'Aucune synchro du téléphone pour l\'instant. ') +
     `Zones cardiaques estimées ; ceci n'est pas un avis médical. <button class="btn sec" id="b-maj" type="button">Actualiser</button> <button class="btn sec" id="b-deco" type="button">Se déconnecter</button>`;
@@ -2788,7 +2875,7 @@ function resumeCoach(){
   const h = m => (m / 60).toFixed(1).replace('.', ',') + ' h'; // minutes -> "6,8 h"
   const parJour = (tab, cle = 'd') => new Map(tab.map(x => [x[cle].slice(0, 10), x]));   // date -> élément
   const pas = parJour(D.pas), coeur = parJour(D.bpm_jour), nuit = parJour(D.sommeil), stress = parJour(D.stress);
-  L.push(`FC max utilisée pour les zones : ${D.fcmax} BPM. Objectif de pas : ${OBJECTIF_PAS}/jour.`);
+  L.push(`FC max utilisée pour les zones : ${D.fcmax} BPM. Objectif de pas : ${OBJECTIFS.pas}/jour, sommeil ${OBJECTIFS.sommeil / 60} h, sport ${OBJECTIFS.sport} min/semaine, eau ${OBJECTIFS.eau} L/jour.`);
   // --- a) Les 30 derniers jours, jour par jour ---
   L.push('\n### 30 derniers jours (jour par jour)');
   for (let i = 0; i < 30; i++){
@@ -2972,13 +3059,15 @@ $('coach-f').addEventListener('submit', async e => {
 //   4. retour à l'écoute, comme dans une vraie conversation.
 // Le micro est coupé pendant que le coach parle, pour qu'il ne s'entende pas lui-même.
 // ===================================================================
+const vitesseVoix = () => { try { return +localStorage.getItem('vitesseVoix') || 1.05; } catch(e) { return 1.05; } };
 const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;   // reconnaissance vocale (Chrome)
 const appel = {actif: false, etat: '', muet: false, debut: 0, minuteur: null, reco: null, verrou: null, voix: null};
 
 // Choisit une voix française (de préférence celle de Google, plus naturelle)
 function voixFr(){
   const v = speechSynthesis.getVoices().filter(x => x.lang.replace('_', '-').startsWith('fr'));
-  return v.find(x => /google/i.test(x.name)) || v.find(x => x.lang === 'fr-FR') || v[0] || null;
+  let choisie = ''; try { choisie = localStorage.getItem('voix') || ''; } catch(e) {}   // voix choisie dans Paramètres
+  return v.find(x => x.name === choisie) || v.find(x => /google/i.test(x.name)) || v.find(x => x.lang === 'fr-FR') || v[0] || null;
 }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { appel.voix = voixFr(); }; // les voix arrivent en retard
 
@@ -3024,7 +3113,7 @@ function parler(texte){
     if (!phrases.length) return fini();
     phrases.forEach((p, i) => {
       const u = new SpeechSynthesisUtterance(p.trim());
-      u.lang = 'fr-FR'; u.rate = 1.05;                            // un poil plus rapide que la normale
+      u.lang = 'fr-FR'; u.rate = vitesseVoix();                   // vitesse choisie dans Paramètres (1,05 par défaut)
       if (appel.voix) u.voice = appel.voix;
       if (i === phrases.length - 1){ u.onend = fini; u.onerror = fini; } // dernière phrase : terminé
       speechSynthesis.speak(u);
@@ -3121,7 +3210,95 @@ $('a-muet').onclick = () => {                                     // coupe / ral
   else if (appel.etat !== 'parle' && appel.etat !== 'reflechit') ecouter();
 };
 
-// ---- Choix du thème (page Profil) ----
+// ===================================================================
+// PAGE PARAMÈTRES
+// ===================================================================
+// Taille du texte : on agrandit toute la page (zoom), réglage gardé sur l'appareil
+function appliquerTaille(){
+  let z = '1'; try { z = localStorage.getItem('taille') || '1'; } catch(e) {}
+  document.body.style.zoom = z;                                  // 1 = normal, 1.1 = grand, 1.2 = très grand
+  document.querySelectorAll('#choix-taille button').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === z ? 'true' : 'false'));
+}
+document.querySelectorAll('#choix-taille button').forEach(b => b.onclick = () => {
+  try { localStorage.setItem('taille', b.dataset.z); } catch(e) {}
+  appliquerTaille(); try { tout(); } catch(e) {}                 // les graphiques se redessinent à la bonne taille
+});
+appliquerTaille();
+
+// Remplit le formulaire avec les réglages actuels
+function sectionReglages(){
+  const f = $('f-reglages'), r = reglages();
+  f.pas.value = r.obj.pas; f.sport.value = r.obj.sport; f.eau.value = r.obj.eau;
+  f.sommeil.value = FICHE.sommeil || 7.5;
+  f.heureMatin.innerHTML = [6, 7, 8, 9, 10, 11].map(h => `<option value="${h}">${h} h</option>`).join('');
+  for (const k of ['matin', 'semaine', 'mois', 'alerte']) f[k].checked = r.envois[k];
+  f.heureMatin.value = r.envois.heureMatin; f.delai.value = r.envois.delai;
+  f.longueur.value = r.coach.longueur; f.ton.value = r.coach.ton; f.internet.checked = r.coach.internet;
+  // Réglages de l'appareil
+  const voix = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(x => x.lang.replace('_', '-').startsWith('fr')) : [];
+  let choisie = '', dm = 'derniere'; try { choisie = localStorage.getItem('voix') || ''; dm = localStorage.getItem('demarrage') || 'derniere'; } catch(e) {}
+  $('r-voix').innerHTML = '<option value="">Automatique</option>' + voix.map(v => `<option${v.name === choisie ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
+  $('r-vitesse').value = vitesseVoix();
+  $('r-demarrage').innerHTML = '<option value="derniere">La dernière ouverte</option>' +
+    PAGES.map(([id, t]) => `<option value="${id}"${id === dm ? ' selected' : ''}>${t}</option>`).join('');
+  // Infos du compte
+  const der = D.derniere_synchro;
+  $('r-infos').innerHTML = `Connecté avec <b>${esc(session?.user?.email || '?')}</b>` +
+    (der ? `<br>Dernière synchro du téléphone : ${esc(new Date(der).toLocaleString('fr-FR', {dateStyle: 'medium', timeStyle: 'short'}))}` : '');
+}
+if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', () => { if (page === 'reglages') sectionReglages(); });
+
+// Réglages de l'appareil : appliqués tout de suite (pas besoin d'enregistrer)
+$('r-voix').onchange = e => { try { localStorage.setItem('voix', e.target.value); } catch(er) {} appel.voix = voixFr(); };
+$('r-vitesse').oninput = e => { try { localStorage.setItem('vitesseVoix', e.target.value); } catch(er) {} };
+$('r-demarrage').onchange = e => { try { localStorage.setItem('demarrage', e.target.value); } catch(er) {} };
+$('r-essai').onclick = () => {                                   // fait entendre la voix choisie
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance('Salut Paul, voici ma voix pendant nos appels.');
+  u.lang = 'fr-FR'; u.rate = vitesseVoix(); const v = voixFr(); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+};
+
+// Réglages du compte : enregistrés dans la fiche (le serveur les lit pour les e-mails et le coach)
+$('f-reglages').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, nb = (x, d) => Number(x.value) > 0 ? Number(x.value) : d;   // nombre valide, sinon valeur par défaut
+  const r = {
+    obj: {pas: nb(f.pas, 8000), sport: nb(f.sport, 150), eau: nb(f.eau, 2)},
+    envois: {matin: f.matin.checked, heureMatin: +f.heureMatin.value, semaine: f.semaine.checked, mois: f.mois.checked,
+             alerte: f.alerte.checked, delai: +f.delai.value},
+    coach: {longueur: f.longueur.value, ton: f.ton.value, internet: f.internet.checked}};
+  $('reglages-msg').textContent = 'Enregistrement…';
+  try {
+    await sauverFiche({...FICHE, reglages: r, sommeil: nb(f.sommeil, 7.5)});   // garde le reste de la fiche
+    $('reglages-msg').textContent = '✓ Enregistré';
+    try { tout(); } catch(er) {}                                   // anneaux, séries et badges avec les nouveaux objectifs
+  } catch(err){ $('reglages-msg').textContent = 'Erreur : ' + err.message; }
+});
+
+// Télécharge une copie complète de tes données (fichier JSON)
+$('r-export').onclick = async () => {
+  $('r-export').disabled = true; $('r-export').textContent = 'Préparation…';
+  try {
+    const tout_ = {exporte_le: new Date().toISOString(), releves: [], coach_messages: [], archive: null};
+    for (let i = 0; ; i += 1000){                                  // la base renvoie 1000 lignes max par demande
+      const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&order=categorie,cle&offset=${i}&limit=1000`);
+      tout_.releves.push(...lot); if (lot.length < 1000) break;
+    }
+    tout_.coach_messages = await api('/rest/v1/coach_messages?select=role,texte,genre,cree&order=id.asc');
+    tout_.archive = (await api('/rest/v1/archive?select=contenu&limit=1'))[0]?.contenu ?? null;   // historique de l'export Samsung
+    const a = document.createElement('a');                         // lien invisible vers le fichier créé en mémoire
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(tout_)], {type: 'application/json'}));
+    a.download = 'mes-donnees-sante-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click(); URL.revokeObjectURL(a.href);
+  } catch(err){ alert('Export impossible : ' + err.message); }
+  $('r-export').disabled = false; $('r-export').textContent = 'Télécharger toutes mes données';
+};
+$('r-maj').onclick = () => demarrer(true);                        // relit tout depuis la base
+$('r-deco').onclick = () => { deconnecter(); location.reload(); };
+
+// ---- Choix du thème ----
 function majChoixTheme(){                                       // met en surbrillance le bouton choisi
   let t = 'auto'; try { t = localStorage.getItem('theme') || 'auto'; } catch(e) {}
   document.querySelectorAll('#choix-theme button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t ? 'true' : 'false'));
