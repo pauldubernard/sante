@@ -1142,8 +1142,33 @@ const filtre = (tab, cle='d') => tab.filter(x => { const d = enDate(x[cle]); ret
 // cfg = { x: [dates], series: [{nom, v:[valeurs], type:'barre'|'ligne'|'point'|'pile', coul}],
 //         unite: 'pas', yMin: nombre facultatif, etiquettes: [textes] pour un axe non temporel }
 // ===================================================================
+// Regroupe un graphique par semaine ou par mois (moyenne des valeurs de chaque groupe)
+function regrouperCfg(cfg, mode){
+  const cle = d => mode === 'mois' ? d.getFullYear() + '-' + d.getMonth() : isoJour(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7));
+  const groupes = [];                                          // [{g: clé, d: 1re date, j: [indices]}]
+  cfg.x.forEach((d, j) => { const g = cle(d); if (!groupes.length || groupes[groupes.length - 1].g !== g) groupes.push({g, d, j: []}); groupes[groupes.length - 1].j.push(j); });
+  const moy = (sr, g) => { const v = g.j.map(j => sr.v[j]).filter(v => v != null); return v.length ? moyenne(v) : null; };
+  return {...cfg,
+    x: groupes.map(g => g.d),
+    etiquettes: groupes.map(g => mode === 'mois' ? MOIS[g.d.getMonth()] + ' ' + String(g.d.getFullYear()).slice(2) : g.d.getDate() + ' ' + MOIS[g.d.getMonth()]),
+    series: cfg.series.map(sr => ({...sr, v: groupes.map(g => moy(sr, g))})),
+    info: k => (mode === 'mois' ? 'moyenne du mois' : 'moyenne de la semaine') + ' · ' + groupes[k].j.length + (cfg.seance ? ' séance(s)' : ' valeur(s)'),
+    seance: null};
+}
+// Choisit le regroupement automatique : aucun s'il y a assez de place, sinon par semaine, sinon par mois
+function modeAuto(cfg, largeur){
+  const seuil = Math.max(20, Math.floor(largeur / 5));         // au moins 5 pixels par point
+  if (cfg.x.length <= seuil) return 'non';
+  const jours = (cfg.x[cfg.x.length - 1] - cfg.x[0]) / 864e5;  // durée couverte en jours
+  return jours / 7 <= seuil ? 'sem' : 'mois';
+}
 function graphe(el, cfg){
   if (!el.offsetParent) return;                               // zone cachée (autre rubrique) : dessinée quand on l'affiche
+  const original = cfg;                                       // gardé pour la page agrandie
+  if (cfg.seance && !cfg.sansZoom && cfg.x.length){           // graphique « par séance » trop serré : moyenne par semaine ou par mois
+    const mode = modeAuto(cfg, el.clientWidth);
+    if (mode !== 'non') cfg = {...regrouperCfg(cfg, mode), titreAuto: mode};
+  }
   el.innerHTML = '';                                          // on vide la zone avant de redessiner
   if (!cfg.x.length){ el.innerHTML = '<div class="vide">Aucune donnée sur cette période.</div>'; return; }
   const W = el.clientWidth, H = el.clientHeight;              // taille réelle de la zone en pixels
@@ -1201,7 +1226,7 @@ function graphe(el, cfg){
   svg += `<circle id="repere" r="6" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>`;   // anneau autour du point visé
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="graphique">${svg}</svg><div class="tip"></div>` +
     (cfg.sansZoom ? '' : '<button type="button" class="agrandir" aria-label="Agrandir ce graphique" title="Ouvrir en grand">⤢</button>');
-  el._cfg = cfg;                                              // mémorise les données pour la page agrandie
+  el._cfg = original;                                         // mémorise les données complètes pour la page agrandie
   const bz = el.querySelector('.agrandir');
   if (bz){ bz.onclick = e => { e.stopPropagation(); ouvrirGraphe(el); }; bz.ontouchstart = e => e.stopPropagation(); }
   // --- infobulle au survol (souris) ou au toucher (téléphone) ---
@@ -2339,7 +2364,7 @@ function ouvrirGraphe(el){
   const cfg = el._cfg; if (!cfg) return;
   const titre = el.closest('.card')?.querySelector('h3')?.textContent || 'Graphique';
   ouvrirLibre(ic('pouls', 'var(--ink)') + esc(titre));
-  Object.assign(Z_ETAT, {cfg, titre, caches: new Set(), type: 'auto', lisse: 0, regroupe: 'non', a: 0, b: cfg.x.length - 1});
+  Object.assign(Z_ETAT, {cfg, titre, caches: new Set(), type: 'auto', lisse: 0, regroupe: cfg.etiquettes && !cfg.seance ? 'non' : 'auto', a: 0, b: cfg.x.length - 1});
   const dates = !cfg.etiquettes || cfg.seance;                      // axe en dates ? (pour regrouper par semaine / mois)
   $('d-libre').innerHTML = `
     <div class="card"><div class="chart grand" id="z-graphe"></div><p class="avis" style="margin:6px 0 0">Glisse le doigt sur le graphique pour lire chaque valeur.${cfg.seance ? ' Touche une ligne du tableau pour ouvrir la séance.' : ''}</p></div>
@@ -2347,7 +2372,7 @@ function ouvrirGraphe(el){
       <label>Courbes affichées</label><div class="sous" id="z-series"></div>
       <label>Affichage</label><div class="sous" id="z-type">${[['auto','Comme avant'],['ligne','Lignes'],['point','Points'],['barre','Barres']].map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('')}</div>
       <label>Lissage (moyenne glissante)</label><div class="sous" id="z-lisse">${[[0,'Aucun'],[3,'3 points'],[7,'7 points'],[30,'30 points']].map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('')}</div>
-      ${dates && !cfg.etiquettes ? `<label>Regrouper</label><div class="sous" id="z-reg">${[['non','Non'],['sem','Par semaine'],['mois','Par mois']].map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('')}</div>` : ''}
+      ${dates ? `<label>Regrouper</label><div class="sous" id="z-reg">${[['auto','Auto'],['non','Chaque séance / jour'],['sem','Par semaine'],['mois','Par mois']].map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('')}</div><small id="z-reg-txt" style="color:var(--muted)"></small>` : ''}
       <label>Zoom : début et fin</label>
       <div class="z-plage"><input type="range" id="z-a" min="0" max="${cfg.x.length - 1}" value="0" aria-label="Début"><input type="range" id="z-b" min="0" max="${cfg.x.length - 1}" value="${cfg.x.length - 1}" aria-label="Fin"></div>
       <small id="z-plage-txt" style="color:var(--muted)"></small>
@@ -2372,11 +2397,13 @@ function dessinerZoom(){
   let x = idx.map(k => c.x[k]), et = c.etiquettes ? idx.map(k => c.etiquettes[k]) : null;
   let series = c.series.map((sr, k) => ({...sr, v: idx.map(i => sr.v[i]), k})).filter(sr => !E.caches.has(sr.k));
   // 2) Regroupement par semaine ou par mois (moyenne des valeurs du groupe)
-  if (E.regroupe !== 'non' && x.length){
-    const cle = d => E.regroupe === 'mois' ? d.getFullYear() + '-' + d.getMonth() : isoJour(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7));
+  const mode = E.regroupe === 'auto' ? modeAuto({x}, $('z-graphe').clientWidth) : E.regroupe;   // Auto : selon le nombre de points visibles
+  $('z-reg-txt') && ($('z-reg-txt').textContent = E.regroupe === 'auto' ? {non: 'Auto : chaque point est affiché.', sem: 'Auto : trop de points, moyenne par semaine. Resserre le zoom pour revoir chaque point.', mois: 'Auto : trop de points, moyenne par mois. Resserre le zoom pour revoir chaque point.'}[mode] : '');
+  if (mode !== 'non' && x.length){
+    const cle = d => mode === 'mois' ? d.getFullYear() + '-' + d.getMonth() : isoJour(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7));
     const groupes = []; x.forEach((d, j) => { const g = cle(d); if (!groupes.length || groupes[groupes.length - 1].g !== g) groupes.push({g, d, j: []}); groupes[groupes.length - 1].j.push(j); });
     series = series.map(sr => ({...sr, v: groupes.map(g => { const v = g.j.map(j => sr.v[j]).filter(v => v != null); return v.length ? moyenne(v) : null; })}));
-    x = groupes.map(g => g.d); et = groupes.map(g => E.regroupe === 'mois' ? MOIS[g.d.getMonth()] + ' ' + String(g.d.getFullYear()).slice(2) : g.d.getDate() + ' ' + MOIS[g.d.getMonth()]);
+    x = groupes.map(g => g.d); et = groupes.map(g => mode === 'mois' ? MOIS[g.d.getMonth()] + ' ' + String(g.d.getFullYear()).slice(2) : g.d.getDate() + ' ' + MOIS[g.d.getMonth()]);
     idx = null;                                                         // les cases ne sont plus des séances
   }
   // 3) Lissage
