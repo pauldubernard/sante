@@ -257,6 +257,30 @@ details{margin-top:12px}
 #auj .card:active{transform:scale(.97)}
 #auj .card h3::after{content:"›";margin-left:auto;color:var(--muted);font-size:20px;line-height:1}   /* petite flèche : « ouvrir » */
 #auj .card h3{display:flex;align-items:center}
+/* Cartes de couleur (comme Samsung Health) : fond vif, texte blanc, illustration dans le coin */
+#auj .card.vive{background:var(--fond);color:#fff;position:relative;overflow:hidden;min-height:118px}
+#auj .card.vive h3,#auj .card.vive h3::after{color:rgba(255,255,255,.92)}
+#auj .card.vive h3 .ico{color:#fff!important}
+#auj .card.vive small{color:rgba(255,255,255,.82)}
+#auj .card.vive b{position:relative;z-index:1}
+#auj .card.vive h3,#auj .card.vive small{position:relative;z-index:1}
+.illu{position:absolute;top:8px;right:6px;width:60px;height:56px;pointer-events:none}
+.auj .card.vive h3{padding-right:58px;min-height:50px;align-items:flex-start}   /* la ligne du titre réserve la place de l'illustration */
+#auj .card.vive h3::after{content:none}                              /* pas de flèche : toute la carte se touche */                                /* le titre ne passe pas sous l'illustration */
+/* ---- De la couleur partout : chaque rubrique a sa couleur, ses cartes sont teintées en dégradé ---- */
+#pas,#objectifs{--sc:var(--activite)} #bpm,#ecg{--sc:var(--coeur)} #sport,#comparer,#entrainement{--sc:var(--sport)}
+#stress{--sc:var(--stress)} #sommeil{--sc:var(--sommeil)} #corps,#profil{--sc:var(--corps)} #nutrition{--sc:var(--nutri)}
+#tendance,#bilan{--sc:#5e7bff} #liens{--sc:#b36cff} #population{--sc:#2bb3a3} #reglages{--sc:#7d8fb3} #badges{--sc:#e0a100}
+section .card,#detail .card,#matin,.anneaux-carte{--teinte:var(--sc,#5e7bff)}
+section .card,#detail .card,#matin,#auj .card:not(.vive){
+  background:linear-gradient(155deg,color-mix(in srgb,var(--teinte) 30%,var(--card)) 0%,color-mix(in srgb,var(--teinte) 10%,var(--card)) 75%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--teinte) 22%,transparent)}
+.card{border-radius:24px}
+#matin{--teinte:#ff9f0a}
+.anneaux-carte{--teinte:#5aa000}
+/* Fond de page en léger dégradé (thème sombre seulement), comme Samsung Health */
+@media(prefers-color-scheme:dark){html:not([data-theme=light]) body{background:radial-gradient(120% 60% at 50% 0%,#12213f 0%,#000 60%) fixed,#000}}
+html[data-theme=dark] body{background:radial-gradient(120% 60% at 50% 0%,#12213f 0%,#000 60%) fixed,#000}
 #appel{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
   padding:max(48px,env(safe-area-inset-top)) 24px max(40px,env(safe-area-inset-bottom));
   background:linear-gradient(160deg,#0f3d2e,#0b1f2a 60%,#05080c);color:#fff;text-align:center}
@@ -2136,6 +2160,40 @@ function ecgType(d){
 // Icône de chaque carte du jour
 const ICONES_JOUR = {'Cœur': 'coeur', 'Calories actives': 'flamme', 'Minutes actives': 'chrono', 'Sport': 'haltere', 'Nuit dernière': 'lune',
   'Énergie': 'eclair', 'Score de sommeil': 'etoile', 'Alimentation': 'repas', 'Hydratation': 'goutte', 'Sieste': 'lune'};
+// Couleur de fond de chaque carte vive de l'Accueil (les autres restent sombres)
+const VIVES = {'Cœur': '#a657c2', 'Calories actives': '#d4652b', 'Minutes actives': '#2f8f5b', 'Sport': '#1fa585', 'Énergie': '#3a63d4',
+  'Nuit dernière': '#3d3fa6', 'Sieste': '#5b4bb5', 'Score de sommeil': '#6c48b8', 'Alimentation': '#c9542a', 'Hydratation': '#1f78c8'};
+// Petites illustrations « en relief » (dégradés) dans le coin des cartes vives
+function illu(type){
+  const g = (id, a, b) => `<radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+  const formes = {
+    // cœur rose lumineux dans des cercles
+    'Cœur': `${g('ilC', '#ff9be8', '#e02fbf')}<circle cx="52" cy="46" r="40" fill="#fff" opacity=".08"/><circle cx="52" cy="46" r="30" fill="#fff" opacity=".1"/>
+      <circle cx="52" cy="46" r="21" fill="url(#ilC)"/><path d="M12 21s-7.5-4.6-9.3-9.2C1.3 8.2 3.6 5 7 5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.7 3.2 4.3 6.8C19.5 16.4 12 21 12 21z" transform="translate(40 33)" fill="#fff" opacity=".92"/>`,
+    // flamme orange et jaune
+    'Calories actives': `${g('ilF', '#ffe27a', '#ff6a00')}<path d="M52 8c6 14 22 22 22 42a22 22 0 0 1-44 0c0-10 5-16 9-21 1 7 4 11 8 12-2-12 1-23 5-33z" fill="url(#ilF)"/>
+      <path d="M52 44c4 6 10 9 10 16a10 10 0 0 1-20 0c0-6 5-9 10-16z" fill="#fff6c9" opacity=".85"/>`,
+    // haltère en relief
+    'Sport': `${g('ilS', '#d8fff2', '#7fd6bb')}<g transform="rotate(-30 52 46)"><rect x="22" y="40" width="60" height="10" rx="5" fill="url(#ilS)"/>
+      <rect x="14" y="26" width="14" height="38" rx="6" fill="#fff"/><rect x="76" y="26" width="14" height="38" rx="6" fill="#fff"/>
+      <rect x="6" y="32" width="10" height="26" rx="5" fill="url(#ilS)"/><rect x="88" y="32" width="10" height="26" rx="5" fill="url(#ilS)"/></g>`,
+    // éclair bleu et jaune
+    'Énergie': `${g('ilE', '#fff3a0', '#ffb300')}<circle cx="54" cy="44" r="34" fill="#8fb6ff" opacity=".35"/><path d="M60 8 30 52h18l-6 34 32-46H56z" fill="url(#ilE)"/>`,
+    // lune et étoiles
+    'Nuit dernière': `${g('ilL', '#fff6d6', '#ffcf5c')}<path d="M62 12a34 34 0 1 0 26 52A28 28 0 0 1 62 12z" fill="url(#ilL)"/>
+      <circle cx="28" cy="22" r="2.5" fill="#fff"/><circle cx="20" cy="40" r="1.8" fill="#fff" opacity=".8"/><circle cx="36" cy="10" r="1.5" fill="#fff" opacity=".7"/>`,
+    // chronomètre
+    'Minutes actives': `${g('ilM', '#e6ffe9', '#8be3a6')}<circle cx="54" cy="50" r="30" fill="url(#ilM)"/><circle cx="54" cy="50" r="22" fill="#fff" opacity=".9"/>
+      <rect x="49" y="12" width="10" height="8" rx="3" fill="#fff"/><path d="M54 50V34" stroke="#2f8f5b" stroke-width="5" stroke-linecap="round"/><path d="M54 50l10 6" stroke="#2f8f5b" stroke-width="4" stroke-linecap="round"/>`,
+    // étoile dorée
+    'Score de sommeil': `${g('ilT', '#fff6c2', '#ffbf2e')}<path d="M56 10l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z" fill="url(#ilT)"/>`,
+    // assiette et fourchette
+    'Alimentation': `${g('ilA', '#ffe1cc', '#ff9a5c')}<circle cx="56" cy="46" r="30" fill="url(#ilA)"/><circle cx="56" cy="46" r="19" fill="#fff" opacity=".9"/>`,
+    // goutte d'eau
+    'Hydratation': `${g('ilG', '#d9f1ff', '#59b8ff')}<path d="M56 8c10 16 24 30 24 46a24 24 0 0 1-48 0c0-16 14-30 24-46z" fill="url(#ilG)"/><ellipse cx="46" cy="50" rx="5" ry="9" fill="#fff" opacity=".7"/>`,
+    'Sieste': `${g('ilN', '#fff6d6', '#ffcf5c')}<path d="M62 12a34 34 0 1 0 26 52A28 28 0 0 1 62 12z" fill="url(#ilN)"/><text x="22" y="34" font-size="18" font-weight="800" fill="#fff" opacity=".9">z</text><text x="34" y="20" font-size="13" font-weight="800" fill="#fff" opacity=".7">z</text>`};
+  return formes[type] ? `<svg class="illu" viewBox="0 0 104 96" aria-hidden="true"><defs></defs>${formes[type]}</svg>` : '';
+}
 function aujourdhui(){
   const maintenant = jourVu;                                    // jour choisi (aujourd'hui par défaut)
   const j = isoJour(maintenant);                               // ex. "2026-12-18"
@@ -2201,7 +2259,9 @@ function aujourdhui(){
        </ul>
        <p class="an-phrase">${phrase}</p></div></div>
      </div>` +
-    cartes.map(([coul, t, v, d]) => `<div class="card" data-mesure="${MESURE_DE[t] || ''}"><h3>${ic(ICONES_JOUR[t] || 'pouls', coul)}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
+    cartes.map(([coul, t, v, d]) => VIVES[t]
+      ? `<div class="card vive" style="--fond:${VIVES[t]}" data-mesure="${MESURE_DE[t] || ''}">${illu(t)}<h3>${ic(ICONES_JOUR[t] || 'pouls', '#fff')}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`
+      : `<div class="card" data-mesure="${MESURE_DE[t] || ''}"><h3>${ic(ICONES_JOUR[t] || 'pouls', coul)}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
 }
 
 // ===================================================================
@@ -2300,6 +2360,7 @@ $('auj').addEventListener('click', e => { const c = e.target.closest('[data-mesu
 
 function dessinerDetail(){
   const M = MESURES[DET.m];
+  $('detail').style.setProperty('--sc', M.coul);                 // cartes de la page teintées à la couleur de la mesure
   $('d-titre').innerHTML = ic(M.ico, M.coul) + esc(M.titre);
   $('d-vues').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === DET.vue));
   const [a, b] = DET.vue === 'j' ? [new Date(DET.ref), new Date(DET.ref)] : bornesDetail();
@@ -2405,6 +2466,7 @@ function ouvrirSeance(t){
   const JL = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
   const d = enDate(s.t);
   ouvrirLibre(ic('haltere', coul) + esc(s.s));
+  $('detail').style.setProperty('--sc', coul);                   // page de la séance : couleur du sport
   // Statistiques : valeur de la séance + moyenne du sport + rang (1er = record)
   const L = [];   // [nom, valeur, texte, sens (1 = plus c'est haut mieux c'est, -1 l'inverse, 0 neutre), moyenne du sport]
   const ajout = (nom, f, fmt, sens = 1) => { const v = f(s); if (v == null || v === 0 || Number.isNaN(v)) return;
