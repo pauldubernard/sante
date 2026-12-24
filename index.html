@@ -1155,9 +1155,11 @@ function regrouperCfg(cfg, mode){
     info: k => (mode === 'mois' ? 'moyenne du mois' : 'moyenne de la semaine') + ' · ' + groupes[k].j.length + (cfg.seance ? ' séance(s)' : ' valeur(s)'),
     seance: null};
 }
-// Choisit le regroupement automatique : aucun s'il y a assez de place, sinon par semaine, sinon par mois
+// Choisit le regroupement automatique : seulement sur téléphone et seulement si c'est vraiment illisible
+// (sur PC, chaque séance est toujours affichée, pour garder le maximum de précision)
 function modeAuto(cfg, largeur){
-  const seuil = Math.max(20, Math.floor(largeur / 5));         // au moins 5 pixels par point
+  if (window.innerWidth >= 700) return 'non';                  // PC ou tablette : jamais de regroupement automatique
+  const seuil = Math.max(40, Math.floor(largeur / 2.5));       // illisible = moins de 2,5 pixels par point
   if (cfg.x.length <= seuil) return 'non';
   const jours = (cfg.x[cfg.x.length - 1] - cfg.x[0]) / 864e5;  // durée couverte en jours
   return jours / 7 <= seuil ? 'sem' : 'mois';
