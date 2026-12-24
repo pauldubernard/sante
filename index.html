@@ -126,7 +126,7 @@ main,.haut{max-width:1240px;margin:0 auto;padding:0 16px}
 .an-semaine button[aria-current=true] .an-mini{background:color-mix(in srgb,#8fd400 18%,transparent);box-shadow:inset 0 0 0 1.5px #8fd400}
 .an-semaine svg{width:24px;height:auto}
 /* trois cadres : nom en couleur, valeur en gros, unité, trait, objectif */
-.an-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+.an-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
 .an-stat{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px 6px;border-radius:14px;border:1.5px solid var(--rule);background:none;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
 .an-stat:active{background:var(--rule)}
 .an-stat small{font-size:11.5px;font-weight:600;line-height:1.2;min-height:2.4em;display:flex;align-items:center}
@@ -220,7 +220,9 @@ details{margin-top:12px}
 #d-libre{display:flex;flex-direction:column;gap:12px}
 .chart.grand{height:min(58vh,520px)}
 .card:has(.chart .agrandir){cursor:zoom-in}
-.agrandir{position:absolute;top:-6px;right:-4px;width:30px;height:30px;border-radius:50%;border:0;background:var(--card);color:var(--muted);cursor:pointer;font-size:15px;z-index:2}
+.card:has(.chart .agrandir) h3{padding-right:38px}   /* place pour le bouton à côté du titre */
+.card:has(>h3) .chart .agrandir{top:-40px}                  /* carte avec titre : bouton sur la ligne du titre, hors du graphique */
+.agrandir{position:absolute;top:-12px;right:-8px;width:30px;height:30px;border-radius:50%;border:0;background:var(--card);color:var(--muted);cursor:pointer;font-size:15px;z-index:2}
 .z-ctrl{display:flex;flex-direction:column;gap:8px}
 .z-ctrl label{font-size:13px;color:var(--muted);font-weight:600}
 .z-ctrl .sous{margin:0;flex-wrap:wrap}.z-ctrl .sous button{flex:none;min-height:34px}
@@ -436,7 +438,10 @@ summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:32px}
 .lien h3{margin-bottom:2px;color:var(--ink)}
 .lien .concl{font-size:15px;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg)}
 .force{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--rule);color:var(--ink);margin-left:6px}
-footer{color:var(--muted);font-size:13px;padding:24px 0}
+footer{color:var(--muted);font-size:13px;padding:24px 84px 24px 0}   /* à droite : place pour la bulle du coach */
+/* Espace régulier entre deux cadres qui se suivent (filet de sécurité pour toutes les pages) */
+section>.card+.card,section>.card+.grid,section>.grid+.card,section>.grid+.grid,#d-plus .card+.card{margin-top:14px}
+.grid>.card+.card,#d-plus>.card+.card{margin-top:0}           /* dans une grille, c'est le « gap » qui espace */
 /* ---- bandeau d'erreur (affiche les bugs au lieu de les cacher) ---- */
 #erreurs{background:light-dark(#fff1f0,#3a1210);color:var(--coeur);border-radius:14px;padding:10px 14px;font-size:14px;margin-top:12px}
 /* ---- connexion ---- */
@@ -944,11 +949,13 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
     <b id="fit-lib">Aujourd'hui</b>
     <button type="button" id="fit-apres" aria-label="Jour suivant">›</button>
   </div>
+  <div class="grid">                                           <!-- grille : espace régulier entre les cadres -->
   <div class="card fit-carte"><div id="fit-haut"></div></div>  <!-- note globale + radar -->
   <div class="card"><h3>Détail des cinq axes</h3><div id="fit-axes"></div></div>
   <div class="card"><h3>Indicateurs forme physique sur 7 jours</h3><div id="fit-indic"></div></div>
   <div class="card"><h3>Indice au cours des 7 derniers jours</h3><div class="chart" id="g-fit7"></div></div>
   <div class="card"><h3>Indice sur 12 semaines</h3><div class="chart" id="g-fit12"></div></div>
+  </div>
 </section>
 
 <section id="population" style="--sc:var(--ink)">
