@@ -497,7 +497,9 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:none}
 @media (min-width:900px){#sous-onglets{display:none}}         /* sur PC, le menu de gauche suffit */
 /* ---- carte « message du coach » de l'accueil ---- */
-#matin{margin-top:12px}
+#matin{margin-top:12px;cursor:pointer}
+#matin .matin-txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.45}   /* 3 lignes au plus */
+#matin .matin-lire{display:block;margin-top:6px;font-size:13px;font-weight:600;color:var(--activite)}
 #matin h3{display:flex;gap:8px;align-items:center;color:var(--ink)}
 .matin-txt{font-size:15px;margin:4px 0 10px}
 /* ---- semaine type ---- */
@@ -3347,6 +3349,25 @@ window.addEventListener('hashchange', () => { const p = location.hash.slice(1); 
 // ===================================================================
 // ACCUEIL : dernier message du matin du coach
 // ===================================================================
+// Résumé du message du matin pour l'Accueil : les premières phrases (3 lignes environ),
+// avec les chiffres importants en gras. Le message complet reste dans la discussion avec le coach.
+function resumeMatin(texte){
+  const brut = texte.replace(/^#{1,4} .*$/gm, '')                // enlève les titres
+    .replace(/^[ \t]*[-*] /gm, '')                               // enlève les puces
+    .replace(/\s+/g, ' ').trim();
+  const phrases = brut.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [brut];   // découpe en phrases
+  let res = '';
+  for (const ph of phrases){                                     // ajoute des phrases tant qu'on reste court
+    if (res && (res + ph).length > 190) break;
+    res += ph;
+  }
+  if (res.length > 230) res = res.slice(0, 220).replace(/\s\S*$/, '') + '…';   // une seule phrase très longue : on coupe
+  let x = esc(res.trim()).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); // garde le gras écrit par le coach
+  // Met en gras les chiffres avec leur unité (7 h 40, 61 BPM, 8 000 pas, 85 %, 3,8 km...) s'ils ne le sont pas déjà
+  x = x.split(/(<b>.*?<\/b>)/).map(seg => seg.startsWith('<b>') ? seg :
+    seg.replace(/\d[\d  ,.]*(?:\s?h\s?\d{2}|\s?(?:BPM|bpm|pas|min|minutes|kcal|km|%|L|°C|\/\s?100|heures?|nuits?|séances?|jours?))?/g, n => '<b>' + n.trim() + '</b>' + (n.endsWith(' ') ? ' ' : ''))).join('');
+  return x;
+}
 async function carteMatin(){
   try {
     const m = (await api('/rest/v1/coach_messages?select=texte,cree&genre=eq.matin&order=id.desc&limit=1'))[0];
@@ -3354,10 +3375,15 @@ async function carteMatin(){
     const quand = new Date(m.cree);
     const ajd = isoJour(quand) === isoJour(new Date());
     $('matin').innerHTML = `<h3>${ic('soleil', 'var(--stress)')}Message ${/^[aeiouyhâéèêîôûAEIOUYHÂÉÈÊÎÔÛ]/.test(nomCoach()) ? 'd\'' : 'de '}${esc(nomCoach())} · ${ajd ? 'ce matin' : esc(quand.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}))}</h3>
-      <div class="matin-txt">${miseEnForme(m.texte)}</div>
-      <button class="btn sec" type="button" id="matin-rep">Répondre au coach</button>`;
+      <div class="matin-txt">${resumeMatin(m.texte)}</div>
+      <span class="matin-lire">Lire en entier et répondre ›</span>`;
     $('matin').hidden = false;
-    $('matin-rep').onclick = () => $('coach-btn').click();
+    // Toucher la carte : ouvre la discussion et place le message complet du matin en haut
+    $('matin').onclick = async () => {
+      if ($('coach').hidden) await $('coach-btn').onclick();      // ouvre le panneau (et lit l'historique la 1re fois)
+      const el = [...$('coach-fil').querySelectorAll('.c-msg')].filter(x => x.dataset.cree === m.cree).pop();
+      if (el) $('coach-fil').scrollTop += el.getBoundingClientRect().top - $('coach-fil').getBoundingClientRect().top - 10;
+    };
   } catch(e){ $('matin').hidden = true; }                      // pas grave : la carte reste simplement cachée
 }
 
@@ -4052,6 +4078,7 @@ function bulle(m, defil = 'bas'){
   const etaitEnBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 80;   // à moins de 80 px du bas ?
   const div = document.createElement('div');
   div.className = 'c-msg ' + m.role;                           // "user" (toi) ou "model" (coach)
+  if (m.cree) div.dataset.cree = m.cree;                       // date du message : sert à retrouver le message du matin
   div.innerHTML = (m.genre === 'appel' ? `<div class="c-appel">${ic('combine')} Pendant un appel</div>` : '') +
     (m.genre === 'matin' ? `<div class="c-matin">${ic('soleil')} Message du matin · ${esc(new Date(m.cree).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}))}</div>` : '') +
     (m.document ? `<div class="c-doc">${ic('trombone')} ${esc(m.document)}</div>` : '') +
