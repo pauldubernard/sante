@@ -106,21 +106,27 @@ main,.haut{max-width:1240px;margin:0 auto;padding:0 16px}
 .auj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-top:16px}
 .auj .card{display:flex;flex-direction:column;gap:2px}
 .auj .grand{grid-column:1/-1;flex-direction:row;align-items:center;gap:18px}  /* la carte des pas prend toute la largeur */
-/* ---- Anneaux d'activité du jour ---- */
-.anneaux-carte{grid-column:1/-1;display:flex;flex-direction:column;gap:14px}
-.anneaux-haut{display:flex;align-items:center;gap:18px}
-.anneaux{width:150px;height:150px;flex:none}
-.an-semaine .anneaux{width:100%;height:auto}
-.anneaux circle.prog{transition:stroke-dashoffset .8s ease}
-.an-lignes{display:flex;flex-direction:column;gap:10px;flex:1;min-width:0}
-.an-ligne{display:flex;flex-direction:column;cursor:pointer;border-radius:10px}
-.an-ligne small{color:var(--muted);font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
-.an-ligne small i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.an-ligne b{font-size:20px}.an-ligne b span{font-size:13px;color:var(--muted);font-weight:600}
-.an-semaine{max-width:460px;width:100%;align-self:center;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-.an-semaine button{background:none;border:0;padding:2px;cursor:pointer;color:var(--muted);font:inherit;font-size:11px;font-weight:700;border-radius:10px}
-.an-semaine button[aria-current=true]{background:var(--rule);color:var(--ink)}
-.an-semaine svg{width:100%;max-width:44px;display:block;margin:0 auto 2px}
+/* ---- Cœurs d'objectifs du jour ---- */
+.anneaux-carte{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:12px}
+.anneaux-carte h3{width:100%}
+.an-titre-bilan{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}
+.anneaux{display:block}
+.an-grand{width:min(64vw,230px);height:auto;margin:2px 0}
+.anneaux .prog{transition:stroke-dasharray .9s cubic-bezier(.3,.7,.2,1)}
+.an-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:520px}
+.an-stat{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px;border-radius:14px;cursor:pointer;background:none;border:0;font:inherit;color:inherit}
+.an-stat:active{background:var(--rule)}
+.an-stat small{font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.01em;white-space:nowrap}
+.an-stat b{font-size:24px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;margin-top:2px}
+.an-stat span{font-size:12px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.an-stat .an-barre{width:70%;height:4px;border-radius:2px;margin-top:6px;overflow:hidden}
+.an-stat .an-barre i{display:block;height:100%;border-radius:2px}
+.an-phrase{font-size:13px;color:var(--muted);text-align:center;margin:0;max-width:440px}
+.an-semaine{width:100%;max-width:440px;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;border-top:1px solid var(--rule);padding-top:10px}
+.an-semaine button{background:none;border:0;padding:4px 0;cursor:pointer;color:var(--muted);font:inherit;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px}
+.an-semaine svg{width:34px;height:auto}
+.anneaux-carte .an-semaine b{display:block;width:22px;height:22px;line-height:22px;border-radius:50%;font-weight:700;font-size:11px;margin:0}
+.anneaux-carte .an-semaine button[aria-current=true] b{background:var(--ink);color:var(--card)}
 #auj .card.anneaux-carte h3::after{content:none}                          /* pas de flèche sur la carte entière */
 .auj b{font-size:30px;font-weight:800;line-height:1.1}
 .auj small{display:block;color:var(--muted);font-size:13px}
@@ -1878,30 +1884,44 @@ function signaler(nom, e){
 
 // Les trois cœurs du jour : pas, temps actif, calories actives (objectifs calés sur ton historique, modifiables)
 const ANNEAUX = [
-  {cle: 'pas',  nom: 'Pas',              coul: '#30d158', unite: 'pas',  mesure: 'pas',  val: p => p?.p || 0},
-  {cle: 'min',  nom: 'Minutes actives',  coul: '#0a84ff', unite: 'min',  mesure: 'min',  val: p => p?.min || 0},
-  {cle: 'kcal', nom: 'Calories actives', coul: '#ff375f', unite: 'kcal', mesure: 'kcal', val: p => p?.kcal || 0}];
-// Dessine trois cœurs l'un dans l'autre (pcts = [pas, minutes, calories], de 0 à 1 ou plus)
-// Chaque cœur se remplit en partant de sa pointe ; au-delà de 100 %, un 2e tour plus foncé (objectif dépassé)
-const COEUR_D = 'M12 20.5s-7.5-4.6-9.3-9.2C1.3 7.7 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.7 3.2 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z';   // même forme que l'icône cœur
-function anneauxSVG(pcts, taille, epaisseur, centre){
-  const c = taille / 2;                                          // centre du dessin
-  let svg = `<svg class="anneaux" viewBox="0 0 ${taille} ${taille}" role="img" aria-label="Objectifs du jour : ${pcts.map((x, i) => ANNEAUX[i].nom + ' ' + Math.round(x * 100) + ' %').join(', ')}">`;
+  {cle: 'pas',  nom: 'Pas',              court: 'Pas',      coul: '#2fd36b', clair: '#a6f0bf', unite: 'pas',  mesure: 'pas',  val: p => p?.p || 0},
+  {cle: 'min',  nom: 'Minutes actives',  court: 'Actif',    coul: '#1f8bff', clair: '#9ccbff', unite: 'min',  mesure: 'min',  val: p => p?.min || 0},
+  {cle: 'kcal', nom: 'Calories actives', court: 'Calories', coul: '#ff3b6b', clair: '#ffa3b9', unite: 'kcal', mesure: 'kcal', val: p => p?.kcal || 0}];
+// Trace d'un cœur lisse (courbe mathématique classique : x = 16 sin³t ; y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t)
+// en pixels, centré en (cx, cy), agrandi de kx (largeur) et ky (hauteur) ; le tracé part de la pointe du bas,
+// monte par la gauche, passe par le haut puis redescend par la droite
+function cheminCoeur(cx, cy, kx, ky){
+  const pts = [];
+  for (let n = 0; n <= 120; n++){
+    const t = Math.PI - n / 120 * 2 * Math.PI;                    // de π (pointe) à −π (retour à la pointe)
+    const x = 16 * Math.sin(t) ** 3;                              // de −16 à 16
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);   // de −17 (pointe) à ≈ 11,6 (haut des lobes)
+    pts.push((cx - x * kx).toFixed(1) + ' ' + (cy - y * ky).toFixed(1));   // −x : on part vers la gauche ; −y : l'écran compte vers le bas
+  }
+  return 'M' + pts.join('L');
+}
+// Dessine trois cœurs l'un dans l'autre (pcts = [pas, minutes, calories], 0 = vide, 1 = objectif atteint, plus = dépassé)
+// taille : largeur du dessin en px ; e : épaisseur du trait ; ecart : espace entre deux cœurs ; id : préfixe unique des dégradés
+function anneauxSVG(pcts, taille, e, ecart, id){
+  const G = e + ecart;                                          // pas entre deux cœurs voisins
+  const k0 = (taille - e - 2) / 32;                             // le cœur extérieur : 32 unités de large
+  const cx = taille / 2, cy = e / 2 + 2 + 12.3 * k0;            // centre de la courbe (le haut des lobes touche presque le bord)
+  const haut = cy + 17 * k0 + e / 2 + 2;                        // hauteur du dessin (jusqu'à la pointe du bas)
+  let defs = '', traits = '';
   pcts.forEach((pct, i) => {
-    // échelle du cœur : le plus grand à l'extérieur, puis de plus en plus petit (écart = épaisseur + 2 px)
-    const largeur = taille - epaisseur - i * 2 * epaisseur * 1.65;  // largeur voulue du cœur n° i (laisse un petit espace entre deux cœurs)
-    const k = largeur / 21.4;                                      // la forme fait 21,4 unités de large : facteur d'agrandissement
-    const place = `translate(${c} ${c - 2}) scale(${k}) translate(-12 -11)`;   // centre un peu haut : plus d'écart entre les pointes du bas
-    // l'épaisseur est divisée par k pour rester la même à l'écran malgré l'agrandissement
-    const trait = `fill="none" stroke-width="${epaisseur / k}" stroke-linecap="round" stroke-linejoin="round" pathLength="100"`;
-    const coul = ANNEAUX[i].coul;
-    svg += `<path d="${COEUR_D}" transform="${place}" ${trait} stroke="${coul}" stroke-opacity=".2"/>`;   // piste
-    const p1 = Math.min(pct, 1), p2 = Math.min(Math.max(pct - 1, 0), 1);                                  // 1er et 2e tour
-    if (p1 > 0) svg += `<path class="prog" d="${COEUR_D}" transform="${place}" ${trait} stroke="${coul}" stroke-dasharray="${p1 * 100} 100"/>`;
-    if (p2 > 0) svg += `<path d="${COEUR_D}" transform="${place}" ${trait} stroke="${coul}" stroke-dasharray="${p2 * 100} 100" style="filter:brightness(.7)"/>`;
+    const a = ANNEAUX[i];
+    // Le cœur intérieur rétrécit un peu plus en hauteur qu'en largeur : sinon les pointes du bas se touchent
+    const kx = k0 - i * 1.05 * G / 16, ky = k0 - i * 0.0857 * G * 1.05;
+    const d = cheminCoeur(cx, cy, kx, ky);
+    const g = id + i;                                            // dégradé : couleur claire à la pointe, couleur vive à l'arrivée
+    defs += `<linearGradient id="${g}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${a.clair}"/><stop offset="1" stop-color="${a.coul}"/></linearGradient>`;
+    const base = `d="${d}" fill="none" stroke-width="${e}" stroke-linecap="round" stroke-linejoin="round" pathLength="100"`;
+    traits += `<path ${base} stroke="${a.coul}" stroke-opacity=".16"/>`;                               // piste (cœur vide)
+    const p1 = Math.max(0, Math.min(pct, 1)) * 100, p2 = Math.max(0, Math.min(pct - 1, 1)) * 100;
+    if (p1 > 0.5) traits += `<path class="prog" ${base} stroke="url(#${g})" stroke-dasharray="${p1} 100"/>`;   // progression
+    if (p2 > 0.5) traits += `<path ${base} stroke="${a.coul}" stroke-dasharray="${p2} 100" style="filter:drop-shadow(0 0 2px rgba(0,0,0,.45))"/>`;   // 2e tour (dépassé)
   });
-  if (centre && pcts.every(x => x >= 1)) svg += `<text x="${c}" y="${c + 10}" text-anchor="middle" font-size="18">🎉</text>`;   // les 3 objectifs atteints
-  return svg + '</svg>';
+  return `<svg class="anneaux" viewBox="0 0 ${taille} ${haut.toFixed(1)}" role="img" aria-label="${pcts.map((x, i) => ANNEAUX[i].nom + ' ' + Math.round(x * 100) + ' %').join(', ')}"><defs>${defs}</defs>${traits}</svg>`;
 }
 
 // Dessine un anneau de progression en SVG : pct de 0 à 1 (ou plus), couleur CSS, texte au centre
@@ -2126,22 +2146,25 @@ function aujourdhui(){
   if (repas) cartes.push(['var(--nutri)', 'Alimentation', nf(repas.kcal) + ' kcal',
     [repas.prot != null && `prot. ${repas.prot} g`, repas.gluc != null && `gluc. ${repas.gluc} g`, repas.lip != null && `lip. ${repas.lip} g`].filter(Boolean).join(' · ')]);
   if (eau) cartes.push(['var(--eau)', 'Hydratation', String(eau.l).replace('.', ',') + ' L', 'eau bue']);
-  // Anneaux du jour : pas, minutes actives, calories actives (chacun par rapport à son objectif)
+  // Cœurs du jour : pas, minutes actives, calories actives (chacun par rapport à son objectif)
   const pctJ = ANNEAUX.map(a => a.val(p) / OBJECTIFS[a.cle]);
   const atteints = pctJ.filter(x => x >= 1).length;
-  // Les 7 derniers jours (jusqu'au jour affiché) en petits anneaux ; toucher un jour l'affiche
+  // Les 7 derniers jours (jusqu'au jour affiché) en petits cœurs ; toucher un jour l'affiche
   const LETTRES = ['D','L','M','M','J','V','S'];
   const semaine = Array.from({length: 7}, (_, k) => { const d = new Date(maintenant); d.setDate(d.getDate() - 6 + k); return d; });
-  const miniJours = semaine.map(d => { const pj = D.pas.find(x => x.d === isoJour(d));
-    return `<button type="button" data-jour="${isoJour(d)}" aria-current="${isoJour(d) === j}" aria-label="${fmtJour(d)}">${anneauxSVG(ANNEAUX.map(a => a.val(pj) / OBJECTIFS[a.cle]), 60, 7, false)}${LETTRES[d.getDay()]}</button>`; }).join('');
+  const miniJours = semaine.map((d, k) => { const pj = D.pas.find(x => x.d === isoJour(d));
+    return `<button type="button" data-jour="${isoJour(d)}" aria-current="${isoJour(d) === j}" aria-label="${fmtJour(d)}">${anneauxSVG(ANNEAUX.map(a => a.val(pj) / OBJECTIFS[a.cle]), 40, 4, 1.5, 'gm' + k + '-')}<b>${LETTRES[d.getDay()]}</b></button>`; }).join('');
+  // Phrase d'encouragement : ce qu'il reste à faire, ou bravo
+  const reste = ANNEAUX.map((a, i) => pctJ[i] < 1 ? nf(Math.ceil(OBJECTIFS[a.cle] - a.val(p))) + ' ' + {pas: 'pas', min: 'min actives', kcal: 'kcal'}[a.cle] : null).filter(Boolean);
+  const phrase = atteints === 3 ? 'Les trois objectifs sont atteints, bravo !' : 'Encore ' + reste.join(', ').replace(/, ([^,]*)$/, ' et $1') + '.';
   $('auj').innerHTML =
     `<div class="card anneaux-carte">
-       <h3>${ic('cible', 'var(--activite)')}Objectifs du jour <small style="margin-left:auto;color:var(--muted);font-weight:600">${atteints} / 3 ${atteints === 3 ? '🎉' : ''}</small></h3>
-       <div class="anneaux-haut">${anneauxSVG(pctJ, 150, 13, true)}
-         <div class="an-lignes">${ANNEAUX.map((a, i) => { const v = a.val(p), o = OBJECTIFS[a.cle];
-           return `<div class="an-ligne" data-mesure="${a.mesure}" role="button" tabindex="0"><small><i style="background:${a.coul}"></i>${a.nom} · ${Math.round(pctJ[i] * 100)} %</small>
-             <b style="color:${a.coul}">${nf(Math.round(v))}<span> / ${nf(o)} ${a.unite}</span></b></div>`; }).join('')}</div></div>
-       <small style="color:var(--muted)">${atteints === 3 ? 'Les trois objectifs sont atteints, bravo !' : 'Encore ' + ANNEAUX.map((a, i) => pctJ[i] < 1 ? nf(Math.ceil(OBJECTIFS[a.cle] - a.val(p))) + ' ' + (a.cle === 'pas' ? 'pas' : a.cle === 'min' ? 'min actives' : 'kcal') : null).filter(Boolean).join(', ') + '.'} Objectifs modifiables dans Paramètres.</small>
+       <h3>${ic('cible', 'var(--activite)')}Objectifs du jour<span class="an-titre-bilan">${atteints} sur 3${atteints === 3 ? ' 🎉' : ''}</span></h3>
+       <div class="an-grand">${anneauxSVG(pctJ, 240, 17, 5, 'gg')}</div>
+       <div class="an-stats">${ANNEAUX.map((a, i) => { const v = a.val(p), o = OBJECTIFS[a.cle];
+         return `<button type="button" class="an-stat" data-mesure="${a.mesure}"><small>${a.court}</small><b style="color:${a.coul}">${nf(Math.round(v))}</b><span>/ ${nf(o)} ${a.unite}</span>
+           <div class="an-barre" style="background:${a.coul}29"><i style="width:${Math.min(100, pctJ[i] * 100)}%;background:${a.coul}"></i></div><span>${Math.round(pctJ[i] * 100)} %</span></button>`; }).join('')}</div>
+       <p class="an-phrase">${phrase}</p>
        <div class="an-semaine">${miniJours}</div>
      </div>` +
     cartes.map(([coul, t, v, d]) => `<div class="card" data-mesure="${MESURE_DE[t] || ''}"><h3>${ic(ICONES_JOUR[t] || 'pouls', coul)}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
