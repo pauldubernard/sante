@@ -184,6 +184,7 @@ details{margin-top:12px}
 #detail:not(.libre) #d-libre{display:none}
 #d-libre{display:flex;flex-direction:column;gap:12px}
 .chart.grand{height:min(58vh,520px)}
+.card:has(.chart .agrandir){cursor:zoom-in}
 .agrandir{position:absolute;top:-6px;right:-4px;width:30px;height:30px;border-radius:50%;border:0;background:var(--card);color:var(--muted);cursor:pointer;font-size:15px;z-index:2}
 .z-ctrl{display:flex;flex-direction:column;gap:8px}
 .z-ctrl label{font-size:13px;color:var(--muted);font-weight:600}
@@ -2406,7 +2407,15 @@ function dessinerZoom(){
 // Clic sur une séance dans les listes (Activité, pages de détail)
 document.addEventListener('click', e => {
   const r = e.target.closest('#tab-sport tr[data-t], #d-plus li[data-t]');
-  if (r) ouvrirSeance(r.dataset.t);
+  if (r) { ouvrirSeance(r.dataset.t); return; }
+  // Toucher n'importe où dans la carte d'un graphique ouvre sa page agrandie
+  if (e.target.closest('button, a, input, select, textarea, label, tr[data-t], li[data-t], .sous, #d-libre, #detail')) return;   // sauf sur les boutons et dans les pages de détail
+  const carteG = e.target.closest('.card');                             // la carte touchée
+  if (!carteG) return;
+  const graphes = [...carteG.querySelectorAll('.chart')].filter(g => g._cfg && !g._cfg.sansZoom);   // graphiques de cette carte
+  if (!graphes.length) return;
+  const g = graphes.find(x => x.contains(e.target)) || graphes[0];     // celui touché, sinon le premier
+  ouvrirGraphe(g);
 });
 
 // Graphique de la vue « Jour »
