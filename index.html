@@ -107,35 +107,38 @@ main,.haut{max-width:1240px;margin:0 auto;padding:0 16px}
 .auj .card{display:flex;flex-direction:column;gap:2px}
 .auj .grand{grid-column:1/-1;flex-direction:row;align-items:center;gap:18px}  /* la carte des pas prend toute la largeur */
 /* ---- Cœurs d'objectifs du jour (façon Samsung Health) ---- */
-.anneaux-carte{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:14px}
+.anneaux-carte{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:12px}
+.an-corps{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.an-droite{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:440px}
+@media(min-width:700px){.an-corps{flex-direction:row;justify-content:center;gap:28px}.an-droite{align-items:stretch}}   /* PC : cœur à gauche, chiffres à droite */
 .anneaux-carte h3{width:100%}
 .an-titre-bilan{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}
 .anneaux{display:block}
-.an-grand{width:min(62vw,240px);margin:4px 0 2px}
+.an-grand{width:min(40vw,160px);flex:none}
 .an-grand svg{width:100%;height:auto}
 .anneaux .prog{transition:stroke-dasharray .9s cubic-bezier(.3,.7,.2,1)}
 /* semaine : initiales en haut, petits cœurs dessous, jour affiché entouré */
-.anneaux-carte .an-semaine{width:100%;max-width:460px;display:grid;grid-template-columns:repeat(7,1fr)}
-.an-semaine button{background:none;border:0;padding:0;cursor:pointer;color:var(--muted);font:inherit;display:flex;flex-direction:column;align-items:center;gap:8px}
+.anneaux-carte .an-semaine{width:100%;max-width:420px;display:grid;grid-template-columns:repeat(7,1fr)}
+.an-semaine button{background:none;border:0;padding:0;cursor:pointer;color:var(--muted);font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px}
 .an-semaine button:disabled{cursor:default}
-.anneaux-carte .an-semaine b{font-size:13px;font-weight:600;margin:0;line-height:1}
-.an-semaine .an-mini{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.anneaux-carte .an-semaine b{font-size:12px;font-weight:600;margin:0;line-height:1}
+.an-semaine .an-mini{width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
 .an-semaine button[aria-current=true] .an-mini{background:color-mix(in srgb,#8fd400 18%,transparent);box-shadow:inset 0 0 0 1.5px #8fd400}
-.an-semaine svg{width:34px;height:auto}
+.an-semaine svg{width:24px;height:auto}
 /* trois cadres : nom en couleur, valeur en gros, unité, trait, objectif */
-.an-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:480px}
-.an-stat{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 4px 8px;border-radius:16px;border:1.5px solid var(--rule);background:none;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
+.an-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+.an-stat{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px 6px;border-radius:14px;border:1.5px solid var(--rule);background:none;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
 .an-stat:active{background:var(--rule)}
-.an-stat small{font-size:13px;font-weight:600;line-height:1.2;min-height:2.4em;display:flex;align-items:center}
-.anneaux-carte .an-stat b{font-size:26px;font-weight:700;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums;color:var(--ink)}
-.an-stat .an-unite{font-size:13px;color:var(--muted);min-height:1.3em;margin-top:2px}
-.an-stat hr{width:92%;border:0;border-top:1.5px solid var(--rule);margin:6px 0}
-.an-stat .an-obj{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
-.an-infos{width:100%;max-width:480px;list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
-.an-infos li{display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--muted)}
+.an-stat small{font-size:11.5px;font-weight:600;line-height:1.2;min-height:2.4em;display:flex;align-items:center}
+.anneaux-carte .an-stat b{font-size:20px;font-weight:700;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.an-stat .an-unite{font-size:11.5px;color:var(--muted);min-height:1.3em}
+.an-stat hr{width:88%;border:0;border-top:1px solid var(--rule);margin:4px 0}
+.an-stat .an-obj{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.an-infos{width:100%;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.an-infos li{display:flex;align-items:baseline;gap:8px;font-size:13px;color:var(--muted)}
 .an-infos li i{flex:1;border-bottom:2px dotted var(--rule);transform:translateY(-3px)}
-.an-infos li b{color:var(--ink);font-size:15px;font-weight:700}
-.an-phrase{font-size:13px;color:var(--muted);text-align:center;margin:4px 0 0;max-width:440px}
+.anneaux-carte .an-infos li b{color:var(--ink);font-size:13.5px;font-weight:700;line-height:1.3}
+.an-phrase{font-size:12.5px;color:var(--muted);text-align:center;margin:0}
 #auj .card.anneaux-carte h3::after{content:none}                          /* pas de flèche sur la carte entière */
 .auj b{font-size:30px;font-weight:800;line-height:1.1}
 .auj small{display:block;color:var(--muted);font-size:13px}
@@ -2186,14 +2189,14 @@ function aujourdhui(){
     `<div class="card anneaux-carte">
        <h3>${ic('cible', '#8fd400')}Objectifs du jour<span class="an-titre-bilan">${atteints} sur 3${atteints === 3 ? ' 🎉' : ''}</span></h3>
        <div class="an-semaine">${miniJours}</div>
-       <div class="an-grand">${anneauxSVG(pctJ, 260, 17, 4, 'gg')}</div>
-       <div class="an-stats">${ANNEAUX.map((a, i) => `<button type="button" class="an-stat" data-mesure="${a.mesure}">
+       <div class="an-corps"><div class="an-grand">${anneauxSVG(pctJ, 160, 11, 2.5, 'gg')}</div>
+       <div class="an-droite"><div class="an-stats">${ANNEAUX.map((a, i) => `<button type="button" class="an-stat" data-mesure="${a.mesure}">
            <small style="color:${a.coul}">${a.court}</small><b>${nf(Math.round(a.val(p)))}</b><span class="an-unite">${a.unite || '&nbsp;'}</span><hr><span class="an-obj">/${nf(OBJECTIFS[a.cle])}</span></button>`).join('')}</div>
        <ul class="an-infos">
          ${totalKcal ? `<li>Nombre total de calories brûlées<i></i><b>${nf(totalKcal)} kcal</b></li>` : ''}
          ${p?.km != null ? `<li>Distance pendant l'activité<i></i><b>${String(p.km).replace('.', ',')} km</b></li>` : ''}
        </ul>
-       <p class="an-phrase">${phrase}</p>
+       <p class="an-phrase">${phrase}</p></div></div>
      </div>` +
     cartes.map(([coul, t, v, d]) => `<div class="card" data-mesure="${MESURE_DE[t] || ''}"><h3>${ic(ICONES_JOUR[t] || 'pouls', coul)}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
 }
