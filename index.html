@@ -161,7 +161,24 @@ details{margin-top:12px}
 #detail{position:fixed;inset:0;z-index:45;overflow-y:auto;background:var(--bg);padding:max(12px,env(safe-area-inset-top)) 14px 40px;
   display:flex;flex-direction:column;gap:12px}
 #detail[hidden]{display:none}
-#detail>*{flex:none}                                              /* aucun bloc ne s'écrase */
+#detail>*{flex:none}
+#detail.libre>:not(.d-tete):not(#d-libre){display:none}              /* page libre : seulement le titre et son contenu */
+#detail:not(.libre) #d-libre{display:none}
+#d-libre{display:flex;flex-direction:column;gap:12px}
+.chart.grand{height:min(58vh,520px)}
+.agrandir{position:absolute;top:-6px;right:-4px;width:30px;height:30px;border-radius:50%;border:0;background:var(--card);color:var(--muted);cursor:pointer;font-size:15px;z-index:2}
+.z-ctrl{display:flex;flex-direction:column;gap:8px}
+.z-ctrl label{font-size:13px;color:var(--muted);font-weight:600}
+.z-ctrl .sous{margin:0;flex-wrap:wrap}.z-ctrl .sous button{flex:none;min-height:34px}
+.z-plage{display:flex;gap:10px;align-items:center}.z-plage input{flex:1;accent-color:var(--activite)}
+.s-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.s-grille div{background:var(--card);border-radius:14px;padding:10px 12px}
+.s-grille small{display:block;color:var(--muted);font-size:12px}.s-grille b{font-size:19px}
+.s-grille em{font-style:normal;font-size:12px;display:block}
+.s-grille .mieux,.d-liste .mieux{color:var(--activite)}.s-grille .moins,.d-liste .moins{color:var(--coeur)}
+#tab-sport tr,#cmp-liste tr{cursor:pointer}
+.d-liste li[data-t]{cursor:pointer}
+#s-carte{height:300px;border-radius:14px;overflow:hidden}                                              /* aucun bloc ne s'écrase */
 .d-tete h2::before{display:none}
 @media(min-width:900px){#detail{padding-left:calc(50% - 420px);padding-right:calc(50% - 420px)}}   /* centré sur PC */
 .d-tete{display:flex;align-items:center;gap:10px}
@@ -1011,6 +1028,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   <div class="card"><div class="chart" id="d-graphe"></div><p class="avis" id="d-legende" style="margin:6px 0 0"></p></div>
   <div class="d-stats" id="d-stats"></div>                  <!-- petites cases : moyenne, min, max, record... -->
   <div id="d-plus"></div>                                   <!-- blocs propres à la mesure (séances, phases du sommeil...) -->
+  <div id="d-libre"></div>                                  <!-- page d'une séance ou d'un graphique agrandi -->
 </div>
 
 <div id="appel" hidden role="dialog" aria-label="Appel avec le coach">
@@ -1122,7 +1140,11 @@ function graphe(el, cfg){
   }
   svg += `<line id="curseur" y1="${m.h}" y2="${m.h+h}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`; // ligne verticale du survol
   svg += `<circle id="repere" r="6" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>`;   // anneau autour du point visé
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="graphique">${svg}</svg><div class="tip"></div>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="graphique">${svg}</svg><div class="tip"></div>` +
+    (cfg.sansZoom ? '' : '<button type="button" class="agrandir" aria-label="Agrandir ce graphique" title="Ouvrir en grand">⤢</button>');
+  el._cfg = cfg;                                              // mémorise les données pour la page agrandie
+  const bz = el.querySelector('.agrandir');
+  if (bz){ bz.onclick = e => { e.stopPropagation(); ouvrirGraphe(el); }; bz.ontouchstart = e => e.stopPropagation(); }
   // --- infobulle au survol (souris) ou au toucher (téléphone) ---
   const tip = el.querySelector('.tip'), cur = el.querySelector('#curseur'), rep = el.querySelector('#repere');
   const montrer = e => {
@@ -1272,6 +1294,7 @@ function sectionBpm(){
   graphe($('g-bpm'), {
     x: t.map(s => enDate(s.t)), etiquettes: t.map(s => { const d = enDate(s.t); return d.getDate() + ' ' + MOIS[d.getMonth()]; }),
     info: i => `${t[i].t.slice(11)} · ${t[i].s}, ${t[i].min} min`,
+    seance: i => t[i].t,                                         // case i -> séance (pour ouvrir sa page)
     series: [
       {nom: 'BPM max', v: t.map(s => s.max), type: 'point', coul: 'var(--acc)'},
       {nom: 'BPM moyen', v: t.map(s => s.bpm), type: 'point', coul: 'var(--c1)'},
@@ -1334,7 +1357,7 @@ function sectionSport(){
   graphe($('g-sport'), {x: cles, info: () => 'Semaine du lundi',
     series: presents.map(([n, c]) => ({nom: n, coul: c, type: 'pile', v: cles.map(k => (semaines.get(k.getTime()) || {})[n] || 0), fmt: v => nf(v) + ' min'}))});
   // tableau des 15 dernières séances
-  $('tab-sport').innerHTML = t.slice(-15).reverse().map(s => `<tr><td>${esc(s.t.slice(8,10) + '/' + s.t.slice(5,7) + ' ' + s.t.slice(11))}</td><td>${esc(s.s)}</td><td class="n">${s.min} min</td><td class="n">${s.km ? String(s.km).replace('.', ',') : '–'}</td><td class="n">${s.bpm ?? '–'}</td><td class="n">${s.max ?? '–'}</td></tr>`).join('');
+  $('tab-sport').innerHTML = t.slice(-15).reverse().map(s => `<tr data-t="${esc(s.t)}"><td>${esc(s.t.slice(8,10) + '/' + s.t.slice(5,7) + ' ' + s.t.slice(11))}</td><td>${esc(s.s)}</td><td class="n">${s.min} min</td><td class="n">${s.km ? String(s.km).replace('.', ',') : '–'}</td><td class="n">${s.bpm ?? '–'}</td><td class="n">${s.max ?? '–'}</td></tr>`).join('');
 }
 
 // ---- Stress et HRV ----
@@ -1583,6 +1606,7 @@ function sectionComparer(){
   graphe($('g-cmp'), {x: liste.map(s => enDate(s.t)),
     etiquettes: liste.map(s => s.t.slice(8, 10) + '/' + s.t.slice(5, 7)),
     info: i => liste[i].t.slice(11) + ' · ' + liste[i].min + ' min',
+    seance: i => liste[i].t,
     series: [{nom: st.nom, v: vals, type: 'ligne', coul, fmt: v => fmtV(v, st)},
              {nom: 'Moyenne', v: vals.map(() => resume[st.k].moy), type: 'ligne', coul: 'var(--muted)', fmt: v => fmtV(v, st)}]});
 
@@ -1593,7 +1617,7 @@ function sectionComparer(){
     const v = valeur(s, st), e = ecart(v, resume[st.k].moy, st.sens);
     return `<tr data-t="${esc(s.t)}" class="${s.t === cmpSel ? 'choisi' : ''}"><td>${esc(s.t.slice(8,10) + '/' + s.t.slice(5,7) + ' ' + s.t.slice(11))}</td><td class="n">${s.min} min</td><td class="n">${fmtV(v, st)}</td><td class="n">${e}</td></tr>`;
   }).join('');
-  $('cmp-liste').querySelectorAll('tr').forEach(r => r.onclick = () => { cmpSel = r.dataset.t; sectionComparer(); });
+  $('cmp-liste').querySelectorAll('tr').forEach(r => { r.onclick = () => { cmpSel = r.dataset.t; sectionComparer(); }; r.ondblclick = () => ouvrirSeance(r.dataset.t); });
 
   detailSeance(liste.find(s => s.t === cmpSel), dispo, resume, coul);
 }
@@ -1624,7 +1648,7 @@ function detailSeance(s, dispo, resume, coul){
   const exos = groupes.length ? '<h3 style="margin-top:12px">Exercices</h3><ul style="margin:0;padding-left:20px;font-size:14px">' +
     groupes.map(g => `<li>${esc(EXOS[g.ty] || 'Exercice ' + g.ty)} : ${g.series} série${g.series > 1 ? 's' : ''}${g.reps ? ', ' + g.reps + ' répétitions' : ''}</li>`).join('') + '</ul>' : '';
   const tracé = D.parcours.find(p => p.t === s.t);             // parcours GPS de cette séance ?
-  $('cmp-detail').innerHTML = `<h3>${esc(s.s)} du ${esc(s.t.slice(8,10) + '/' + s.t.slice(5,7) + '/' + s.t.slice(0,4) + ' à ' + s.t.slice(11))}${s.titre ? ' · ' + esc(s.titre) : ''}</h3>
+  $('cmp-detail').innerHTML = `<button type="button" class="btn sec" onclick="ouvrirSeance('${esc(s.t)}')" style="margin-bottom:8px">Ouvrir la page de cette séance ›</button><h3>${esc(s.s)} du ${esc(s.t.slice(8,10) + '/' + s.t.slice(5,7) + '/' + s.t.slice(0,4) + ' à ' + s.t.slice(11))}${s.titre ? ' · ' + esc(s.titre) : ''}</h3>
     <div class="scroll"><table><thead><tr><th></th><th class="n">Séance</th><th class="n">Moyenne</th><th class="n">Écart</th></tr></thead><tbody>${lignes}</tbody></table></div>
     ${s.bm?.length ? '<h3 style="margin-top:12px">BPM minute par minute</h3><div class="chart petit" id="g-det-bpm"></div>' : ''}
     ${s.vm?.some(v => v != null) ? '<h3 style="margin-top:12px">Vitesse minute par minute (km/h)</h3><div class="chart petit" id="g-det-vit"></div>' : ''}
@@ -1879,7 +1903,13 @@ function ouvrirDetail(m){
 }
 function fermerDetail(){ $('detail').hidden = true; document.body.style.overflow = ''; DET.m = null; }
 $('d-retour').onclick = () => history.back();                          // retour = comme le bouton du téléphone
-window.addEventListener('popstate', () => { if (DET.m) fermerDetail(); });
+window.addEventListener('popstate', () => {
+  if (!DET.m) return;
+  if (DET.m === 'libre' && DET.retour){                                 // retour d'une séance vers la page de mesure d'où on venait
+    $('detail').classList.remove('libre'); $('d-libre').innerHTML = ''; DET.m = DET.retour; DET.retour = null; dessinerDetail(); return;
+  }
+  fermerDetail();
+});
 $('d-vues').querySelectorAll('button').forEach(b => b.onclick = () => { DET.vue = b.dataset.v; dessinerDetail(); });
 $('d-prec').onclick = () => deplacerDetail(-1);
 $('d-suiv').onclick = () => deplacerDetail(1);
@@ -1974,6 +2004,183 @@ function dessinerDetail(){
   // --- Blocs propres à la mesure ---
   $('d-plus').innerHTML = blocsDetail(DET.m, jours) + `<div class="card"><p class="avis" style="margin:0">${esc(M.aide)}</p></div>`;
 }
+
+// ===================================================================
+// PAGES « LIBRES » : une séance, ou un graphique agrandi
+// ===================================================================
+// Ouvre la page de détail en mode libre (titre + contenu fourni)
+function ouvrirLibre(titreHTML){
+  const dejaLibre = !$('detail').hidden && $('detail').classList.contains('libre');   // déjà sur une page libre (d'une séance à l'autre)
+  if (!dejaLibre){
+    DET.retour = !$('detail').hidden && DET.m && MESURES[DET.m] ? DET.m : null;   // on vient d'une page de mesure : on y reviendra
+    history.pushState({detail: 'libre'}, '');                           // bouton retour du téléphone
+  }
+  $('detail').classList.add('libre'); $('detail').hidden = false; document.body.style.overflow = 'hidden';
+  $('d-titre').innerHTML = titreHTML;
+  DET.m = 'libre';
+  $('detail').scrollTop = 0;
+}
+// À la fermeture, on revient au mode normal
+const fermerDetailAvant = fermerDetail;
+fermerDetail = function(){ $('detail').classList.remove('libre'); $('d-libre').innerHTML = ''; DET.retour = null; fermerDetailAvant(); };
+
+// ---------- PAGE D'UNE SÉANCE ----------
+const allure = kmh => kmh > 0 ? Math.floor(60 / kmh) + ' min ' + String(Math.round(60 / kmh % 1 * 60)).padStart(2, '0') + ' /km' : '–';
+function ouvrirSeance(t){
+  const s = D.seances.find(x => x.t === t); if (!s) return;
+  const meme = D.seances.filter(x => x.s === s.s);                  // toutes les séances du même sport
+  const i = meme.indexOf(s);
+  const coul = (SPORTS.find(([n]) => n === s.s) || [0, 'var(--sport)'])[1];
+  const JL = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  const d = enDate(s.t);
+  ouvrirLibre(ic('haltere', coul) + esc(s.s));
+  // Statistiques : valeur de la séance + moyenne du sport + rang (1er = record)
+  const L = [];   // [nom, valeur, texte, sens (1 = plus c'est haut mieux c'est, -1 l'inverse, 0 neutre), moyenne du sport]
+  const ajout = (nom, f, fmt, sens = 1) => { const v = f(s); if (v == null || v === 0 || Number.isNaN(v)) return;
+    const autres = meme.map(f).filter(x => x != null && x !== 0 && !Number.isNaN(x));
+    L.push({nom, v, fmt, sens, moy: autres.length > 1 ? moyenne(autres) : null,
+      rang: autres.length > 1 ? 1 + autres.filter(x => sens < 0 ? x < v : x > v).length : null, n: autres.length}); };
+  const fc = D.fcmax;
+  ajout('Durée', x => x.min, hmin);
+  ajout('Distance', x => x.km, v => String(v).replace('.', ',') + ' km');
+  ajout('Calories', x => x.kcal, v => nf(v) + ' kcal');
+  ajout('Calories / min', x => x.kcal && x.min ? x.kcal / x.min : null, v => v.toFixed(1).replace('.', ',') + ' kcal');
+  ajout('Vitesse moyenne', x => x.kmh, v => String(v).replace('.', ',') + ' km/h');
+  ajout('Vitesse max', x => x.vmax, v => String(v).replace('.', ',') + ' km/h');
+  ajout('Allure moyenne', x => x.kmh, allure, -1);
+  ajout('BPM moyen', x => x.bpm, v => v + ' BPM', 0);
+  ajout('BPM max', x => x.max, v => v + ' BPM', 0);
+  ajout('BPM min', x => x.mn, v => v + ' BPM', 0);
+  ajout('Intensité moyenne', x => x.bpm ? Math.round(x.bpm / fc * 100) : null, v => v + ' % FC max', 0);
+  ajout('Battements', x => x.bat, v => nf(v));
+  ajout('Cadence', x => x.cad, v => v + ' pas/min');
+  ajout('Puissance', x => x.w, v => v + ' W');
+  ajout('Dénivelé', x => x.dp, v => v + ' m');
+  ajout('Longueurs / tours', x => x.tours, v => nf(v));
+  ajout('Longueur du bassin', x => x.lg, v => v + ' m', 0);
+  ajout('Minutes en zones 4-5', x => x.z ? x.z[3] + x.z[4] : null, v => v + ' min');
+  ajout('Séries', x => (x.ex || []).filter(e => e.ty !== 39 && e.ty !== 44).length || null, v => nf(v));
+  ajout('Répétitions', x => (x.ex || []).reduce((a, e) => a + (e.n || 0), 0) || null, v => nf(v));
+  const cases = L.map(l => {
+    const pc = l.moy ? Math.round((l.v - l.moy) / l.moy * 100) : null;
+    const cls = !pc || !l.sens ? '' : (pc > 0) === (l.sens > 0) ? 'mieux' : 'moins';
+    return `<div><small>${esc(l.nom)}</small><b>${esc(l.fmt(l.v))}</b>${l.rang === 1 && l.n > 2 ? '<em class="mieux">🏆 record</em>' : ''}${pc != null ? `<em class="${cls}">${pc > 0 ? '+' : ''}${pc} % vs moyenne${l.rang && l.n > 2 && l.rang > 1 ? ' · ' + l.rang + 'e / ' + l.n : ''}</em>` : ''}</div>`;
+  }).join('');
+  // Fin de séance et contexte
+  const fin = new Date(s.t.replace(' ', 'T')); fin.setMinutes(fin.getMinutes() + s.min);
+  const tracé = D.parcours.find(p => p.t === s.t);
+  const groupes = [];
+  (s.ex || []).filter(e => e.ty !== 39 && e.ty !== 44).forEach(e => { const g = groupes[groupes.length - 1];
+    if (g && g.ty === e.ty){ g.series++; g.reps += e.n || 0; } else groupes.push({ty: e.ty, series: 1, reps: e.n || 0}); });
+  const Z = s.z || [], zt = Z.reduce((a, b) => a + b, 0);
+  const minutes = n => Array.from({length: n}, (_, k) => k + ' min');
+  $('d-libre').innerHTML = `
+    <div class="d-nav"><button type="button" class="d-rond" id="s-prec" ${i > 0 ? '' : 'disabled'} aria-label="Séance précédente">‹</button>
+      <span style="text-align:center">${JL[d.getDay()]} ${fmtJour(d)}<br><small style="color:var(--muted);font-weight:500">${s.t.slice(11, 16)} → ${String(fin.getHours()).padStart(2, '0')}:${String(fin.getMinutes()).padStart(2, '0')}${s.titre ? ' · ' + esc(s.titre) : ''}</small></span>
+      <button type="button" class="d-rond" id="s-suiv" ${i < meme.length - 1 ? '' : 'disabled'} aria-label="Séance suivante">›</button></div>
+    <div class="card d-resume"><small>${i + 1}e séance de ${esc(s.s.toLowerCase())} sur ${meme.length} · comparée à ta moyenne dans ce sport</small>
+      <b>${hmin(s.min)}</b><small>${[s.km ? String(s.km).replace('.', ',') + ' km' : '', s.kcal ? nf(s.kcal) + ' kcal' : '', s.bpm ? s.bpm + ' BPM moyen' : ''].filter(Boolean).join(' · ')}</small></div>
+    <div class="s-grille">${cases}</div>
+    ${s.bm?.length ? `<div class="card"><h3 style="margin-top:0">Cœur minute par minute</h3><div class="chart" id="s-g-bpm"></div></div>` : ''}
+    ${zt ? `<div class="card"><h3 style="margin-top:0">Zones cardiaques</h3><div class="d-barre" style="height:16px">${Z.map((v, k) => `<i style="width:${v / zt * 100}%;background:${ZCOUL[k]}"></i>`).join('')}</div>
+      <ul class="d-liste" style="margin-top:8px">${ZNOMS.map((n, k) => `<li><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${ZCOUL[k]};margin-right:6px"></i>${n} <small>(${Math.round(fc * (0.5 + k * 0.1))}–${Math.round(fc * (0.6 + k * 0.1))} BPM)</small></span><b>${Z[k]} min · ${Math.round(Z[k] / zt * 100)} %</b></li>`).join('')}</ul></div>` : ''}
+    ${s.vm?.some(v => v != null) ? `<div class="card"><h3 style="margin-top:0">Vitesse minute par minute</h3><div class="chart" id="s-g-vit"></div></div>` : ''}
+    ${s.cm?.some(v => v != null) ? `<div class="card"><h3 style="margin-top:0">Cadence minute par minute</h3><div class="chart" id="s-g-cad"></div></div>` : ''}
+    ${groupes.length ? `<div class="card"><h3 style="margin-top:0">Exercices</h3><ul class="d-liste">${groupes.map(g => `<li><span>${esc(EXOS[g.ty] || 'Exercice ' + g.ty)}</span><b>${g.series} série${g.series > 1 ? 's' : ''}${g.reps ? ' · ' + g.reps + ' rép.' : ''}</b></li>`).join('')}</ul></div>` : ''}
+    ${tracé ? `<div class="card"><h3 style="margin-top:0">Parcours</h3><div id="s-carte"></div></div>` : ''}
+    ${meme.length > 2 ? `<div class="card"><h3 style="margin-top:0">Toutes tes séances de ${esc(s.s.toLowerCase())} (durée)</h3><div class="chart" id="s-g-hist"></div><p class="avis" style="margin:6px 0 0">Le point entouré est cette séance.</p></div>` : ''}`;
+  $('s-prec').onclick = () => ouvrirSeance(meme[i - 1].t);
+  $('s-suiv').onclick = () => ouvrirSeance(meme[i + 1].t);
+  if (s.bm?.length){
+    const bornes = [0.6, 0.7, 0.8, 0.9].map(k => Math.round(fc * k));
+    graphe($('s-g-bpm'), {x: s.bm.map(() => d), etiquettes: minutes(s.bm.length), series: [{nom: 'BPM', v: s.bm, type: 'ligne', coul: 'var(--coeur)', fmt: v => v + ' BPM'},
+      {nom: 'Moyenne', v: s.bm.map(() => s.bpm), type: 'ligne', coul: 'var(--muted)', fmt: v => v + ' BPM', sansPoints: true, pointille: true}],
+      info: k => { const v = s.bm[k]; return v ? 'zone ' + (1 + bornes.filter(b => v >= b).length) : ''; }});
+  }
+  if (s.vm?.some(v => v != null)) graphe($('s-g-vit'), {x: s.vm.map(() => d), etiquettes: minutes(s.vm.length), series: [{nom: 'Vitesse', v: s.vm, type: 'ligne', coul, fmt: v => v.toFixed(1).replace('.', ',') + ' km/h'}]});
+  if (s.cm?.some(v => v != null)) graphe($('s-g-cad'), {x: s.cm.map(() => d), etiquettes: minutes(s.cm.length), series: [{nom: 'Cadence', v: s.cm, type: 'ligne', coul: 'var(--activite)', fmt: v => Math.round(v) + ' pas/min'}]});
+  if (meme.length > 2) graphe($('s-g-hist'), {x: meme.map(x => enDate(x.t)), etiquettes: meme.map(x => x.t.slice(8, 10) + '/' + x.t.slice(5, 7) + '/' + x.t.slice(2, 4)),
+    info: k => meme[k].t.slice(11) + (meme[k] === s ? ' · cette séance' : ''), seance: k => meme[k].t,
+    series: [{nom: 'Durée', v: meme.map(x => x.min), type: 'point', coul, fmt: hmin}, {nom: 'Cette séance', v: meme.map(x => x === s ? x.min : null), type: 'point', coul: 'var(--ink)', fmt: hmin}]});
+  if (tracé) carte($('s-carte'), tracé, coul);
+}
+
+// ---------- PAGE D'UN GRAPHIQUE AGRANDI ----------
+const Z_ETAT = {};          // réglages de la page agrandie
+function ouvrirGraphe(el){
+  const cfg = el._cfg; if (!cfg) return;
+  const titre = el.closest('.card')?.querySelector('h3')?.textContent || 'Graphique';
+  ouvrirLibre(ic('pouls', 'var(--ink)') + esc(titre));
+  Object.assign(Z_ETAT, {cfg, titre, caches: new Set(), type: 'auto', lisse: 0, regroupe: 'non', a: 0, b: cfg.x.length - 1});
+  const dates = !cfg.etiquettes || cfg.seance;                      // axe en dates ? (pour regrouper par semaine / mois)
+  $('d-libre').innerHTML = `
+    <div class="card"><div class="chart grand" id="z-graphe"></div><p class="avis" style="margin:6px 0 0">Glisse le doigt sur le graphique pour lire chaque valeur.${cfg.seance ? ' Touche une ligne du tableau pour ouvrir la séance.' : ''}</p></div>
+    <div class="card z-ctrl">
+      <label>Courbes affichées</label><div class="sous" id="z-series"></div>
+      <label>Affichage</label><div class="sous" id="z-type">${[['auto','Comme avant'],['ligne','Lignes'],['point','Points'],['barre','Barres']].map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('')}</div>
+      <label>Lissage (moyenne glissante)</label><div class="sous" id="z-lisse">${[[0,'Aucun'],[3,'3 points'],[7,'7 points'],[30,'30 points']].map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('')}</div>
+      ${dates && !cfg.etiquettes ? `<label>Regrouper</label><div class="sous" id="z-reg">${[['non','Non'],['sem','Par semaine'],['mois','Par mois']].map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('')}</div>` : ''}
+      <label>Zoom : début et fin</label>
+      <div class="z-plage"><input type="range" id="z-a" min="0" max="${cfg.x.length - 1}" value="0" aria-label="Début"><input type="range" id="z-b" min="0" max="${cfg.x.length - 1}" value="${cfg.x.length - 1}" aria-label="Fin"></div>
+      <small id="z-plage-txt" style="color:var(--muted)"></small>
+    </div>
+    <div class="card"><h3 style="margin-top:0">Chiffres de la zone affichée</h3><div class="scroll"><table><thead><tr><th>Courbe</th><th class="n">Moy.</th><th class="n">Min</th><th class="n">Max</th><th class="n">Nb</th><th class="n">Tendance</th></tr></thead><tbody id="z-stats"></tbody></table></div></div>
+    <div class="card"><h3 style="margin-top:0">Toutes les valeurs</h3><div class="scroll" style="max-height:420px"><table><thead id="z-tete"></thead><tbody id="z-valeurs"></tbody></table></div></div>`;
+  $('z-series').innerHTML = cfg.series.map((x, k) => x.nom ? `<button type="button" data-k="${k}"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${x.coul}"></i>${esc(x.nom)}</button>` : '').join('');
+  $('z-series').querySelectorAll('button').forEach(b => b.onclick = () => { const k = +b.dataset.k; Z_ETAT.caches.has(k) ? Z_ETAT.caches.delete(k) : Z_ETAT.caches.add(k); dessinerZoom(); });
+  $('z-type').querySelectorAll('button').forEach(b => b.onclick = () => { Z_ETAT.type = b.dataset.k; dessinerZoom(); });
+  $('z-lisse').querySelectorAll('button').forEach(b => b.onclick = () => { Z_ETAT.lisse = +b.dataset.k; dessinerZoom(); });
+  $('z-reg')?.querySelectorAll('button').forEach(b => b.onclick = () => { Z_ETAT.regroupe = b.dataset.k; dessinerZoom(); });
+  $('z-a').oninput = () => { Z_ETAT.a = Math.min(+$('z-a').value, Z_ETAT.b); dessinerZoom(); };
+  $('z-b').oninput = () => { Z_ETAT.b = Math.max(+$('z-b').value, Z_ETAT.a); dessinerZoom(); };
+  dessinerZoom();
+}
+function dessinerZoom(){
+  const E = Z_ETAT, c = E.cfg;
+  ['z-type', 'z-lisse', 'z-reg'].forEach(id => $(id)?.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === String({'z-type': E.type, 'z-lisse': E.lisse, 'z-reg': E.regroupe}[id]))));
+  $('z-series').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', !E.caches.has(+b.dataset.k)));
+  // 1) Zone choisie (début -> fin)
+  let idx = []; for (let k = E.a; k <= E.b; k++) idx.push(k);
+  let x = idx.map(k => c.x[k]), et = c.etiquettes ? idx.map(k => c.etiquettes[k]) : null;
+  let series = c.series.map((sr, k) => ({...sr, v: idx.map(i => sr.v[i]), k})).filter(sr => !E.caches.has(sr.k));
+  // 2) Regroupement par semaine ou par mois (moyenne des valeurs du groupe)
+  if (E.regroupe !== 'non' && x.length){
+    const cle = d => E.regroupe === 'mois' ? d.getFullYear() + '-' + d.getMonth() : isoJour(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7));
+    const groupes = []; x.forEach((d, j) => { const g = cle(d); if (!groupes.length || groupes[groupes.length - 1].g !== g) groupes.push({g, d, j: []}); groupes[groupes.length - 1].j.push(j); });
+    series = series.map(sr => ({...sr, v: groupes.map(g => { const v = g.j.map(j => sr.v[j]).filter(v => v != null); return v.length ? moyenne(v) : null; })}));
+    x = groupes.map(g => g.d); et = groupes.map(g => E.regroupe === 'mois' ? MOIS[g.d.getMonth()] + ' ' + String(g.d.getFullYear()).slice(2) : g.d.getDate() + ' ' + MOIS[g.d.getMonth()]);
+    idx = null;                                                         // les cases ne sont plus des séances
+  }
+  // 3) Lissage
+  if (E.lisse) series = series.map(sr => sr.type === 'pile' || sr.pointille ? sr : {...sr, v: sr.v.map((_, j) => { const f = sr.v.slice(Math.max(0, j - E.lisse + 1), j + 1).filter(v => v != null); return f.length ? moyenne(f) : null; })});
+  // 4) Type d'affichage
+  if (E.type !== 'auto') series = series.map(sr => sr.pointille ? sr : {...sr, type: E.type === 'barre' && series.filter(z => !z.pointille).length > 1 ? 'ligne' : E.type});
+  graphe($('z-graphe'), {...c, x, etiquettes: et, series, sansZoom: true, info: idx && c.info ? j => c.info(idx[j]) : null});
+  const lab = j => et ? et[j] : fmtJour(x[j]);
+  $('z-plage-txt').textContent = x.length ? `De ${lab(0)} à ${lab(x.length - 1)} · ${x.length} point(s)` : '';
+  // 5) Chiffres par courbe
+  const f = sr => sr.fmt || (v => nf(Math.round(v * 10) / 10));
+  $('z-stats').innerHTML = series.filter(sr => sr.nom && !sr.pointille).map(sr => {
+    const v = sr.v.map((y, j) => [y, j]).filter(([y]) => y != null);
+    if (!v.length) return `<tr><td>${esc(sr.nom)}</td><td colspan="5">–</td></tr>`;
+    const ys = v.map(([y]) => y), mn = v.reduce((a, b) => b[0] < a[0] ? b : a), mx = v.reduce((a, b) => b[0] > a[0] ? b : a);
+    const tiers = Math.max(1, Math.floor(ys.length / 3)), deb = moyenne(ys.slice(0, tiers)), fin = moyenne(ys.slice(-tiers));
+    const tend = deb ? Math.round((fin - deb) / Math.abs(deb) * 100) : 0;
+    return `<tr><td>${esc(sr.nom)}</td><td class="n">${f(sr)(moyenne(ys))}</td><td class="n">${f(sr)(mn[0])}<br><small>${esc(lab(mn[1]))}</small></td><td class="n">${f(sr)(mx[0])}<br><small>${esc(lab(mx[1]))}</small></td><td class="n">${ys.length}</td><td class="n">${ys.length > 5 ? (tend > 0 ? '↗ +' : tend < 0 ? '↘ ' : '→ ') + tend + ' %' : '–'}</td></tr>`;
+  }).join('');
+  // 6) Tableau de toutes les valeurs (la plus récente en haut)
+  const vis = series.filter(sr => sr.nom && !sr.pointille);
+  $('z-tete').innerHTML = '<tr><th>Date</th>' + vis.map(sr => `<th class="n">${esc(sr.nom)}</th>`).join('') + '</tr>';
+  $('z-valeurs').innerHTML = x.map((_, j) => j).reverse().slice(0, 500).map(j => `<tr${idx && c.seance ? ` data-t="${esc(c.seance(idx[j]))}"` : ''}><td>${esc(lab(j))}${idx && c.info ? '<br><small>' + esc(c.info(idx[j])) + '</small>' : ''}</td>` +
+    vis.map(sr => `<td class="n">${sr.v[j] == null ? '–' : esc(f(sr)(sr.v[j]))}</td>`).join('') + '</tr>').join('');
+  $('z-valeurs').querySelectorAll('tr[data-t]').forEach(r => { r.style.cursor = 'pointer'; r.onclick = () => ouvrirSeance(r.dataset.t); });
+}
+
+// Clic sur une séance dans les listes (Activité, pages de détail)
+document.addEventListener('click', e => {
+  const r = e.target.closest('#tab-sport tr[data-t], #d-plus li[data-t]');
+  if (r) ouvrirSeance(r.dataset.t);
+});
 
 // Graphique de la vue « Jour »
 function grapheJour(M, jour, el){
@@ -2089,7 +2296,7 @@ function blocsDetail(m, jours){
     if (se.length > 1) h += `<div class="card"><h3 style="margin-top:0">Par sport</h3><ul class="d-liste">` +
       Object.entries(parS).sort((p, q) => q[1].min - p[1].min).map(([n, v]) => `<li><span>${esc(n)}<br><small>${v.n} séance(s)${v.km ? ' · ' + v.km.toFixed(1).replace('.', ',') + ' km' : ''}</small></span><b>${hmin(v.min)}<br><small>${nf(v.kcal)} kcal</small></b></li>`).join('') + '</ul></div>';
     h += `<div class="card"><h3 style="margin-top:0">Séances (${se.length})</h3>` + (se.length ? `<ul class="d-liste">` +
-      se.slice().reverse().slice(0, 40).map(x => `<li><span>${esc(x.s)}<br><small>${fmtJour(enDate(x.t))} à ${x.t.slice(11, 16)}</small></span>
+      se.slice().reverse().slice(0, 40).map(x => `<li data-t="${esc(x.t)}"><span>${esc(x.s)} ›<br><small>${fmtJour(enDate(x.t))} à ${x.t.slice(11, 16)}</small></span>
         <span style="text-align:right">${hmin(x.min)}<br><small>${[x.km ? String(x.km).replace('.', ',') + ' km' : '', x.kcal ? nf(x.kcal) + ' kcal' : '', x.bpm ? x.bpm + ' BPM moy.' : '', x.max ? 'max ' + x.max : ''].filter(Boolean).join(' · ')}</small></span></li>`).join('') + '</ul>' : '<p class="avis">Aucune séance sur cette période.</p>') + '</div>';
   }
   if (m === 'nuit' || m === 'score'){
