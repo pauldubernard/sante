@@ -149,6 +149,24 @@ th{color:var(--muted);font-weight:600}
 td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
 details{margin-top:12px}
+/* ---- Page ECG : papier quadrillé rose, comme un vrai tracé ---- */
+#ecg{--sc:var(--coeur);--papier:light-dark(#fff4f2,#1d1213);--fin:light-dark(#fbdcd8,#321d1e);--gros:light-dark(#f2b3ac,#542c2e);padding-top:12px}
+#ecg>*{margin-bottom:14px}
+#ecg-boutons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#ecg-boutons label{display:inline-flex;align-items:center}
+#ecg-boutons label:focus-within{outline:3px solid var(--c1);outline-offset:2px}
+#ecg-boutons input{position:absolute;opacity:0;width:1px;height:1px}      /* champ caché, mais utilisable au clavier */
+#ecg-choix{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+#ecg-choix button{flex:none;min-height:60px;min-width:104px;border:0;border-radius:16px;background:var(--card);color:var(--ink);font:600 13px system-ui,sans-serif;cursor:pointer}
+#ecg-choix b{display:block;font-size:20px}
+#ecg-choix button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#ecg-bandes{display:grid;gap:8px;margin:12px 0 6px}
+#ecg svg:not(.ico){display:block;width:100%;touch-action:pan-y}
+#ecg-bandes svg{background:var(--papier);border-radius:6px}
+#ecg svg text{fill:var(--muted);font-size:13px}
+#ecg-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;align-items:end}
+#ecg-f label{font-size:14px;color:var(--muted);font-weight:600}
+#ecg-f input,#ecg-f select{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 12px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:12px}
 /* ---- Coach virtuel : bulle ronde en bas à droite + panneau de discussion ---- */
 #coach-btn{position:fixed;right:18px;bottom:18px;z-index:20;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;
   background:var(--ink);color:var(--bg);font-size:26px;box-shadow:0 6px 20px rgb(0 0 0/.25);display:grid;place-items:center}
@@ -263,7 +281,7 @@ details{margin-top:12px}
 #amis-barre .sous button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 body.ami #amis-barre{background:color-mix(in srgb,var(--c1) 22%,var(--card))}    /* bandeau teinté : on regarde un ami */
 /* En regardant un ami : pas de coach ni de pages qui modifient MES réglages */
-body.ami #matin,body.ami #coach-btn,body.ami #menu a[data-page=entrainement],body.ami #menu a[data-page=profil],body.ami #menu a[data-page=reglages],
+body.ami #menu a[data-page=ecg],body.ami #sous-onglets button[data-p=ecg],body.ami #matin,body.ami #coach-btn,body.ami #menu a[data-page=entrainement],body.ami #menu a[data-page=profil],body.ami #menu a[data-page=reglages],
 body.ami #sous-onglets button[data-p=profil],body.ami #sous-onglets button[data-p=reglages]{display:none}
 .c-appel{font-size:12px;color:var(--muted);margin-bottom:4px}      /* étiquette des messages venus d'un appel */
 .c-msg.user .c-appel{color:rgba(255,255,255,.85)}                 /* lisible sur la bulle verte */                                                   /* panneau fermé */
@@ -928,6 +946,45 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   </div>
 </section>
 
+<!-- ======================= ECG (importés à la main) ======================= -->
+<section id="ecg">
+  <div class="card">
+    <h3>Importer des ECG</h3>
+    <div>Fais un export dans Samsung Health (Paramètres, Télécharger les données personnelles), puis choisis-le ici. L'appli y prend seulement les ECG.</div>
+    <div id="ecg-boutons">
+      <label class="btn">Choisir un zip ou des fichiers<input type="file" id="ecg-fichiers" accept=".zip,.json,application/zip,application/json" multiple></label>
+      <label class="btn sec">Choisir le dossier d'export<input type="file" id="ecg-dossier" webkitdirectory></label>
+    </div>
+    <p id="ecg-msg" class="note" role="status" style="margin:10px 0 0"></p>        <!-- avancement et erreurs -->
+  </div>
+  <div id="ecg-choix"></div>                           <!-- un bouton par ECG enregistré -->
+  <div id="ecg-vue" hidden>                            <!-- tout ce qui concerne l'ECG choisi -->
+    <div class="card">
+      <div class="s-grille" id="ecg-chiffres"></div>
+      <div id="ecg-bandes"></div>                      <!-- la courbe, découpée en bandes -->
+      <p class="note" id="ecg-lecture"></p>
+      <p id="ecg-note" style="margin:6px 0 0"></p>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card"><h3>BPM à chaque battement</h3><svg id="ecg-rythme" height="220" tabindex="0" role="img" aria-label="BPM à chaque battement, flèches gauche et droite pour lire"></svg><p class="note" id="ecg-lecture-r"></p></div>
+      <div class="card"><h3>Ton battement type</h3><svg id="ecg-type" height="220" role="img" aria-label="Forme du battement type"></svg><p class="note">P : les oreillettes se contractent. R : les ventricules se contractent. T : ils se rechargent.</p></div>
+    </div>
+    <form class="card" id="ecg-f" style="margin-top:14px">
+      <!-- La date et le résultat ne sont pas dans les fichiers ECG : on les recopie depuis Samsung Health Monitor -->
+      <label>Date et heure<input type="datetime-local" id="ecg-date"></label>
+      <label>Résultat donné par la montre<select id="ecg-resultat"><option value="">Non renseigné</option><option>Rythme sinusal</option><option>Fibrillation auriculaire</option><option>Incertain</option><option>Mauvais enregistrement</option></select></label>
+      <label>Note<input type="text" id="ecg-texte" maxlength="200" placeholder="Au repos, après le sport…"></label>
+      <button class="btn" type="submit">Enregistrer</button>
+      <button class="btn sec" type="button" id="ecg-suppr">Supprimer cet ECG</button>
+    </form>
+  </div>
+  <details class="card"><summary>Ce que cette page dit, et ne dit pas</summary>
+    <p>Elle repère les battements et mesure leur rythme. Elle ne cherche pas de maladie et ne remplace ni le résultat de la montre ni un médecin. Un « battement en avance » est seulement un intervalle plus court que ses voisins : un mouvement peut aussi en créer un.</p>
+    <p>Samsung réserve l'analyse ECG de la montre aux 22 ans et plus, et précise qu'elle ne détecte pas les crises cardiaques.</p>
+    <p>Si la montre signale une anomalie, ou si tu as des palpitations, montre le PDF de Samsung Health Monitor à un médecin. Douleur dans la poitrine, malaise ou essoufflement inhabituel : appelle le 15 ou le 112.</p>
+  </details>
+</section>
+
 <!-- ======================= SOMMEIL ======================= -->
 <section id="sommeil">
   <h2 id="t-sommeil">Sommeil</h2>
@@ -1046,6 +1103,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   </div>
 </div>
 
+<script src="ecg.js"></script>                      <!-- calculs de la page ECG -->
 <script>
 { // accolades : toutes les variables restent locales à ce bloc (pas de conflit)
 
@@ -1759,7 +1817,7 @@ function tout(){
   // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
   // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
   $('erreurs').hidden = true; $('erreurs').textContent = '';
-  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Badges: sectionBadges, Profil: sectionProfil, Paramètres: sectionReglages, Entraînement: sectionEntrainement, Population: sectionPopulation, Récupération: sectionRecup, Liens: sectionLiens, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Badges: sectionBadges, Profil: sectionProfil, Paramètres: sectionReglages, Entraînement: sectionEntrainement, Population: sectionPopulation, Récupération: sectionRecup, Liens: sectionLiens, ECG: sectionEcg, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
   for (const [nom, f] of Object.entries(sections)){
     try { f(); } catch(e){ signaler(nom, e); }
   }
@@ -1783,6 +1841,175 @@ function anneau(pct, coul, texte, sous){
     <text x="60" y="60" text-anchor="middle" font-size="22">${esc(texte)}</text>
     <text x="60" y="80" text-anchor="middle" font-size="12" style="fill:var(--muted);font-weight:600">${esc(sous)}</text>
   </svg>`;
+}
+
+// ===================================================================
+// PAGE ECG : import à la main, puis courbe, rythme et battement type.
+// Les calculs sont dans ecg.js ; ici on lit, on enregistre et on dessine.
+// Dans la base : table "releves", catégorie "ecg", clé = empreinte du tracé.
+// ===================================================================
+let ECGS = null;               // liste des ECG du compte (null = pas encore lue)
+let ecgCompte = null;          // compte auquel cette liste appartient
+let ecgVu = null;              // clé de l'ECG affiché
+const ecgFr = (x, d = 0) => x.toLocaleString('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d});   // nombre à la française
+const ecgActif = () => ECGS?.find(e => e.cle === ecgVu);       // l'ECG affiché
+
+// Écrit un ou plusieurs ECG dans la base (remplace si la clé existe déjà)
+const ecgEcrire = lignes => api('/rest/v1/releves?on_conflict=user_id,categorie,cle', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+  // "maj" ancien exprès : un import à la main ne doit pas passer pour une synchro du téléphone
+  corps: lignes.map(e => ({user_id: session.user.id, categorie: 'ecg', cle: e.cle, donnees: e.donnees, maj: '2000-01-01T00:00:00Z'}))});
+
+// Appelée par tout() : lit la base la première fois, puis dessine
+async function sectionEcg(){
+  if (page !== 'ecg' || enModeAmi()) return;                   // les ECG restent personnels
+  if (ecgCompte !== session.user.id){                          // première ouverture (ou autre compte)
+    ecgCompte = session.user.id; $('ecg-msg').textContent = 'Lecture de tes ECG…';
+    try { ECGS = await api(`/rest/v1/releves?select=cle,donnees&user_id=eq.${session.user.id}&categorie=eq.ecg`); $('ecg-msg').textContent = ''; }
+    catch(e){ ecgCompte = null; $('ecg-msg').textContent = 'Lecture impossible : ' + e.message; return; }
+  }
+  if (ECGS && page === 'ecg') dessinerEcg();
+}
+
+// Import : lire les fichiers, analyser chaque tracé, enregistrer les nouveaux
+async function importerEcg(champ){
+  const fichiers = [...champ.files]; champ.value = '';         // vidé : on pourra rechoisir le même fichier
+  if (!fichiers.length) return;
+  const msg = $('ecg-msg');
+  try {
+    if (!ECGS) throw new Error('tes ECG ne sont pas encore chargés, réessaie dans un instant');
+    msg.textContent = 'Lecture des fichiers…';
+    const traces = await ECG.lireFichiers(fichiers);
+    if (!traces.length) throw new Error('aucun ECG trouvé dans ce que tu as choisi');
+    const nouveaux = []; let deja = 0, rates = 0;              // compteurs pour le message final
+    for (const t of traces){
+      const cle = await ECG.empreinte(t);                      // identifiant du tracé
+      if ([...ECGS, ...nouveaux].some(e => e.cle === cle)){ deja++; continue; }   // déjà là : on garde sa date et sa note
+      msg.textContent = `Analyse ${nouveaux.length + deja + rates + 1} sur ${traces.length}…`;
+      await new Promise(f => setTimeout(f));                   // laisse la page afficher le message
+      try { nouveaux.push({cle, donnees: {...ECG.analyser(t), importe: isoJour(new Date()), date: '', resultat: '', note: ''}}); }
+      catch(e){ rates++; }                                     // tracé illisible : on passe au suivant
+    }
+    if (nouveaux.length){ await ecgEcrire(nouveaux); ECGS.push(...nouveaux); ecgVu = nouveaux[0].cle; }
+    msg.textContent = `${nouveaux.length} ECG ajouté${nouveaux.length > 1 ? 's' : ''}` + (deja ? `, ${deja} déjà présent${deja > 1 ? 's' : ''}` : '') +
+      (rates ? `, ${rates} illisible${rates > 1 ? 's' : ''}` : '') + '.';
+    dessinerEcg();
+  } catch(e){ msg.textContent = 'Import impossible : ' + e.message; }
+}
+$('ecg-fichiers').onchange = e => importerEcg(e.target);
+$('ecg-dossier').onchange = e => importerEcg(e.target);
+
+// Enregistre la date, le résultat de la montre et la note
+$('ecg-f').onsubmit = async ev => {
+  ev.preventDefault();                                         // pas de rechargement de la page
+  const e = ecgActif(); if (!e) return;
+  const donnees = {...e.donnees, date: $('ecg-date').value, resultat: $('ecg-resultat').value, note: $('ecg-texte').value.trim()};
+  try { await ecgEcrire([{cle: e.cle, donnees}]); e.donnees = donnees; dessinerEcg(); $('ecg-msg').textContent = '✓ ECG enregistré.'; }
+  catch(err){ $('ecg-msg').textContent = 'Erreur : ' + err.message; }
+  $('ecg-msg').scrollIntoView({block: 'nearest'});             // le message est en haut de la page
+};
+$('ecg-suppr').onclick = async () => {
+  const e = ecgActif(); if (!e || !confirm('Supprimer cet ECG de ta base ? Tu pourras le réimporter depuis ton export.')) return;
+  try {
+    await api(`/rest/v1/releves?user_id=eq.${session.user.id}&categorie=eq.ecg&cle=eq.${e.cle}`, {methode: 'DELETE'});
+    ECGS = ECGS.filter(x => x !== e); ecgVu = null; dessinerEcg(); $('ecg-msg').textContent = 'ECG supprimé.';
+  } catch(err){ $('ecg-msg').textContent = 'Erreur : ' + err.message; }
+};
+
+// Ajoute un élément SVG au dessin (textContent : le texte n'est jamais lu comme du code)
+function ecgEl(parent, nom, attributs, texte){
+  const e = document.createElementNS('http://www.w3.org/2000/svg', nom);
+  for (const [k, v] of Object.entries(attributs)) e.setAttribute(k, v);
+  if (texte !== undefined) e.textContent = texte;
+  parent.append(e); return e;
+}
+
+// Dessine la liste et l'ECG choisi
+function dessinerEcg(){
+  ECGS.sort((a, b) => (b.donnees.date || '').localeCompare(a.donnees.date || '') || a.cle.localeCompare(b.cle));   // le plus récent d'abord, sans date à la fin
+  const e = ecgActif() || ECGS[0]; ecgVu = e?.cle ?? null;
+  $('ecg-vue').hidden = !e;
+  $('ecg-choix').innerHTML = ECGS.map((x, i) => `<button type="button" data-k="${esc(x.cle)}" aria-pressed="${x === e}"><b>${esc(x.donnees.bpm)} BPM</b>` +
+    `${x.donnees.date ? esc(fmtJour(enDate(x.donnees.date))) : 'Sans date ' + (i + 1)}</button>`).join('');
+  $('ecg-choix').querySelectorAll('button').forEach(b => b.onclick = () => { ecgVu = b.dataset.k; dessinerEcg(); });
+  if (!e) return;
+  const d = e.donnees, part = d.nets / d.compares;             // part de battements bien lisibles
+  const qualite = part > .9 ? 'Bonne' : part > .5 ? 'Moyenne' : 'Faible';
+  $('ecg-chiffres').innerHTML = [['BPM moyen', d.bpm], ['Du plus lent au plus rapide', d.bpm_min + ' à ' + d.bpm_max], ['Battements en avance', d.en_avance.length],
+    ['Écart entre battements', '± ' + d.sdnn + ' ms'], ['Qualité du signal', qualite], ['Résultat de la montre', d.resultat || 'Non renseigné']]
+    .map(([t, v]) => `<div style="background:var(--bg)"><small>${t}</small><b>${esc(v)}</b></div>`).join('');
+  $('ecg-note').textContent = (d.ecartes.length ? `Pic écarté à ${d.ecartes.map(x => ecgFr(x, 1)).join(' s, ')} s (cercle vide) : sans doute un parasite, le signal est trop bruité à cet endroit pour en dire plus. ` : '') +
+    (qualite === 'Bonne' ? '' : 'Pour un ECG plus net, pose l\'avant-bras sur une table et ne bouge pas.');
+  $('ecg-date').value = d.date; $('ecg-resultat').value = d.resultat; $('ecg-texte').value = d.note;
+  ecgBandes(d); ecgRythme(d); ecgType(d);
+}
+
+// La courbe sur papier ECG, découpée en bandes selon la largeur de l'écran
+function ecgBandes(d){
+  const zone = $('ecg-bandes'), L = zone.clientWidth, FA = 250;                // largeur, et points par seconde
+  const sec = L > 700 ? 10 : 5, ech = L / sec;                                 // secondes par bande, pixels par seconde
+  const HAUT = 2, BAS = -1, mV = ech * 0.4, H = (HAUT - BAS) * mV;             // norme ECG : 1 mV a la même longueur que 0,4 s
+  const y = v => (HAUT - Math.max(BAS, Math.min(HAUT, v))) * mV;               // mV -> pixels, limité au papier
+  const aide = () => $('ecg-lecture').textContent = 'Un point rouge = un battement repéré. Passe sur la courbe pour lire une valeur.';
+  zone.replaceChildren(); aide();
+  for (let t0 = 0; t0 < d.duree; t0 += sec){                                   // un tour de boucle = une bande
+    const s = ecgEl(zone, 'svg', {height: H, role: 'img', 'aria-label': `ECG de ${t0} à ${t0 + sec} secondes`});
+    let fin = '', gros = '';                                                   // petits et grands carreaux
+    for (let i = 0; i <= sec * 25; i++){ const t = `M${i * 0.04 * ech} 0V${H}`; i % 5 ? fin += t : gros += t; }       // 0,04 s par petit carreau
+    for (let i = 0; i <= (HAUT - BAS) * 10; i++){ const t = `M0 ${i * 0.1 * mV}H${L}`; i % 5 ? fin += t : gros += t; } // 0,1 mV par petit carreau
+    if (ech > 90) ecgEl(s, 'path', {d: fin, stroke: 'var(--fin)'});            // petits carreaux si assez de place
+    ecgEl(s, 'path', {d: gros, stroke: 'var(--gros)'});
+    ecgEl(s, 'path', {d: 'M' + d.courbe.slice(t0 * FA, (t0 + sec) * FA + 1).map((v, i) => `${(i / FA * ech).toFixed(1)} ${y(v / 1000).toFixed(1)}`).join('L'),
+      fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.6, 'stroke-linejoin': 'round'});                          // la courbe
+    for (const p of d.pics) if (p >= t0 && p < t0 + sec) ecgEl(s, 'circle', {cx: (p - t0) * ech, cy: H - 9, r: 4, fill: 'var(--coeur)'});   // battements
+    for (const p of d.ecartes) if (p >= t0 && p < t0 + sec) ecgEl(s, 'circle', {cx: (p - t0) * ech, cy: H - 9, r: 4, fill: 'none', stroke: 'var(--coeur)', 'stroke-width': 2});   // parasites
+    ecgEl(s, 'text', {x: 6, y: 16}, t0 + ' s');
+    const cur = ecgEl(s, 'line', {y1: 0, y2: H, stroke: 'var(--coeur)', visibility: 'hidden'});                       // curseur vertical
+    s.onpointermove = e => {                                                   // souris ou doigt sur la bande
+      const x = Math.max(0, Math.min(L - 1, e.clientX - s.getBoundingClientRect().left)), t = t0 + x / ech;
+      const v = d.courbe[Math.min(d.courbe.length - 1, Math.round(t * FA))] / 1000;
+      cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('visibility', 'visible');
+      $('ecg-lecture').textContent = `À ${ecgFr(t, 2)} s : ${ecgFr(v, 2)} mV`;
+    };
+    s.onpointerleave = () => { cur.setAttribute('visibility', 'hidden'); aide(); };
+  }
+}
+
+// Le BPM à chaque battement
+function ecgRythme(d){
+  const s = $('ecg-rythme'), L = s.clientWidth, H = 220;
+  const pts = d.rr.map((rr, i) => ({t: d.pics[i + 1], b: 60000 / rr, rr}));    // un point par intervalle
+  const bas = Math.floor(d.bpm_min / 10) * 10 - 10, haut = Math.ceil(d.bpm_max / 10) * 10 + 10;   // échelle arrondie à la dizaine
+  const x = t => 38 + t / d.duree * (L - 50), y = b => 10 + (haut - b) / (haut - bas) * (H - 40);
+  s.replaceChildren();
+  const pas = haut - bas > 80 ? 40 : haut - bas > 40 ? 20 : 10;                // moins de lignes si l'échelle est grande
+  for (let b = bas; b <= haut; b += pas){ ecgEl(s, 'line', {x1: 38, x2: L - 12, y1: y(b), y2: y(b), stroke: 'var(--rule)'}); ecgEl(s, 'text', {x: 30, y: y(b) + 4, 'text-anchor': 'end'}, b); }
+  for (let t = 0; t <= d.duree; t += 10) ecgEl(s, 'text', {x: x(t), y: H - 4, 'text-anchor': t + 10 > d.duree ? 'end' : 'middle'}, t + ' s');
+  ecgEl(s, 'path', {d: 'M' + pts.map(p => `${x(p.t)} ${y(p.b)}`).join('L'), fill: 'none', stroke: 'var(--coeur)', 'stroke-width': 2});
+  const rond = ecgEl(s, 'circle', {r: 5, fill: 'var(--coeur)', stroke: 'var(--card)', 'stroke-width': 2, visibility: 'hidden'});   // battement lu
+  let n = 0;
+  const lire = i => {                                                          // affiche le battement numéro i
+    n = Math.max(0, Math.min(pts.length - 1, i)); const p = pts[n];
+    rond.setAttribute('cx', x(p.t)); rond.setAttribute('cy', y(p.b)); rond.setAttribute('visibility', 'visible');
+    $('ecg-lecture-r').textContent = `À ${ecgFr(p.t, 1)} s : ${ecgFr(p.b)} BPM (${p.rr} ms depuis le battement précédent)`;
+  };
+  s.onpointermove = e => { const px = e.clientX - s.getBoundingClientRect().left;   // battement le plus proche du doigt
+    lire(pts.reduce((m, p, i) => Math.abs(x(p.t) - px) < Math.abs(x(pts[m].t) - px) ? i : m, 0)); };
+  s.onkeydown = e => { const k = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (k){ e.preventDefault(); lire(n + k); } };   // flèches du clavier
+  $('ecg-lecture-r').textContent = 'BPM = 60 000 divisé par le temps entre deux pointes, en millisecondes.';
+}
+
+// Le battement type, avec le nom de ses ondes
+function ecgType(d){
+  const s = $('ecg-type'), L = s.clientWidth, H = 220, m = d.moyen;
+  const haut = Math.max(...m), bas = Math.min(...m);                           // l'échelle s'adapte au battement
+  const x = i => i / (m.length - 1) * L, y = v => 28 + (haut - v) / (haut - bas) * (H - 40);
+  s.replaceChildren();
+  ecgEl(s, 'path', {d: 'M' + m.map((v, i) => `${x(i)} ${y(v)}`).join('L'), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2.5, 'stroke-linejoin': 'round'});
+  if (d.nets / d.compares <= .5) return;                                       // signal trop bruité : on ne nomme pas les ondes
+  for (const [nom, a, b] of [['P', 18, 45], ['R', 55, 70], ['T', 85, 150]]){   // zones de recherche (1 point = 4 ms)
+    let k = a; for (let i = a; i < b; i++) if (m[i] > m[k]) k = i;             // sommet de la zone
+    ecgEl(s, 'text', {x: x(k), y: y(m[k]) - 9, 'text-anchor': 'middle', style: 'font-size:16px;font-weight:700;fill:var(--coeur)'}, nom);
+  }
 }
 
 // ---- Section « Aujourd'hui » : les chiffres du jour même ----
@@ -2902,6 +3129,7 @@ const PAGES = [
   ['accueil', 'Accueil', 'maison', 'var(--ink)', ['haut']],
   ['activite', 'Activité', 'flamme', 'var(--activite)', ['pas', 'sport', 'comparer']],
   ['coeur', 'Cœur', 'coeur', 'var(--coeur)', ['bpm', 'stress']],
+  ['ecg', 'ECG', 'pouls', 'var(--coeur)', ['ecg']],
   ['sommeil', 'Sommeil', 'lune', 'var(--sommeil)', ['sommeil']],
   ['corps', 'Corps', 'balance', 'var(--corps)', ['corps', 'nutrition']],
   ['bilans', 'Bilans', 'graph', 'var(--c4)', ['tendance', 'bilan-auto', 'population', 'bilan', 'liens']],
@@ -2914,7 +3142,7 @@ const PAGES = [
 // (affichées ensuite avec des onglets en haut de l'écran).
 const GROUPES = [
   ['accueil', 'Accueil', 'maison', ['accueil']], ['activite', 'Activité', 'flamme', ['activite']],
-  ['sante', 'Santé', 'coeur', ['coeur', 'sommeil', 'corps']], ['entrainement', 'Entraîn.', 'haltere', ['entrainement']],
+  ['sante', 'Santé', 'coeur', ['coeur', 'ecg', 'sommeil', 'corps']], ['entrainement', 'Entraîn.', 'haltere', ['entrainement']],
   ['plus', 'Plus', 'grille', ['bilans', 'badges', 'profil', 'reglages']],
 ];
 const AVEC_PERIODE = new Set(['activite', 'coeur', 'sommeil', 'corps', 'bilans', 'badges']);   // pages où le choix de période sert
@@ -3349,10 +3577,11 @@ const enModeAmi = () => !!VU && VU !== session?.user?.id;      // vrai si j'affi
 const rpc = (nom, corps = {}) => api('/rest/v1/rpc/' + nom, {methode: 'POST', corps});   // appelle une fonction SQL
 
 // Lit tous les relevés, 1000 par 1000 (limite de Supabase par requête)
+// (sauf les ECG, lourds : la page ECG les charge elle-même quand on l'ouvre)
 async function lireReleves(){
   const tout = [];
   for (let o = 0; ; o += 1000){
-    const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&user_id=eq.${vuId()}&order=categorie,cle&limit=1000&offset=${o}`);   // seulement le compte affiché
+    const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&user_id=eq.${vuId()}&categorie=neq.ecg&order=categorie,cle&limit=1000&offset=${o}`);   // seulement le compte affiché
     tout.push(...lot);
     if (lot.length < 1000) return tout;                        // dernier paquet : on s'arrête
   }
@@ -4191,7 +4420,7 @@ function barreAmis(){
 // Affiche les stats d'un ami (ou les miennes avec null) : on relit tout depuis la base
 async function voir(uid){
   VU = uid;
-  if (enModeAmi() && ['entrainement', 'profil', 'reglages'].includes(page)) allerA('accueil', false);   // pages à moi seulement
+  if (enModeAmi() && ['ecg', 'entrainement', 'profil', 'reglages'].includes(page)) allerA('accueil', false);   // pages à moi seulement
   await demarrer(true);
 }
 
