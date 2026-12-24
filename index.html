@@ -258,6 +258,42 @@ details{margin-top:12px}
 #auj .card h3::after{content:"›";margin-left:auto;color:var(--muted);font-size:20px;line-height:1}   /* petite flèche : « ouvrir » */
 #auj .card h3{display:flex;align-items:center}
 /* Cartes de couleur (comme Samsung Health) : fond vif, texte blanc, illustration dans le coin */
+/* ---- Indice Fitness ---- */
+#fitness{--sc:#22a65a}
+.fit-jour{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 12px}
+.fit-jour button{width:38px;height:38px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.fit-jour button:disabled{opacity:.3;cursor:default}
+.fit-jour b{min-width:150px;text-align:center;padding:9px 18px;border-radius:999px;background:var(--card);font-size:15px}
+.fit-carte .fit-note{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.fit-carte .fit-note b{font-size:52px;line-height:1;font-weight:800}
+.fit-carte .fit-note span{font-size:13px;padding:3px 9px;border-radius:8px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.fit-carte .fit-note small{color:var(--muted);font-size:13px}
+.fit-radar{display:block;width:100%;max-width:360px;margin:6px auto 0}
+.fit-radar text{font-family:inherit}
+.fit-leg{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--muted);margin-top:4px}
+.fit-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.fit-axe{padding:12px 0;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.fit-axe:first-child{border-top:0;padding-top:2px}
+.fit-axe .l1{display:flex;align-items:center;gap:8px}
+.fit-axe .l1 b{font-size:15px}
+.fit-axe .l1 .sc{margin-left:auto;font-size:20px;font-weight:800;color:#5bd16f}
+.fit-axe .tag{font-size:11px;padding:2px 7px;border-radius:6px;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--muted)}
+.fit-axe .tag.ind{background:color-mix(in srgb,#ff9f0a 22%,transparent);color:light-dark(#9a5b00,#ffc266)}
+.fit-axe .barre{height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent);margin:7px 0 6px;overflow:hidden}
+.fit-axe .barre i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#3cb95a,#9be15d)}
+.fit-axe p{margin:3px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+.fit-axe p.conseil{color:var(--ink)}
+.fit-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:700px){.fit-grille{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fit-grille h4{grid-column:1/-1;margin:6px 0 0;font-size:13px;font-weight:600;color:var(--muted)}
+.fit-ind{border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:18px;padding:11px 12px}
+.fit-ind small{display:block;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fit-ind b{display:block;font-size:20px;margin-top:6px}
+.fit-ind b em{font-style:normal;font-size:13px;font-weight:500;color:var(--muted)}
+.fit-ind .ec{display:inline-block;margin-top:5px;font-size:12px;font-weight:600;padding:1px 6px;border-radius:6px}
+.fit-ind .ec.plus{color:#3aa0ff;background:color-mix(in srgb,#3aa0ff 16%,transparent)}
+.fit-ind .ec.moins{color:#ff9f0a;background:color-mix(in srgb,#ff9f0a 16%,transparent)}
+.fit-ind .ec.nul{color:var(--muted);background:color-mix(in srgb,var(--ink) 8%,transparent)}
 #auj .card.vive{background:var(--fond);color:#fff;position:relative;overflow:hidden;min-height:118px}
 #auj .card.vive h3,#auj .card.vive h3::after{color:rgba(255,255,255,.92)}
 #auj .card.vive h3 .ico{color:#fff!important}
@@ -900,6 +936,21 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   </div>
 </section>
 <!-- ======================= TOI ET LA POPULATION ======================= -->
+<section id="fitness">
+  <h2>Indice Fitness</h2>
+  <p class="lead">Ta forme physique notée sur 100, selon <b>cinq axes</b>, calculée automatiquement à partir de tes données (pesées, VO2 max, séances, pas, cœur). C'est <b>notre propre estimation</b>, pas la note de Samsung : chaque axe explique d'où vient son chiffre.</p>
+  <div class="fit-jour">                                        <!-- choix du jour : ‹ Aujourd'hui › -->
+    <button type="button" id="fit-avant" aria-label="Jour précédent">‹</button>
+    <b id="fit-lib">Aujourd'hui</b>
+    <button type="button" id="fit-apres" aria-label="Jour suivant">›</button>
+  </div>
+  <div class="card fit-carte"><div id="fit-haut"></div></div>  <!-- note globale + radar -->
+  <div class="card"><h3>Détail des cinq axes</h3><div id="fit-axes"></div></div>
+  <div class="card"><h3>Indicateurs forme physique sur 7 jours</h3><div id="fit-indic"></div></div>
+  <div class="card"><h3>Indice au cours des 7 derniers jours</h3><div class="chart" id="g-fit7"></div></div>
+  <div class="card"><h3>Indice sur 12 semaines</h3><div class="chart" id="g-fit12"></div></div>
+</section>
+
 <section id="population" style="--sc:var(--ink)">
   <h2>Toi et la population</h2>
   <p class="lead">Où te situes-tu par rapport aux autres adultes, sur la période choisie ? Ce sont des <b>estimations</b> à partir de grandes études (sources sous chaque carte), pas un diagnostic médical.</p>
@@ -1471,7 +1522,7 @@ function sectionBpm(){
 
   // total des minutes par zone, dessiné en barres horizontales HTML (largeur en %)
   const z = [0,0,0,0,0];
-  t.forEach(s => s.z.forEach((m, i) => z[i] += m));
+  t.forEach(s => (s.z || []).forEach((m, i) => z[i] += m));
   const tot = z.reduce((a,b) => a+b, 0) || 1;
   const noms = ['Zone 1 · échauffement', 'Zone 2 · endurance', 'Zone 3 · aérobie', 'Zone 4 · seuil', 'Zone 5 · maximum'];
   const bornes = [50,60,70,80,90,100].map(p => Math.round(D.fcmax * p / 100));     // limites en BPM
@@ -1908,7 +1959,7 @@ function tout(){
   // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
   // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
   $('erreurs').hidden = true; $('erreurs').textContent = '';
-  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Badges: sectionBadges, Profil: sectionProfil, Paramètres: sectionReglages, Entraînement: sectionEntrainement, Population: sectionPopulation, Récupération: sectionRecup, Liens: sectionLiens, ECG: sectionEcg, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Badges: sectionBadges, Profil: sectionProfil, Paramètres: sectionReglages, Entraînement: sectionEntrainement, Population: sectionPopulation, Fitness: sectionFitness, Récupération: sectionRecup, Liens: sectionLiens, ECG: sectionEcg, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
   for (const [nom, f] of Object.entries(sections)){
     try { f(); } catch(e){ signaler(nom, e); }
   }
@@ -2159,10 +2210,10 @@ function ecgType(d){
 // ---- Section « Aujourd'hui » : les chiffres du jour même ----
 // Icône de chaque carte du jour
 const ICONES_JOUR = {'Cœur': 'coeur', 'Calories actives': 'flamme', 'Minutes actives': 'chrono', 'Sport': 'haltere', 'Nuit dernière': 'lune',
-  'Énergie': 'eclair', 'Score de sommeil': 'etoile', 'Alimentation': 'repas', 'Hydratation': 'goutte', 'Sieste': 'lune'};
+  'Énergie': 'eclair', 'Score de sommeil': 'etoile', 'Indice Fitness': 'cible', 'Alimentation': 'repas', 'Hydratation': 'goutte', 'Sieste': 'lune'};
 // Couleur de fond de chaque carte vive de l'Accueil (les autres restent sombres)
 const VIVES = {'Cœur': '#a657c2', 'Calories actives': '#d4652b', 'Minutes actives': '#2f8f5b', 'Sport': '#1fa585', 'Énergie': '#3a63d4',
-  'Nuit dernière': '#3d3fa6', 'Sieste': '#5b4bb5', 'Score de sommeil': '#6c48b8', 'Alimentation': '#c9542a', 'Hydratation': '#1f78c8'};
+  'Nuit dernière': '#3d3fa6', 'Sieste': '#5b4bb5', 'Score de sommeil': '#6c48b8', 'Indice Fitness': '#1f9a52', 'Alimentation': '#c9542a', 'Hydratation': '#1f78c8'};
 // Petites illustrations « en relief » (dégradés) dans le coin des cartes vives
 function illu(type){
   const g = (id, a, b) => `<radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
@@ -2186,6 +2237,8 @@ function illu(type){
     'Minutes actives': `${g('ilM', '#e6ffe9', '#8be3a6')}<circle cx="54" cy="50" r="30" fill="url(#ilM)"/><circle cx="54" cy="50" r="22" fill="#fff" opacity=".9"/>
       <rect x="49" y="12" width="10" height="8" rx="3" fill="#fff"/><path d="M54 50V34" stroke="#2f8f5b" stroke-width="5" stroke-linecap="round"/><path d="M54 50l10 6" stroke="#2f8f5b" stroke-width="4" stroke-linecap="round"/>`,
     // étoile dorée
+    'Indice Fitness': `${g('ilX', '#d8ffb0', '#4cc759')}<polygon points="52,8 90,36 76,82 28,82 14,36" fill="#fff" opacity=".12"/>
+      <polygon points="52,26 72,40 64,66 40,66 32,40" fill="#fff" opacity=".12"/><polygon points="52,14 82,38 66,72 36,76 24,40" fill="url(#ilX)" opacity=".95"/>`,
     'Score de sommeil': `${g('ilT', '#fff6c2', '#ffbf2e')}<path d="M56 10l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z" fill="url(#ilT)"/>`,
     // assiette et fourchette
     'Alimentation': `${g('ilA', '#ffe1cc', '#ff9a5c')}<circle cx="56" cy="46" r="30" fill="url(#ilA)"/><circle cx="56" cy="46" r="19" fill="#fff" opacity=".9"/>`,
@@ -2225,6 +2278,12 @@ function aujourdhui(){
   if (si.length) cartes.push(['var(--sommeil)', 'Sieste', hm(si.reduce((a, x) => a + x.min, 0)), si.map(x => `${x.t.slice(11, 16)} → ${x.fin}${x.score != null ? ' · score ' + x.score : ''}`).join(' · ')]);
   const en = D.energie.find(x => x.d === j);                   // score d'énergie du matin (Samsung)
   if (en) cartes.push(['var(--stress)', 'Énergie', en.v + ' / 100', en.v >= 70 ? 'en forme : bonne journée pour une séance' : en.v >= 50 ? 'correcte' : 'basse : journée tranquille conseillée']);
+  try {                                                         // Indice Fitness du jour affiché (calculé sur les 4 dernières semaines)
+    const fin = enDate(j); fin.setHours(23, 59, 59, 0);
+    const F = calculFitness(fin);
+    if (F.global != null){ const top = F.axes.filter(a => a.note != null).sort((a, b) => b.note - a.note)[0];
+      cartes.push(['#22a65a', 'Indice Fitness', F.global + ' / 100', fitNiveau(F.global) + ' · point fort : ' + top.nom.toLowerCase()]); }
+  } catch(e) {}
   if (nuit && nuit.score != null) cartes.push(['var(--sommeil)', 'Score de sommeil', nuit.score + ' / 100', nuit.score >= 80 ? 'excellente nuit' : nuit.score >= 60 ? 'nuit correcte' : 'nuit peu réparatrice']);
   const repas = D.nutrition.find(x => x.d === j), eau = D.hydratation.find(x => x.d === j);   // alimentation du jour (si notée)
   if (repas) cartes.push(['var(--nutri)', 'Alimentation', nf(repas.kcal) + ' kcal',
@@ -2260,7 +2319,7 @@ function aujourdhui(){
        <p class="an-phrase">${phrase}</p></div></div>
      </div>` +
     cartes.map(([coul, t, v, d]) => VIVES[t]
-      ? `<div class="card vive" style="--fond:${VIVES[t]}" data-mesure="${MESURE_DE[t] || ''}">${illu(t)}<h3>${ic(ICONES_JOUR[t] || 'pouls', '#fff')}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`
+      ? `<div class="card vive" style="--fond:${VIVES[t]}" data-mesure="${MESURE_DE[t] || ''}"${t === 'Indice Fitness' ? ' data-page="fitness"' : ''}>${illu(t)}<h3>${ic(ICONES_JOUR[t] || 'pouls', '#fff')}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`
       : `<div class="card" data-mesure="${MESURE_DE[t] || ''}"><h3>${ic(ICONES_JOUR[t] || 'pouls', coul)}${esc(t)}</h3><b>${esc(v)}</b><small>${esc(d)}</small></div>`).join('');
 }
 
@@ -2356,7 +2415,9 @@ function deplacerDetail(k){
   dessinerDetail();
 }
 // Clic sur un cadre de l'Accueil
-$('auj').addEventListener('click', e => { const c = e.target.closest('[data-mesure]'); if (c && c.dataset.mesure) ouvrirDetail(c.dataset.mesure); });
+$('auj').addEventListener('click', e => { const c = e.target.closest('[data-mesure]');
+  if (c?.dataset.page) return allerA(c.dataset.page);              // carte qui mène à une page (Indice Fitness)
+  if (c && c.dataset.mesure) ouvrirDetail(c.dataset.mesure); });
 
 function dessinerDetail(){
   const M = MESURES[DET.m];
@@ -2966,6 +3027,225 @@ const VO2_TABLE = {
   f30: [[5,19.0],[10,20.9],[25,25.3],[50,30.2],[75,36.1],[90,41.4],[95,45.8]],
 };
 
+// ===================================================================
+// INDICE FITNESS : notre estimation de la forme physique sur 100, en 5 axes
+// ===================================================================
+// Principe (comme une table d'étalonnage d'un capteur) : chaque mesure brute est convertie
+// en note 0-100 par interpolation linéaire entre des points de repère.
+//   etal(v, [[x0, note0], [x1, note1], ...]) : les x doivent être croissants.
+function etal(v, pts){
+  if (v <= pts[0][0]) return pts[0][1];                        // sous le 1er repère : note du 1er repère
+  for (let k = 1; k < pts.length; k++){
+    const [x0, n0] = pts[k-1], [x1, n1] = pts[k];
+    if (v <= x1) return n0 + (n1 - n0) * (v - x0) / (x1 - x0); // entre deux repères : règle de trois
+  }
+  return pts[pts.length-1][1];                                 // au-dessus du dernier repère
+}
+const FIT_AXES = ['Composition corporelle', 'Cardio', 'Endurance', 'Souplesse', 'Force'];   // ordre du radar (sens horaire depuis le haut)
+// Types de séances reconnus par leur nom (Samsung ou Health Connect)
+const RE_RENFO = /salle|muscu|renfo|cross|halt|poids|sans d[ée]placement|autre entra/i;      // renforcement musculaire
+const RE_SOUPLE = /yoga|pilates|[ée]tirement|stretch|mobilit/i;                             // souplesse proprement dite
+const RE_AMPLI = /natation|nage|volley|badminton|foot|tennis|danse|gym|escalade|basket|hand/i;   // sports à grands mouvements
+let FIT_DECALAGE = 0;                                          // 0 = aujourd'hui, 1 = hier, etc.
+
+// Âge et sexe : fiche du Profil d'abord, sinon profil Samsung Health
+function fitProfil(){
+  const ps = {...(D.profil[0] || {}), ...Object.fromEntries(Object.entries({sexe: FICHE.sexe, naissance: FICHE.naissance, taille: FICHE.taille}).filter(([, v]) => v))};
+  const n = ps.naissance ? new Date(String(ps.naissance).slice(0, 10)) : null;
+  return {sexe: ps.sexe || 'h', sexeConnu: !!ps.sexe, age: n && !isNaN(n) ? Math.floor((Date.now() - n) / 31557600000) : null, taille: +ps.taille || null};
+}
+
+// Calcule l'indice pour le jour R (objet Date, fin de journée). Renvoie {global, axes:[{nom, note|null, ind, info, conseil}], ...}
+function calculFitness(R){
+  const pr = fitProfil(), f = pr.sexe === 'f';                 // f : vrai pour une femme (repères décalés)
+  const iso = isoJour(R);
+  const avant = (jours) => { const d = new Date(R); d.setDate(d.getDate() - jours); return isoJour(d); };   // date iso il y a N jours
+  const j28 = avant(27), j90 = avant(89), j180 = avant(179);
+  const sea = D.seances.filter(s => s.t.slice(0, 10) >= j28 && s.t.slice(0, 10) <= iso);   // séances des 4 dernières semaines
+  const sem = n => n / 4;                                      // nombre sur 4 semaines -> par semaine
+  const axes = [];
+
+  // --- 1) COMPOSITION CORPORELLE : masse grasse (%) de la dernière pesée (90 jours max) ---
+  const pes = D.poids.filter(x => x.d <= iso && x.d >= j90);
+  const pg = [...pes].reverse().find(x => x.gras != null);      // dernière pesée avec masse grasse
+  const pk = pes[pes.length - 1];                              // dernière pesée tout court
+  if (pg){
+    const g = +pg.gras, dec = f ? 8 : 0;                       // les femmes ont naturellement ~8 points de gras en plus
+    const note = etal(g, [[6 + dec, 80], [10 + dec, 94], [13 + dec, 96], [16 + dec, 86], [20 + dec, 70], [25 + dec, 50], [30 + dec, 30], [38 + dec, 10]]);
+    axes.push({nom: FIT_AXES[0], note, ind: false,
+      info: `Masse grasse de ${String(g).replace('.', ',')} % (pesée du ${fmtJour(enDate(pg.d))}). Zone idéale : ${10 + dec} à ${15 + dec} %.`,
+      conseil: g > 15 + dec ? 'Pour progresser : un peu plus de sport d\'endurance et de musculation, et une alimentation régulière.' : 'Très bonne composition : garde ce rythme.'});
+  } else if (pk && pr.taille){                                 // pas de masse grasse : on se rabat sur l'IMC (moins précis)
+    const imc = pk.kg / (pr.taille / 100) ** 2;
+    const note = etal(imc, [[16, 35], [18.5, 70], [21, 85], [23, 85], [25, 70], [27.5, 50], [30, 30], [35, 10]]);
+    axes.push({nom: FIT_AXES[0], note, ind: true, info: `IMC de ${imc.toFixed(1).replace('.', ',')} (poids ${String(pk.kg).replace('.', ',')} kg, taille ${pr.taille} cm). Indice indirect : il ne distingue pas muscle et gras.`,
+      conseil: 'Une pesée sur balance connectée (avec masse grasse) rendra cette note plus juste.'});
+  } else axes.push({nom: FIT_AXES[0], note: null, info: 'Aucune pesée ces 90 derniers jours.', conseil: 'Pèse-toi sur ta balance connectée pour obtenir cette note.'});
+
+  // --- 2) CARDIO : VO2 max (rang parmi les personnes de ton sexe et de ton âge), sinon cœur au repos ---
+  const vo = [...D.vo2].reverse().find(x => x.d <= iso && x.d >= j180);
+  if (vo){
+    const tab = VO2_TABLE[(f ? 'f' : 'h') + ((pr.age || 25) < 30 ? '20' : '30')];
+    const note = Math.min(99, pctTable(vo.v, tab));            // rang (percentile) = note
+    axes.push({nom: FIT_AXES[1], note, ind: false,
+      info: `VO2 max de ${String(vo.v).replace('.', ',')} ml/kg/min (${fmtJour(enDate(vo.d))}) : meilleur que ${Math.round(note)} % des ${f ? 'femmes' : 'hommes'} de ${(pr.age || 25) < 30 ? '20-29' : '30-39'} ans.`,
+      conseil: note < 75 ? 'Pour progresser : 1 à 2 séances par semaine avec des passages en zone 4 (fractionné, vélo rapide).' : 'Excellent souffle : entretiens-le avec une séance intense par semaine.'});
+  } else {
+    const rep = D.fc_repos.filter(x => (x.src === 'Repos (montre)' || x.src === 'Moyenne de la nuit') && x.t.slice(0, 10) <= iso && x.t.slice(0, 10) >= avant(29));
+    if (rep.length){
+      const v = moyenne(rep.map(x => x.v));
+      const note = etal(v, [[42, 96], [48, 90], [54, 80], [60, 68], [66, 55], [72, 42], [80, 25], [90, 10]]);
+      axes.push({nom: FIT_AXES[1], note, ind: true, info: `Pas de VO2 max récente : estimé avec ton cœur au repos (${Math.round(v)} BPM en moyenne sur 30 jours). Indice indirect.`,
+        conseil: 'Une course ou une marche rapide en extérieur avec la montre donne une VO2 max, plus précise.'});
+    } else axes.push({nom: FIT_AXES[1], note: null, info: 'Ni VO2 max ni cœur au repos récents.', conseil: 'Porte la montre la nuit et fais une sortie en extérieur pour obtenir cette note.'});
+  }
+
+  // --- 3) ENDURANCE : volume d'entraînement par semaine (70 %) + plus longue séance (30 %), sur 4 semaines ---
+  const minSem = sem(sea.reduce((a, s) => a + (s.min || 0), 0));
+  const plusLongue = sea.reduce((a, s) => Math.max(a, s.min || 0), 0);
+  const pasJ = D.pas.filter(x => x.d >= j28 && x.d <= iso);
+  if (sea.length || pasJ.length){
+    const note = 0.7 * etal(minSem, [[0, 8], [60, 35], [150, 60], [300, 80], [450, 90], [600, 96]])
+               + 0.3 * etal(plusLongue, [[0, 0], [30, 40], [60, 70], [90, 85], [120, 95]]);
+    axes.push({nom: FIT_AXES[2], note, ind: false,
+      info: `${hmin(minSem)} de sport par semaine en moyenne sur 4 semaines (${sea.length} séances), plus longue séance : ${hmin(plusLongue)}. Repère de l'OMS : 150 à 300 min par semaine.`,
+      conseil: minSem < 150 ? 'Pour progresser : vise au moins 150 min par semaine, en séances de 45 min ou plus.' : plusLongue < 60 ? 'Ajoute une séance longue (plus d\'une heure) par semaine.' : 'Très bon volume : continue.'});
+  } else axes.push({nom: FIT_AXES[2], note: null, info: 'Aucune séance ni aucun pas ces 4 dernières semaines.', conseil: ''});
+
+  // --- 4) SOUPLESSE : séances d'étirement/yoga ; à défaut, sports à grands mouvements (indice très indirect) ---
+  const nSouple = sem(sea.filter(s => RE_SOUPLE.test(s.s || '')).length);
+  const nAmpli = sem(sea.filter(s => RE_AMPLI.test(s.s || '')).length);
+  const malusAge = Math.max(0, ((pr.age || 25) - 30) * 0.5);   // la souplesse baisse un peu avec l'âge
+  if (nSouple > 0){
+    const note = etal(nSouple, [[0.25, 45], [1, 65], [2, 80], [3, 92]]) + Math.min(8, nAmpli * 3) - malusAge;
+    axes.push({nom: FIT_AXES[3], note: Math.max(5, Math.min(99, note)), ind: true,
+      info: `${String(nSouple.toFixed(1)).replace('.', ',')} séance(s) d'étirement, de yoga ou de pilates par semaine. Indice indirect : aucune mesure de souplesse n'existe dans tes données.`,
+      conseil: nSouple < 2 ? 'Pour progresser : 10 min d\'étirements après chaque séance, ou 2 séances de yoga par semaine.' : 'Bonne régularité.'});
+  } else if (sea.length){
+    const note = Math.min(60, etal(nAmpli, [[0, 25], [1, 40], [2, 50], [3, 58]])) - malusAge;
+    axes.push({nom: FIT_AXES[3], note: Math.max(5, note), ind: true,
+      info: `Aucune séance d'étirement ou de yoga enregistrée : estimé avec tes sports à grands mouvements (natation, volley, badminton, foot…), ${String(nAmpli.toFixed(1)).replace('.', ',')} par semaine. Indice très indirect, plafonné à 60.`,
+      conseil: 'Enregistre tes étirements ou ton yoga comme séance sur la montre : la note deviendra plus juste et pourra monter.'});
+  } else axes.push({nom: FIT_AXES[3], note: null, info: 'Aucune séance ces 4 dernières semaines.', conseil: ''});
+
+  // --- 5) FORCE : part de muscle squelettique dans le poids (50 %) + séances de renforcement par semaine (50 %) ---
+  const pm = [...pes].reverse().find(x => x.muscle != null);
+  const nRenfo = sem(sea.filter(s => RE_RENFO.test(s.s || '')).length);
+  const partsF = [], infosF = [];
+  if (pm){
+    const pct = 100 * pm.muscle / pm.kg, dec = f ? 10 : 0;     // les femmes ont ~10 points de muscle en moins
+    partsF.push(etal(pct, [[28 - dec, 15], [33 - dec, 35], [38 - dec, 55], [41 - dec, 70], [44 - dec, 85], [47 - dec, 95]]));
+    infosF.push(`muscle squelettique ${String(pm.muscle).replace('.', ',')} kg, soit ${pct.toFixed(1).replace('.', ',')} % du poids`);
+  }
+  if (sea.length){
+    partsF.push(etal(nRenfo, [[0, 15], [1, 50], [2, 70], [3, 85], [4, 95]]));
+    infosF.push(`${String(nRenfo.toFixed(1)).replace('.', ',')} séance(s) de renforcement (salle, musculation) par semaine`);
+  }
+  if (partsF.length) axes.push({nom: FIT_AXES[4], note: moyenne(partsF), ind: true,
+    info: infosF.join(', ').replace(/^./, c => c.toUpperCase()) + '. Indice indirect : la montre ne mesure pas la force elle-même.',
+    conseil: nRenfo < 2 ? 'Pour progresser : 2 séances de renforcement par semaine (tout le corps).' : 'Bonne régularité en renforcement.'});
+  else axes.push({nom: FIT_AXES[4], note: null, info: 'Ni pesée avec muscle ni séance ces dernières semaines.', conseil: ''});
+
+  axes.forEach(a => { if (a.note != null) a.note = Math.round(Math.max(1, Math.min(99, a.note))); });   // notes entières de 1 à 99
+  const notes = axes.filter(a => a.note != null).map(a => a.note);
+  return {axes, global: notes.length ? Math.round(moyenne(notes)) : null, n: notes.length, profil: pr};
+}
+
+// Radar à 5 branches (SVG). actu / avant : tableaux de 5 notes (null = pas de donnée)
+function radarFitness(actu, avant){
+  const W = 360, H = 300, cx = 180, cy = 158, Rm = 92;         // taille, centre, rayon de la note 100
+  const pt = (k, v) => { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; return [cx + Rm * v / 100 * Math.cos(a), cy + Rm * v / 100 * Math.sin(a)]; };
+  const poly = (vals) => vals.map((v, k) => pt(k, v ?? 0).map(n => n.toFixed(1)).join(',')).join(' ');
+  let g = '';
+  // Fond : pentagone plein (bleu-gris) puis grilles à 20, 40, 60, 80
+  g += `<polygon points="${poly([100,100,100,100,100])}" fill="color-mix(in srgb,#7fa6c9 38%,transparent)" stroke="color-mix(in srgb,#cfe3f5 70%,transparent)" stroke-width="1.5"/>`;
+  [20, 40, 60, 80].forEach(r => g += `<polygon points="${poly([r,r,r,r,r])}" fill="none" stroke="color-mix(in srgb,#cfe3f5 45%,transparent)" stroke-width="1"/>`);
+  for (let k = 0; k < 5; k++){ const [x, y] = pt(k, 100); g += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="color-mix(in srgb,#cfe3f5 45%,transparent)"/>`; }
+  // Il y a 7 jours : contour en pointillés
+  if (avant && avant.some(v => v != null)) g += `<polygon points="${poly(avant)}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  // Aujourd'hui : zone verte + points
+  g += `<polygon points="${poly(actu)}" fill="#4cc759" fill-opacity=".85" stroke="#7be08a" stroke-width="2" stroke-linejoin="round"/>`;
+  actu.forEach((v, k) => { if (v == null) return; const [x, y] = pt(k, v); g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#4cc759" stroke="#1d5d29" stroke-width="2"/>`; });
+  // Étiquettes : nom de l'axe + note, placés autour du pentagone
+  const pos = [[cx, 18, 'middle'], [cx + 128, 108, 'middle'], [cx + 100, 270, 'middle'], [cx - 100, 270, 'middle'], [cx - 128, 108, 'middle']];
+  FIT_AXES.forEach((n, k) => { const [x, y, a] = pos[k], v = actu[k];
+    const nom = k === 0 ? n : n;                               // noms complets
+    g += k >= 2 && k <= 3
+      ? `<text x="${x}" y="${y - 18}" text-anchor="${a}" font-size="19" font-weight="700" fill="${v == null ? 'var(--muted)' : '#5bd16f'}">${v ?? '–'}</text><text x="${x}" y="${y + 2}" text-anchor="${a}" font-size="12.5" fill="var(--muted)">${nom}</text>`
+      : `<text x="${x}" y="${y}" text-anchor="${a}" font-size="12.5" fill="var(--muted)">${nom}</text><text x="${x}" y="${y + 21}" text-anchor="${a}" font-size="19" font-weight="700" fill="${v == null ? 'var(--muted)' : '#5bd16f'}">${v ?? '–'}</text>`; });
+  return `<svg class="fit-radar" viewBox="0 0 ${W} ${H}" role="img" aria-label="Radar des cinq axes">${g}</svg>`;
+}
+
+// Texte qui qualifie une note globale
+const fitNiveau = n => n >= 85 ? 'Excellent' : n >= 70 ? 'Très bien' : n >= 55 ? 'Moyenne' : n >= 40 ? 'À améliorer' : 'Faible';
+
+function sectionFitness(){
+  if (!$('fit-haut')) return;
+  const R = new Date(); R.setHours(23, 59, 59, 0); R.setDate(R.getDate() - FIT_DECALAGE);   // jour choisi
+  const R7 = new Date(R); R7.setDate(R7.getDate() - 7);        // même jour la semaine d'avant
+  $('fit-lib').textContent = FIT_DECALAGE === 0 ? 'Aujourd\'hui' : FIT_DECALAGE === 1 ? 'Hier' : fmtJour(R);
+  $('fit-apres').disabled = FIT_DECALAGE === 0;
+  $('fit-avant').onclick = () => { FIT_DECALAGE++; sectionFitness(); };
+  $('fit-apres').onclick = () => { FIT_DECALAGE = Math.max(0, FIT_DECALAGE - 1); sectionFitness(); };
+  const F = calculFitness(R), F7 = calculFitness(R7);
+  const ecart = F.global != null && F7.global != null ? F.global - F7.global : null;
+
+  // a) Note globale + radar
+  $('fit-haut').innerHTML = F.global == null ? '<div class="vide">Pas assez de données pour calculer l\'indice.</div>' :
+    `<div class="fit-note"><b>${F.global}</b><span>${fitNiveau(F.global)}</span>
+      <small>${ecart == null ? '' : (ecart > 0 ? '+' : '') + ecart + ' en 7 jours'} · moyenne de ${F.n} axe${F.n > 1 ? 's' : ''} sur 5</small></div>
+     ${radarFitness(F.axes.map(a => a.note), F7.axes.map(a => a.note))}
+     <div class="fit-leg"><span><i style="background:#4cc759"></i>Actuel</span><span><i style="border:1.5px dashed var(--muted);background:none"></i>Il y a 7 jours</span></div>`;
+
+  // b) Détail de chaque axe : note, barre, d'où vient le chiffre, conseil
+  $('fit-axes').innerHTML = F.axes.map((a, k) => { const v7 = F7.axes[k].note, d = a.note != null && v7 != null ? a.note - v7 : null;
+    return `<div class="fit-axe"><div class="l1"><b>${esc(a.nom)}</b><span class="tag ${a.ind ? 'ind' : ''}">${a.note == null ? 'pas de donnée' : a.ind ? 'estimation indirecte' : 'mesure directe'}</span>
+      <span class="sc" style="${a.note == null ? 'color:var(--muted)' : ''}">${a.note ?? '–'}</span></div>
+      <div class="barre"><i style="width:${a.note ?? 0}%"></i></div>
+      <p>${esc(a.info)}${d ? ` <b style="color:${d > 0 ? '#3aa0ff' : '#ff9f0a'}">${d > 0 ? '+' : ''}${d} en 7 jours</b>` : ''}</p>
+      ${a.conseil ? `<p class="conseil">${esc(a.conseil)}</p>` : ''}</div>`; }).join('');
+
+  // c) Indicateurs sur 7 jours, comparés aux 7 jours d'avant
+  const iso = isoJour(R), d0 = isoJour(new Date(R - 6 * 864e5)), dA = isoJour(new Date(R - 13 * 864e5)), fA = isoJour(new Date(R - 7 * 864e5));
+  const entre = (tab, a, b, cle = 'd') => tab.filter(x => x[cle].slice(0, 10) >= a && x[cle].slice(0, 10) <= b);
+  const sN = entre(D.seances, d0, iso, 't'), sA = entre(D.seances, dA, fA, 't');
+  const pN = entre(D.pas, d0, iso), pA = entre(D.pas, dA, fA);
+  const somme = (t, f) => t.reduce((a, x) => a + (f(x) || 0), 0);
+  const fcEx = t => { const m = t.filter(s => s.bpm); const tot = somme(m, s => s.min); return tot ? somme(m, s => s.bpm * s.min) / tot : null; };   // moyenne pondérée par la durée
+  const vitM = t => { const m = t.filter(s => /marche/i.test(s.s || '') && s.kmh > 0); return m.length ? moyenne(m.map(s => s.kmh)) : null; };
+  const hms = m => m == null ? '–' : `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}:${String(Math.round(m * 60 % 60)).padStart(2, '0')}`;   // minutes -> h:mm:ss
+  const pesR = D.poids.filter(x => x.d <= iso), pDer = pesR[pesR.length - 1], pPre = pesR[pesR.length - 2];   // dernière pesée et la précédente
+  const kgGras = x => x && x.gras != null ? x.kg * x.gras / 100 : null;
+  // Une case : titre, valeur, unité, écart (nombre ou null), format de l'écart
+  const cas = (t, v, u, e, fe = x => String(x)) => `<div class="fit-ind"><small title="${esc(t)}">${esc(t)}</small>
+     <b>${v == null ? '–' : esc(v)} <em>${esc(u)}</em></b>${e == null || v == null ? '' : `<span class="ec ${Math.abs(e) < 1e-9 ? 'nul' : e > 0 ? 'plus' : 'moins'}">${e > 0 ? '+ ' : e < 0 ? '- ' : ''}${esc(fe(Math.abs(e)))}</span>`}</div>`;
+  const dec1 = x => x.toFixed(1).replace('.', ',');
+  const ecartPes = (f) => pDer && pPre && f(pDer) != null && f(pPre) != null ? f(pDer) - f(pPre) : null;
+  const minN = somme(sN, s => s.min), minA = somme(sA, s => s.min), fN = fcEx(sN), fAv = fcEx(sA);
+  const actN = somme(pN, x => x.min), actA = somme(pA, x => x.min), pasN = somme(pN, x => x.p), pasA = somme(pA, x => x.p);
+  const vN = vitM(sN), vA = vitM(sA);
+  $('fit-indic').innerHTML = `<div class="fit-grille">
+    <h4>Ton corps${pDer ? ' · pesée du ' + fmtJour(enDate(pDer.d)) : ''}</h4>
+    ${cas('Poids', pDer ? dec1(pDer.kg) : null, 'kg', ecartPes(x => x.kg), dec1)}
+    ${cas('Muscle squelettique', pDer?.muscle != null ? dec1(pDer.muscle) : null, 'kg', ecartPes(x => x.muscle), dec1)}
+    ${cas('Masse grasse', kgGras(pDer) != null ? dec1(kgGras(pDer)) : null, 'kg', ecartPes(kgGras), dec1)}
+    ${cas('Masse grasse (%)', pDer?.gras != null ? dec1(pDer.gras) : null, '%', ecartPes(x => x.gras), dec1)}
+    <h4>Ton activité · 7 derniers jours, comparés aux 7 jours d'avant</h4>
+    ${cas('Durée d\'entraînement', hms(minN), '', minA || minN ? minN - minA : null, hms)}
+    ${cas('FC pendant exercice', fN != null ? Math.round(fN) : null, 'BPM', fN != null && fAv != null ? Math.round(fN) - Math.round(fAv) : null)}
+    ${cas('Durée totale d\'activité', nf(actN), 'min', pA.length ? actN - actA : null, nf)}
+    ${cas('Nombre total de pas', nf(pasN), 'pas', pA.length ? pasN - pasA : null, nf)}
+    ${cas('Séances', String(sN.length), sN.length > 1 ? 'séances' : 'séance', sN.length - sA.length)}
+    ${cas('Vitesse de marche', vN != null ? dec1(vN) : null, 'km/h', vN != null && vA != null ? vN - vA : null, dec1)}
+  </div>`;
+
+  // d) Évolution : chaque jour des 7 derniers jours, puis chaque fin de semaine sur 12 semaines
+  const serie = (n, pas) => Array.from({length: n}, (_, k) => { const d = new Date(R); d.setDate(d.getDate() - (n - 1 - k) * pas); return [d, calculFitness(d).global]; }).filter(x => x[1] != null);
+  const s7 = serie(7, 1), s12 = serie(12, 7);
+  graphe($('g-fit7'), {x: s7.map(x => x[0]), series: [{nom: 'Indice Fitness', v: s7.map(x => x[1]), type: 'ligne', coul: '#4cc759', fmt: v => Math.round(v) + ' / 100'}]});
+  graphe($('g-fit12'), {x: s12.map(x => x[0]), series: [{nom: 'Indice Fitness', v: s12.map(x => x[1]), type: 'ligne', coul: '#4cc759', fmt: v => Math.round(v) + ' / 100'}]});
+}
+
 function sectionPopulation(){
   // --- profil de comparaison (mémorisé dans le navigateur) ---
   let prof = {sexe: '', age: '20'};
@@ -3349,6 +3629,7 @@ const ic = (nom, coul = 'currentColor', cls = '') => `<svg class="ico ${cls}" st
 const PAGES = [
   ['accueil', 'Accueil', 'maison', 'var(--ink)', ['haut']],
   ['activite', 'Activité', 'flamme', 'var(--activite)', ['pas', 'sport', 'comparer']],
+  ['fitness', 'Indice Fitness', 'cible', '#22a65a', ['fitness']],
   ['coeur', 'Cœur', 'coeur', 'var(--coeur)', ['bpm', 'stress']],
   ['ecg', 'ECG', 'pouls', 'var(--coeur)', ['ecg']],
   ['sommeil', 'Sommeil', 'lune', 'var(--sommeil)', ['sommeil']],
@@ -3362,7 +3643,7 @@ const PAGES = [
 // Sur téléphone, la barre du bas n'a que 5 boutons : certains regroupent plusieurs pages
 // (affichées ensuite avec des onglets en haut de l'écran).
 const GROUPES = [
-  ['accueil', 'Accueil', 'maison', ['accueil']], ['activite', 'Activité', 'flamme', ['activite']],
+  ['accueil', 'Accueil', 'maison', ['accueil']], ['activite', 'Activité', 'flamme', ['activite', 'fitness']],
   ['sante', 'Santé', 'coeur', ['coeur', 'ecg', 'sommeil', 'corps']], ['entrainement', 'Entraîn.', 'haltere', ['entrainement']],
   ['plus', 'Plus', 'grille', ['bilans', 'badges', 'profil', 'reglages']],
 ];
@@ -4091,6 +4372,7 @@ function resumeCoach(){
   L.push('\n### Dernières mesures');
   const derniers = (tab, f, k = 5) => tab.slice(-k).map(f).join(' ; ') || 'aucune';
   L.push('Poids : ' + derniers(D.poids, x => `${x.d} ${x.kg} kg${x.gras != null ? ', gras ' + x.gras + ' %' : ''}${x.muscle != null ? ', muscle ' + x.muscle + ' kg' : ''}`));
+  try { const F = calculFitness(new Date()); if (F.global != null) L.push('Indice Fitness (estimation de l\'appli, 5 axes sur 100) : ' + F.global + ' ; ' + F.axes.map(a => `${a.nom} ${a.note ?? '–'}${a.ind ? ' (indirect)' : ''}`).join(', ')); } catch(e) {}
   L.push('SpO2 : ' + derniers(D.spo2, x => `${x.d} ${x.v} %`));
   L.push('HRV : ' + derniers(D.hrv, x => `${x.d} ${x.v} ms`));
   L.push('BPM au repos : ' + derniers(D.fc_repos, x => `${x.t} ${x.v}`));
