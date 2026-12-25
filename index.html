@@ -3782,6 +3782,17 @@ $('f-fiche').addEventListener('submit', async e => {
   catch(err){ $('fiche-msg').textContent = 'Erreur : ' + err.message; }
 });
 // Écrit la fiche dans la base (une ligne "fiche / moi", remplacée à chaque fois)
+// Range dans la base le résumé de mes stats préparé pour le coach. L'app du téléphone le relit quand
+// je réponds au coach directement dans la notification (elle n'a pas les calculs de la page).
+// maj = 2000-01-01 : cette ligne ne doit pas compter comme une « synchro du téléphone » dans les alertes.
+async function sauverResumeCoach(){
+  try {
+    await api('/rest/v1/releves?on_conflict=user_id,categorie,cle', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      corps: {user_id: session.user.id, categorie: 'resume', cle: 'coach', maj: '2000-01-01T00:00:00Z',
+              donnees: {texte: resumeCoach().slice(0, 30000), le: new Date().toISOString()}}});
+  } catch(e) { /* pas grave : le coach aura seulement moins de contexte */ }
+}
+
 async function sauverFiche(donnees){
   if (enModeAmi()) throw new Error('Reviens sur tes propres stats pour modifier ta fiche.');   // sécurité
   await api('/rest/v1/releves?on_conflict=user_id,categorie,cle', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
@@ -4119,7 +4130,7 @@ const rpc = (nom, corps = {}) => api('/rest/v1/rpc/' + nom, {methode: 'POST', co
 async function lireReleves(){
   const tout = [];
   for (let o = 0; ; o += 1000){
-    const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&user_id=eq.${vuId()}&categorie=neq.ecg&order=categorie,cle&limit=1000&offset=${o}`);   // seulement le compte affiché
+    const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&user_id=eq.${vuId()}&categorie=not.in.(ecg,resume)&order=categorie,cle&limit=1000&offset=${o}`);   // seulement le compte affiché
     tout.push(...lot);
     if (lot.length < 1000) return tout;                        // dernier paquet : on s'arrête
   }
@@ -4300,6 +4311,7 @@ async function demarrer(sansArchive = false){
   D.derniere_synchro = der;
   largeur = document.body.clientWidth;
   tout();
+  if (!enModeAmi()) sauverResumeCoach();                       // pour répondre au coach depuis la notification du téléphone
   // Pied de page : date de la dernière synchro + boutons
   try { alertes(der); } catch(e){ signaler('Alertes', e); }      // alertes douces + synchro arrêtée
   $('pied').innerHTML = (der ? `Dernière synchro du téléphone : ${esc(new Date(der).toLocaleString('fr-FR'))}. ` : 'Aucune synchro du téléphone pour l\'instant. ') +
