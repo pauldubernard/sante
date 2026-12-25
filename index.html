@@ -895,6 +895,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
         <div id="r-voix-g" aria-label="Voix du coach"></div></div>   <!-- pastilles de voix, rangées Homme / Femme -->
       <label class="r-ligne" id="r-voix-tel"><span><b>Voix du téléphone</b><br><small>Utilisée si la limite Google du jour est atteinte</small></span><select id="r-voix" aria-label="Voix du téléphone"></select></label>
       <label class="r-ligne"><span><b>Vitesse de la voix</b></span><input type="range" id="r-vitesse" min="0.8" max="1.4" step="0.05" aria-label="Vitesse de la voix"></label>
+      <label class="r-ligne" id="r-appel-app-l"><span><b>Appel par l'app Santé Sync</b><br><small>Sur Android : l'appel continue quand tu vas dans une autre appli, avec une notification d'appel en cours et « Raccrocher »</small></span><input type="checkbox" id="r-appel-app" class="r-interrupteur"></label>
       <button class="btn sec" type="button" id="r-essai">Écouter la voix</button>
     </div>
 
@@ -3789,7 +3790,7 @@ async function sauverResumeCoach(){
   try {
     await api('/rest/v1/releves?on_conflict=user_id,categorie,cle', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
       corps: {user_id: session.user.id, categorie: 'resume', cle: 'coach', maj: '2000-01-01T00:00:00Z',
-              donnees: {texte: resumeCoach().slice(0, 30000), le: new Date().toISOString()}}});
+              donnees: {texte: resumeCoach().slice(0, 30000), le: new Date().toISOString(), voix: voixGoogle(), vitesse: vitesseVoix()}}});
   } catch(e) { /* pas grave : le coach aura seulement moins de contexte */ }
 }
 
@@ -4768,6 +4769,13 @@ async function envoyerOral(texte){
 
 // Décroche : sonnerie, puis le coach dit bonjour
 async function lancerAppel(){
+  // Sur Android, l'appel passe par l'app Santé Sync (lien « santesync://appel ») : il continue hors de l'appli,
+  // comme un vrai appel. Si l'app n'est pas installée, Chrome reste sur la page et rien ne se passe.
+  if (appelParApp() && !enModeAmi()){
+    await sauverResumeCoach();                                    // stats et voix à jour pour l'app
+    location.href = 'intent://appel#Intent;scheme=santesync;package=fr.paul.santesync;end';
+    return;
+  }
   if (!Reco || !('speechSynthesis' in window)){
     alert('L\'appel vocal a besoin de Chrome (sur ton téléphone ou ton PC).'); return;
   }
@@ -4890,6 +4898,7 @@ async function extraitVoix(voix){
 async function choisirVoix(b){
   const v = b.dataset.v, no = ++essaiNo;
   try { localStorage.setItem('voixGoogle', v); } catch(e) {}
+  sauverResumeCoach();                                          // l'app du téléphone prendra la même voix pendant les appels
   $('r-voix-g').querySelectorAll('button').forEach(x => { x.setAttribute('aria-pressed', x === b); x.classList.remove('joue'); });
   taire();                                                          // coupe l'extrait précédent
   b.classList.add('joue');
@@ -4910,6 +4919,13 @@ async function choisirVoix(b){
 }
 $('r-voix').onchange = e => { try { localStorage.setItem('voix', e.target.value); } catch(er) {} appel.voix = voixFr(); };
 $('r-vitesse').oninput = e => { try { localStorage.setItem('vitesseVoix', e.target.value); } catch(er) {} };
+$('r-vitesse').onchange = () => sauverResumeCoach();             // l'app du téléphone reprend la même vitesse pendant les appels
+// Appel par l'app Android : activé par défaut sur un téléphone Android, caché ailleurs
+const ANDROID = /android/i.test(navigator.userAgent);
+const appelParApp = () => { try { return ANDROID && localStorage.getItem('appelApp') !== 'non'; } catch(e) { return ANDROID; } };
+$('r-appel-app-l').hidden = !ANDROID;
+$('r-appel-app').checked = appelParApp();
+$('r-appel-app').onchange = e => { try { localStorage.setItem('appelApp', e.target.checked ? 'oui' : 'non'); } catch(er) {} };
 $('r-demarrage').onchange = e => { try { localStorage.setItem('demarrage', e.target.value); } catch(er) {} };
 $('r-essai').onclick = async () => {                             // fait entendre la voix choisie
   taire(); appel.voix = voixFr();
