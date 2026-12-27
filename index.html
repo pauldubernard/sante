@@ -3723,7 +3723,9 @@ function resumeMatin(texte){
   if (res.length > 230) res = res.slice(0, 220).replace(/\s\S*$/, '') + '…';   // une seule phrase très longue : on coupe
   let x = esc(res.trim()).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); // garde le gras écrit par le coach
   // Met en gras les chiffres avec leur unité (7 h 40, 61 BPM, 8 000 pas, 85 %, 3,8 km...) s'ils ne le sont pas déjà
-  x = x.split(/(<b>.*?<\/b>)/).map(seg => seg.startsWith('<b>') ? seg :
+  // On met de côté le gras existant ET les caractères codés par esc() (ex. « &#39; » pour l'apostrophe) :
+  // sinon le « 39 » de « &#39; » était pris pour un chiffre et mis en gras, ce qui affichait « J&#39;espère ».
+  x = x.split(/(<b>.*?<\/b>|&#\d+;)/).map(seg => seg.startsWith('<b>') || seg.startsWith('&#') ? seg :
     seg.replace(/\d[\d  ,.]*(?:\s?h\s?\d{2}|\s?(?:BPM|bpm|pas|min|minutes|kcal|km|%|L|°C|\/\s?100|heures?|nuits?|séances?|jours?))?/g, n => '<b>' + n.trim() + '</b>' + (n.endsWith(' ') ? ' ' : ''))).join('');
   return x;
 }
