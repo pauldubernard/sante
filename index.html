@@ -3086,7 +3086,7 @@ function calculFitness(R){
   const pk = pes[pes.length - 1];                              // dernière pesée tout court
   if (pg){
     const g = +pg.gras, dec = f ? 8 : 0;                       // les femmes ont naturellement ~8 points de gras en plus
-    const note = etal(g, [[6 + dec, 80], [10 + dec, 94], [13 + dec, 96], [16 + dec, 86], [20 + dec, 70], [25 + dec, 50], [30 + dec, 30], [38 + dec, 10]]);
+    const note = etal(g, [[6 + dec, 84], [10 + dec, 95], [13 + dec, 96], [16 + dec, 91], [18 + dec, 85], [21 + dec, 76], [25 + dec, 62], [30 + dec, 42], [38 + dec, 18]]);   // recalé sur Samsung (27/12)
     axes.push({nom: FIT_AXES[0], note, ind: false,
       info: `Masse grasse de ${String(g).replace('.', ',')} % (pesée du ${fmtJour(enDate(pg.d))}). Zone idéale : ${10 + dec} à ${15 + dec} %.`,
       conseil: g > 15 + dec ? 'Pour progresser : un peu plus de sport d\'endurance et de musculation, et une alimentation régulière.' : 'Très bonne composition : garde ce rythme.'});
@@ -3101,10 +3101,12 @@ function calculFitness(R){
   const vo = [...D.vo2].reverse().find(x => x.d <= iso && x.d >= j180);
   if (vo){
     const tab = VO2_TABLE[(f ? 'f' : 'h') + ((pr.age || 25) < 30 ? '20' : '30')];
-    const note = Math.min(99, pctTable(vo.v, tab));            // rang (percentile) = note
+    const rang = pctTable(vo.v, tab);                          // rang (percentile) parmi les personnes de mon sexe et de mon âge
+    // Le rang est converti en note : 50 % (la moyenne des gens) = 87, comme l'échelle de Samsung (recalée le 27/12)
+    const note = etal(rang, [[1, 15], [5, 35], [10, 50], [25, 72], [50, 87], [75, 94], [90, 97], [99, 99]]);
     axes.push({nom: FIT_AXES[1], note, ind: false,
-      info: `VO2 max de ${String(vo.v).replace('.', ',')} ml/kg/min (${fmtJour(enDate(vo.d))}) : meilleur que ${Math.round(note)} % des ${f ? 'femmes' : 'hommes'} de ${(pr.age || 25) < 30 ? '20-29' : '30-39'} ans.`,
-      conseil: note < 75 ? 'Pour progresser : 1 à 2 séances par semaine avec des passages en zone 4 (fractionné, vélo rapide).' : 'Excellent souffle : entretiens-le avec une séance intense par semaine.'});
+      info: `VO2 max de ${String(vo.v).replace('.', ',')} ml/kg/min (${fmtJour(enDate(vo.d))}) : meilleur que ${Math.round(rang)} % des ${f ? 'femmes' : 'hommes'} de ${(pr.age || 25) < 30 ? '20-29' : '30-39'} ans. Échelle : 50 = faible, 70 = correct, 85 et plus = très bon.`,
+      conseil: note < 85 ? 'Pour progresser : 1 à 2 séances par semaine avec des passages en zone 4 (fractionné, vélo rapide).' : 'Excellent souffle : entretiens-le avec une séance intense par semaine.'});
   } else {
     const rep = D.fc_repos.filter(x => (x.src === 'Repos (montre)' || x.src === 'Moyenne de la nuit') && x.t.slice(0, 10) <= iso && x.t.slice(0, 10) >= avant(29));
     if (rep.length){
@@ -3116,14 +3118,14 @@ function calculFitness(R){
   }
 
   // --- 3) ENDURANCE : volume d'entraînement par semaine (70 %) + plus longue séance (30 %), sur 4 semaines ---
-  const minSem = sem(sea.reduce((a, s) => a + (s.min || 0), 0));
+  const minSem = sem(sea.reduce((a, s) => a + (s.min || 0) * (/marche/i.test(s.s || '') ? 0.5 : 1), 0));   // la marche compte pour moitié
   const plusLongue = sea.reduce((a, s) => Math.max(a, s.min || 0), 0);
   const pasJ = D.pas.filter(x => x.d >= j28 && x.d <= iso);
   if (sea.length || pasJ.length){
-    const note = 0.7 * etal(minSem, [[0, 8], [60, 35], [150, 60], [300, 80], [450, 90], [600, 96]])
-               + 0.3 * etal(plusLongue, [[0, 0], [30, 40], [60, 70], [90, 85], [120, 95]]);
+    const note = 0.7 * etal(minSem, [[0, 8], [60, 30], [150, 50], [300, 72], [450, 82], [600, 88], [900, 95]])
+               + 0.3 * etal(plusLongue, [[0, 0], [30, 35], [60, 60], [90, 75], [120, 85], [180, 95]]);   // recalé sur Samsung (27/12)
     axes.push({nom: FIT_AXES[2], note, ind: false,
-      info: `${hmin(minSem)} de sport par semaine en moyenne sur 4 semaines (${sea.length} séances), plus longue séance : ${hmin(plusLongue)}. Repère de l'OMS : 150 à 300 min par semaine.`,
+      info: `${hmin(minSem)} de sport par semaine en moyenne sur 4 semaines (${sea.length} séances, marche comptée pour moitié), plus longue séance : ${hmin(plusLongue)}. Repère de l'OMS : 150 à 300 min par semaine.`,
       conseil: minSem < 150 ? 'Pour progresser : vise au moins 150 min par semaine, en séances de 45 min ou plus.' : plusLongue < 60 ? 'Ajoute une séance longue (plus d\'une heure) par semaine.' : 'Très bon volume : continue.'});
   } else axes.push({nom: FIT_AXES[2], note: null, info: 'Aucune séance ni aucun pas ces 4 dernières semaines.', conseil: ''});
 
@@ -3137,7 +3139,7 @@ function calculFitness(R){
       info: `${String(nSouple.toFixed(1)).replace('.', ',')} séance(s) d'étirement, de yoga ou de pilates par semaine. Indice indirect : aucune mesure de souplesse n'existe dans tes données.`,
       conseil: nSouple < 2 ? 'Pour progresser : 10 min d\'étirements après chaque séance, ou 2 séances de yoga par semaine.' : 'Bonne régularité.'});
   } else if (sea.length){
-    const note = Math.min(60, etal(nAmpli, [[0, 25], [1, 40], [2, 50], [3, 58]])) - malusAge;
+    const note = Math.min(60, etal(nAmpli, [[0, 38], [1, 46], [2, 52], [3, 58]])) - malusAge;   // recalé sur Samsung (27/12)
     axes.push({nom: FIT_AXES[3], note: Math.max(5, note), ind: true,
       info: `Aucune séance d'étirement ou de yoga enregistrée : estimé avec tes sports à grands mouvements (natation, volley, badminton, foot…), ${String(nAmpli.toFixed(1)).replace('.', ',')} par semaine. Indice très indirect, plafonné à 60.`,
       conseil: 'Enregistre tes étirements ou ton yoga comme séance sur la montre : la note deviendra plus juste et pourra monter.'});
@@ -3149,11 +3151,11 @@ function calculFitness(R){
   const partsF = [], infosF = [];
   if (pm){
     const pct = 100 * pm.muscle / pm.kg, dec = f ? 10 : 0;     // les femmes ont ~10 points de muscle en moins
-    partsF.push(etal(pct, [[28 - dec, 15], [33 - dec, 35], [38 - dec, 55], [41 - dec, 70], [44 - dec, 85], [47 - dec, 95]]));
+    partsF.push(etal(pct, [[30 - dec, 20], [35 - dec, 35], [40 - dec, 50], [43 - dec, 62], [46 - dec, 74], [50 - dec, 88]]));   // recalé sur Samsung (27/12)
     infosF.push(`muscle squelettique ${String(pm.muscle).replace('.', ',')} kg, soit ${pct.toFixed(1).replace('.', ',')} % du poids`);
   }
   if (sea.length){
-    partsF.push(etal(nRenfo, [[0, 15], [1, 50], [2, 70], [3, 85], [4, 95]]));
+    partsF.push(etal(nRenfo, [[0, 20], [1, 45], [2, 58], [3, 66], [4, 72], [6, 85]]));
     infosF.push(`${String(nRenfo.toFixed(1)).replace('.', ',')} séance(s) de renforcement (salle, musculation) par semaine`);
   }
   if (partsF.length) axes.push({nom: FIT_AXES[4], note: moyenne(partsF), ind: true,
