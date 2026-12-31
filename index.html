@@ -37,7 +37,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', appliquerT
 <meta name="mobile-web-app-capable" content="yes">          <!-- plein écran une fois installée -->
 <meta name="apple-mobile-web-app-title" content="Santé">    <!-- nom sous l'icône (iPhone) -->
 <meta name="claude:search" content="Tableau de bord personnel de santé relié à une montre connectée, au style des applications santé : cartes arrondies, anneaux de progression et une couleur par thème. Une section Aujourd'hui montre les pas, le cœur, les calories, les séances et la nuit du jour même, puis des graphiques par période, un bilan annuel et des corrélations.">
-<link rel="stylesheet" href="machines.css?v=2">             <!-- style de la page Machines -->
+<link rel="stylesheet" href="machines.css?v=3">             <!-- style de la page Machines -->
 <!-- polices Google : titres condensés + texte lisible -->
 <style>
 /* =====================================================================
@@ -825,9 +825,9 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
     <button class="btn" type="button" id="m-seance">Demander ma prochaine séance</button>
     <button class="btn sec" type="button" id="m-objectif"></button>   <!-- objectif actuel : ouvre Paramètres -->
   </div>
-  <h2>Choisir une machine</h2>
-  <p class="lead">Touche une machine pour voir le mouvement, les muscles travaillés, et noter tes séries.</p>
-  <input id="m-cherche" type="search" placeholder="Rechercher (ex. presse, biceps, dos…)" aria-label="Rechercher une machine">
+  <h2>Choisir un exercice</h2>
+  <p class="lead">Machines, poids libres, exercices sans matériel et cardio. Touche une carte pour voir le mouvement, les muscles travaillés, et noter tes séries.</p>
+  <input id="m-cherche" type="search" placeholder="Rechercher (ex. presse, haltère, tapis…)" aria-label="Rechercher un exercice">
   <div class="sous" id="m-groupes" aria-label="Partie du corps"></div>
   <div class="sous" id="m-types" aria-label="Matériel"></div>
   <div class="m-liste" id="m-liste"></div>                     <!-- une carte par exercice -->
@@ -1264,7 +1264,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   </div>
 </div>
 
-<script src="machines.js?v=2"></script>              <!-- catalogue, dessins et calculs de la page Machines -->
+<script src="machines.js?v=3"></script>              <!-- catalogue, dessins et calculs de la page Machines -->
 <script src="ecg.js"></script>                      <!-- calculs de la page ECG -->
 <script>
 { // accolades : toutes les variables restent locales à ce bloc (pas de conflit)
@@ -3986,14 +3986,9 @@ const M_ETAT = {jours: 7, groupe: 'Tous', type: 'tous', cherche: ''};   // filtr
 let PHOTOS_M = null;                                           // photos de l'utilisateur : {exercice: image} (null = pas encore lues)
 const fichesDe = id => FICHES_M.filter(f => f.ex === id);      // toutes les séances d'un exercice, de la plus ancienne à la plus récente
 const conseilDe = id => MUSCU.conseil(MUSCU.EX[id], fichesDe(id), objectifSalle(), zonesSalle(), isoJour(new Date()));
-// "3 × 12 à 32 kg" : regroupe les séries identiques qui se suivent ; les séries Max sont signalées
-function texteSeries(s){
-  const g = [];
-  s.forEach(x => { const d = g[g.length - 1]; if (d && d.r === x.r && d.k === x.k && !d.m === !x.m) d.n++; else g.push({...x, n: 1}); });
-  return g.map(x => `${x.m ? 'max ' : ''}${x.n > 1 ? x.n + ' × ' : ''}${x.r}${x.n > 1 ? '' : ' rép.'}${x.k ? ' à ' + MUSCU.kg(x.k) : ''}`).join(', ');
-}
-// Kilos soulevés au total : répétitions × charge (deux haltères = double ; une machine assistée ne compte pas)
-const volumeM = f => MUSCU.EX[f.ex].aide ? 0 : f.s.reduce((a, s) => a + s.r * s.k * (MUSCU.EX[f.ex].un ? 2 : 1), 0);
+const texteFiche = f => MUSCU.texteSeries(f.s, MUSCU.EX[f.ex]);     // séance en clair : "3 × 12 à 32 kg" ou "7 min à 3,2 km/h…"
+// Kilos soulevés au total : répétitions × charge (deux haltères = double ; assistance, cardio et gainage ne comptent pas)
+const volumeM = f => MUSCU.EX[f.ex].aide || MUSCU.EX[f.ex].cardio || MUSCU.EX[f.ex].sec ? 0 : f.s.reduce((a, s) => a + s.r * s.k * (MUSCU.EX[f.ex].un ? 2 : 1), 0);
 const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();   // "Épaules" -> "epaules" (pour la recherche)
 
 // ---------- La page ----------
@@ -4010,15 +4005,16 @@ function dessinerMuscles(){
   const dep = new Date(); dep.setDate(dep.getDate() - M_ETAT.jours + 1);   // premier jour compté
   const l = FICHES_M.filter(f => f.t.slice(0, 10) >= isoJour(dep));
   const c = MUSCU.charge(l);                                   // séries reçues par chaque muscle
-  $('m-corps').innerHTML = MUSCU.corps(MUSCU.niveauxCharge(c));
-  if (!l.length){ $('m-resume').innerHTML = `<p class="avis">Rien de noté ${M_ETAT.jours === 1 ? 'aujourd\'hui' : 'sur cette période'}. Choisis une machine plus bas : les muscles travaillés s'allumeront en rouge ici.</p>`; return; }
-  const series = l.reduce((a, f) => a + f.s.length, 0), vol = l.reduce((a, f) => a + volumeM(f), 0);
+  $('m-corps').innerHTML = MUSCU.corps(MUSCU.niveauxCharge(c, l));
+  if (!l.length){ $('m-resume').innerHTML = `<p class="avis">Rien de noté ${M_ETAT.jours === 1 ? 'aujourd\'hui' : 'sur cette période'}. Choisis un exercice plus bas : les muscles travaillés s'allumeront en rouge ici.</p>`; return; }
+  const cardio = l.filter(f => MUSCU.EX[f.ex].cardio), series = l.filter(f => !MUSCU.EX[f.ex].cardio).reduce((a, f) => a + f.s.length, 0), vol = l.reduce((a, f) => a + volumeM(f), 0);
   const tri = Object.entries(c).sort((a, b) => b[1] - a[1]);   // du muscle le plus travaillé au moins travaillé
-  const haut = M_ETAT.jours === 7 ? Math.max(10, tri[0][1]) : tri[0][1];   // longueur maximale des barres (repère : 10 séries par semaine)
+  const haut = Math.max(M_ETAT.jours === 7 ? 10 : 1, tri[0]?.[1] || 0);   // longueur maximale des barres (repère : 10 séries par semaine)
   const oublies = ['pectoraux', 'dorsaux', 'quadriceps', 'ischios', 'fessiers', 'epaules_lat', 'biceps', 'triceps', 'abdos'].filter(m => !c[m]);
-  $('m-resume').innerHTML = `<p class="m-totaux"><b>${l.length}</b> exercice${l.length > 1 ? 's' : ''} · <b>${series}</b> série${series > 1 ? 's' : ''}${vol ? ` · <b>${nf(vol)}</b> kg soulevés` : ''}</p>
+  $('m-resume').innerHTML = `<p class="m-totaux"><b>${l.length}</b> exercice${l.length > 1 ? 's' : ''} ${series ? `· <b>${series}</b> série${series > 1 ? 's' : ''}` : ''}${vol ? ` · <b>${nf(vol)}</b> kg soulevés` : ''}</p>
+    ${cardio.length ? `<p class="m-totaux">Cardio : <b>${esc(MUSCU.duree(cardio.reduce((a, f) => a + MUSCU.totalCardio(f).d, 0)))}</b>${(km => km ? ` · <b>${MUSCU.virgule(km, 2)}</b> km` : '')(cardio.filter(f => MUSCU.RYTHMES[MUSCU.EX[f.ex].cardio].quoi === 'km').reduce((a, f) => a + (MUSCU.totalCardio(f).q || 0), 0))}</p>` : ''}
     <ul class="m-barres">${tri.slice(0, 8).map(([m, n]) => `<li><span>${esc(MUSCU.MUSCLES[m])}</span><i><u style="width:${Math.round(n / haut * 100)}%"></u></i><b>${String(n).replace('.', ',')}</b></li>`).join('')}</ul>
-    <p class="avis">Nombre de séries par muscle (un muscle qui aide compte pour une demi-série).${M_ETAT.jours === 7 && objectifSalle() === 'muscle' ? ' Repère pour prendre du muscle : environ 10 séries par muscle et par semaine.' : ''}
+    <p class="avis">${tri.length ? 'Nombre de séries par muscle (un muscle qui aide compte pour une demi-série). ' : ''}${cardio.length ? 'Les muscles du cardio sont en rouge clair.' : ''}${M_ETAT.jours === 7 && objectifSalle() === 'muscle' ? ' Repère pour prendre du muscle : environ 10 séries par muscle et par semaine.' : ''}
     ${M_ETAT.jours > 1 && oublies.length ? `<br>Pas travaillés : ${oublies.map(m => esc(MUSCU.MUSCLES[m].replace(/ \(.*/, '').toLowerCase())).join(', ')}.` : ''}</p>`;
 }
 // Liste des exercices, avec les filtres
@@ -4029,19 +4025,19 @@ function dessinerListe(){
       $(el).querySelector('[aria-pressed=true]').scrollIntoView({block: 'nearest', inline: 'center'}); });   // la pastille choisie reste entièrement visible
   };
   pastilles('m-groupes', ['Tous', ...MUSCU.GROUPES].map(g => [g, g]), M_ETAT.groupe, 'groupe');
-  pastilles('m-types', [['tous', 'Tout le matériel'], ['mp', 'Machines et poulies'], ['hb', 'Haltères et barres'], ['c', 'Poids du corps'], ['faits', 'Mes machines']], M_ETAT.type, 'type');
+  pastilles('m-types', [['tous', 'Tout le matériel'], ['mp', 'Machines'], ['hbk', 'Poids libres'], ['c', 'Sans matériel'], ['r', 'Cardio'], ['faits', 'Mes exercices']], M_ETAT.type, 'type');
   const q = sansAccent(M_ETAT.cherche.trim());
   const der = new Map(FICHES_M.map(f => [f.ex, f]));           // exercice -> dernière séance (la plus récente écrase les autres)
   const l = Object.values(MUSCU.EX).filter(x =>
     (M_ETAT.groupe === 'Tous' || x.g === M_ETAT.groupe) &&
-    (M_ETAT.type === 'tous' || (M_ETAT.type === 'faits' ? der.has(x.id) : M_ETAT.type.includes(x.ty))) &&
+    (M_ETAT.type === 'tous' || (M_ETAT.type === 'faits' ? der.has(x.id) : M_ETAT.type.includes(x.ty) || (M_ETAT.type === 'r' && x.g === 'Cardio'))) &&
     (!q || sansAccent([x.nom, x.g, MUSCU.TYPES[x.ty], ...x.p.map(m => MUSCU.MUSCLES[m])].join(' ')).includes(q)))
     .sort((a, b) => (der.get(b.id)?.t || '').localeCompare(der.get(a.id)?.t || ''));   // les machines utilisées récemment d'abord
   $('m-liste').innerHTML = l.map(x => { const d = der.get(x.id), ph = PHOTOS_M?.[x.id];
     return `<button type="button" class="card m-carte" data-ex="${x.id}"><span class="m-vue">${ph ? `<img src="${esc(ph)}" alt="">` : MUSCU.dessin(x)}</span>
       <b>${esc(x.nom)}</b><small>${esc(x.p.map(m => MUSCU.MUSCLES[m].replace(/ \(.*/, '')).join(', '))}</small>
-      ${d ? `<em>${esc(fmtJour(enDate(d.t)).replace(/ \d{4}$/, ''))} : ${esc(texteSeries(d.s))}</em>` : ''}</button>`; }).join('') ||
-    `<p class="avis">${M_ETAT.type === 'faits' ? 'Tu n\'as encore rien noté ici.' : 'Aucune machine ne correspond.'}</p>`;
+      ${d ? `<em>${esc(fmtJour(enDate(d.t)).replace(/ \d{4}$/, ''))} : ${esc(texteFiche(d))}</em>` : ''}</button>`; }).join('') ||
+    `<p class="avis">${M_ETAT.type === 'faits' ? 'Tu n\'as encore rien noté ici.' : 'Aucun exercice ne correspond.'}</p>`;
 }
 $('m-liste').onclick = e => { const c = e.target.closest('[data-ex]'); if (c) ouvrirMachine(c.dataset.ex); };
 $('m-aller').onclick = () => $('m-cherche').scrollIntoView({block: 'start', behavior: 'smooth'});   // à la salle : accès direct à la liste
@@ -4051,7 +4047,7 @@ $('m-objectif').onclick = () => { allerA('reglages'); $('r-obj-salle').scrollInt
 // Ouvre la discussion du coach et lui pose la question toute prête (il reçoit aussi le résumé des séances)
 $('m-seance').onclick = async () => {
   if ($('coach').hidden) await $('coach-btn').onclick();
-  $('coach-q').value = `Propose-moi ma prochaine séance à la salle de sport (objectif : ${MUSCU.OBJECTIFS[objectifSalle()].nom.toLowerCase()}). Choisis 5 ou 6 exercices du catalogue, en évitant les muscles travaillés dans les dernières 48 h. Pour chacun : séries × répétitions, charge en kg d'après mes dernières séances, et pourquoi.`;
+  $('coach-q').value = `Propose-moi ma prochaine séance à la salle de sport (objectif : ${MUSCU.OBJECTIFS[objectifSalle()].nom.toLowerCase()}). Choisis 5 ou 6 exercices du catalogue, plus un cardio court si c'est utile, en évitant les muscles travaillés dans les dernières 48 h. Pour chacun : séries × répétitions, charge en kg d'après mes dernières séances, et pourquoi.`;
   $('coach-f').requestSubmit();
 };
 
@@ -4069,7 +4065,7 @@ function ouvrirMachine(id){
   const b = lireBrouillon(id), o = MUSCU.OBJECTIFS[objectifSalle()];
   // Ce qui est prérempli : le brouillon du jour, sinon la séance du jour, sinon la dernière séance, sinon des séries de départ
   SAISIE = b ? {id, s: b.s, f: b.f} : jourF ? {id, s: jourF.s.map(x => ({...x})), f: jourF.f} :
-    {id, f: null, s: der ? der.s.map(x => ({...x})) : Array.from({length: o.series}, () => ({r: o.bas, k: ex.ty === 'c' ? 0 : 10, m: 0}))};
+    {id, f: null, s: der ? der.s.map(x => ({...x})) : ex.cardio ? [{d: 600, v: null, q: null, p: 0, n: 0}] : ex.sec ? Array.from({length: o.series}, () => ({d: 30, k: 0, m: 0})) : Array.from({length: o.series}, () => ({r: o.bas, k: 'ck'.includes(ex.ty) ? 0 : 10, m: 0}))};
   $('detail').style.setProperty('--sc', '#5e7bff');            // couleur des cartes de cette page
   ouvrirLibre(ic('machine', '#5e7bff') + esc(ex.nom));
   dessinerMachine();
@@ -4088,12 +4084,12 @@ function dessinerMachine(message = ''){
       <p style="margin:10px 0 0">${esc(ex.astuce)}</p></div>
     <div class="card m-conseil ${c.etat}"><small>${fait ? 'La prochaine fois' : 'Aujourd\'hui, vise'} · ${esc(MUSCU.OBJECTIFS[objectifSalle()].nom.toLowerCase())}</small>
       <b>${esc(c.titre)}</b><p>${esc(c.texte)}</p>${c.pourquoi ? `<p class="avis">Pourquoi : ${esc(c.pourquoi)}.</p>` : ''}
-      ${c.charge ? '<p class="avis">Si ta machine n\'a pas exactement ce poids, prends le plus proche en dessous' + (ex.aide ? ' ou au-dessus (plus de poids = plus d\'aide)' : '') + '.</p>' : ''}
+      ${c.charge && !ex.sec ? '<p class="avis">Si ta machine n\'a pas exactement ce poids, prends le plus proche en dessous' + (ex.aide ? ' ou au-dessus (plus de poids = plus d\'aide)' : '') + '.</p>' : ''}
       ${!fait && hier.length ? `<p class="avis">Travaillé hier : ${esc(hier.map(m => MUSCU.MUSCLES[m].replace(/ \(.*/, '').toLowerCase()).join(', '))}. Laisse plutôt 48 h de récupération.</p>` : ''}
-      ${!fait && c.charge != null ? '<button class="btn sec" type="button" id="m-remplir">Remplir avec ce conseil</button>' : ''}</div>
+      ${!fait && c.modele ? '<button class="btn sec" type="button" id="m-remplir">Remplir avec ce conseil</button>' : ''}</div>
     <div class="card"><h3 style="margin-top:0">${fait ? 'Ma séance d\'aujourd\'hui' : 'Noter ma séance'}</h3>
       <div id="m-series"></div>
-      <div class="tests"><button class="btn sec" type="button" id="m-plus">+ Série classique</button><button class="btn sec" type="button" id="m-max">+ Série max</button></div>
+      <div class="tests"><button class="btn sec" type="button" id="m-plus">${ex.cardio ? '+ Ajouter un intervalle' : ex.sec ? '+ Série' : '+ Série classique'}</button>${ex.cardio || ex.sec ? '' : '<button class="btn sec" type="button" id="m-max">+ Série max</button>'}</div>
       <p style="margin:16px 0 0;font-weight:600">C'était comment ?</p>
       <div class="m-ressenti" id="m-ressenti">${Object.entries(MUSCU.RESSENTIS).map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${SAISIE.f === k}">${t}</button>`).join('')}</div>
       <button class="btn m-large" type="button" id="m-sauver">${fait ? 'Enregistrer les changements' : 'Enregistrer ma séance'}</button>
@@ -4102,8 +4098,9 @@ function dessinerMachine(message = ''){
       <button class="btn sec" type="button" id="m-avis-b">Demander son avis</button></div>
     ${fiches.length ? `<div class="card"><h3 style="margin-top:0">Ma progression</h3>
       ${mx ? `<p style="margin:0 0 8px">Max estimé sur 1 répétition : <b>${esc(MUSCU.kg(mx))}</b> <small style="color:var(--muted)">(formule d'Epley, séries de 12 répétitions au plus)</small></p>` : ''}
-      ${fiches.length > 1 ? '<div class="chart" id="m-graphe"></div>' : ''}
-      <ul class="d-liste">${[...fiches].reverse().slice(0, 30).map(f => `<li><span>${esc(fmtJour(enDate(f.t)))}<br><small>${esc(texteSeries(f.s))}${f.f ? ' · ' + esc(MUSCU.RESSENTIS[f.f] || '') : ''}</small></span>
+      ${ex.cardio ? recordsCardio(ex, fiches) : ''}
+      ${fiches.length > 1 ? `${ex.cardio ? '<p class="avis">Durée (minutes)</p>' : ''}<div class="chart" id="m-graphe"></div>${ex.cardio ? `<p class="avis" id="m-g2-t">Rythme (${MUSCU.RYTHMES[ex.cardio].unite})</p><div class="chart" id="m-graphe2"></div>` : ''}` : ''}
+      <ul class="d-liste">${[...fiches].reverse().slice(0, 30).map(f => `<li><span>${esc(fmtJour(enDate(f.t)))}<br><small>${esc(texteFiche(f))}${f.f ? ' · ' + esc(MUSCU.RESSENTIS[f.f] || '') : ''}</small></span>
         <button type="button" class="m-x" data-suppr="${esc(f.t.slice(0, 10))}" aria-label="Supprimer cette séance">${ic('croix')}</button></li>`).join('')}</ul></div>` : ''}
     <div class="card"><h3 style="margin-top:0">Ma photo de la machine</h3>${ph ? `<img src="${esc(ph)}" alt="Ma photo : ${esc(ex.nom)}" class="m-photo">` : '<p class="avis">Ajoute une photo pour la reconnaître dans ta salle : elle remplacera le dessin dans la liste.</p>'}
       <div class="tests"><label class="btn sec m-fichier">${ph ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" id="m-photo" hidden></label>
@@ -4111,12 +4108,14 @@ function dessinerMachine(message = ''){
   animer($('m-anim'), ex);
   dessinerSeries();
   // --- Boutons ---
-  if ($('m-remplir')) $('m-remplir').onclick = () => { SAISIE.s = Array.from({length: c.series}, () => ({r: c.reps, k: c.charge, m: 0})); garderBrouillon(); dessinerSeries(); $('m-series').scrollIntoView({block: 'center', behavior: 'smooth'}); };
-  const ajouter = m => {                                       // nouvelle série : recopie la dernière du même genre
+  if ($('m-remplir')) $('m-remplir').onclick = () => { SAISIE.s = c.modele.map(x => ({...x})); garderBrouillon(); dessinerSeries(); $('m-series').scrollIntoView({block: 'center', behavior: 'smooth'}); };
+  const ajouter = m => {
+    if (ex.cardio || ex.sec){ const d = SAISIE.s[SAISIE.s.length - 1]; SAISIE.s.push(d ? {...d} : ex.cardio ? {d: 60, v: null, q: null, p: 0, n: 0} : {d: 30, k: 0, m: 0}); garderBrouillon(); dessinerSeries(); return; }
+                                                               // nouvelle série : recopie la dernière du même genre
     const memes = SAISIE.s.filter(x => !x.m === !m), d = memes[memes.length - 1] || (m ? {r: 2, k: Math.max(0, ...SAISIE.s.map(x => x.k))} : {r: MUSCU.OBJECTIFS[objectifSalle()].bas, k: 0});
     SAISIE.s.push({r: d.r, k: d.k, m}); garderBrouillon(); dessinerSeries();
   };
-  $('m-plus').onclick = () => ajouter(0); $('m-max').onclick = () => ajouter(1);
+  $('m-plus').onclick = () => ajouter(0); if ($('m-max')) $('m-max').onclick = () => ajouter(1);
   $('m-ressenti').querySelectorAll('button').forEach(b => b.onclick = () => { SAISIE.f = b.dataset.f; garderBrouillon();
     $('m-ressenti').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
   $('m-sauver').onclick = sauverMachine;
@@ -4125,7 +4124,14 @@ function dessinerMachine(message = ''){
   $('m-photo').onchange = e => changerPhoto(id, e.target.files[0]);
   if ($('m-photo-x')) $('m-photo-x').onclick = () => changerPhoto(id, null);
   // --- Courbe : charge de travail et max estimé à chaque séance ---
-  if (fiches.length > 1){
+  if (fiches.length > 1 && (ex.cardio || ex.sec)){              // cardio : une courbe pour la durée, une pour le rythme ; gainage : meilleur temps
+    const x = fiches.map(f => enDate(f.t)), T = ex.cardio && fiches.map(MUSCU.totalCardio);
+    graphe($('m-graphe'), {x, series: [ex.cardio ? {nom: 'Durée', v: T.map(t => t.d / 60), type: 'ligne', coul: '#5e7bff', fmt: v => MUSCU.duree(v * 60)} :
+      {nom: 'Meilleur temps (secondes)', v: fiches.map(f => Math.max(...f.s.map(s => s.d))), type: 'ligne', coul: '#5e7bff', fmt: MUSCU.duree}]});
+    if (ex.cardio){ const avec = T.filter(t => t.v).length > 1; $('m-graphe2').hidden = $('m-g2-t').hidden = !avec;
+      if (avec) graphe($('m-graphe2'), {x, series: [{nom: 'Rythme moyen', v: T.map(t => t.v), type: 'ligne', coul: 'var(--coeur)',
+        fmt: v => MUSCU.virgule(v) + ' ' + MUSCU.RYTHMES[ex.cardio].unite + (ex.cardio === 'vitesse' ? ` (${MUSCU.mmss(MUSCU.allure(v))} /km)` : ex.cardio === 'rameur' ? ` (${MUSCU.mmss(MUSCU.allure(v, .5))} /500 m)` : '')}]}); }
+  } else if (fiches.length > 1){
     const fmt = v => MUSCU.kg(v), cl = f => { const k = f.s.filter(s => !s.m).map(s => s.k); return k.length ? (ex.aide ? Math.min(...k) : Math.max(...k)) : null; };
     graphe($('m-graphe'), {x: fiches.map(f => enDate(f.t)), series: [{nom: ex.aide ? 'Poids d\'aide' : 'Charge classique', v: fiches.map(cl), type: 'ligne', coul: '#5e7bff', fmt},
       ...(ex.aide ? [] : [{nom: 'Max estimé', v: fiches.map(f => MUSCU.maxEstime([f])), type: 'ligne', coul: 'var(--coeur)', fmt}])]});
@@ -4148,17 +4154,61 @@ function animer(svg, ex){
   };
   requestAnimationFrame(image);
 }
+// Meilleures performances en cardio
+function recordsCardio(ex, fiches){
+  const T = fiches.map(MUSCU.totalCardio), mx = k => Math.max(0, ...T.map(t => t[k] || 0)), g = ex.cardio;
+  return `<p style="margin:0 0 8px">Records : <b>${esc(MUSCU.duree(mx('d')))}</b>${mx('q') ? ` · <b>${esc(g === 'vitesse' ? MUSCU.virgule(mx('q'), 2) + ' km' : g === 'rameur' ? nf(mx('q') * 1000) + ' m' : g === 'escalier' ? nf(mx('q') / MUSCU.MARCHES_ETAGE) + ' étages' : nf(mx('q')) + ' sauts')}</b>` : ''}${mx('v') ? ` · <b>${esc(g === 'rameur' ? MUSCU.mmss(MUSCU.allure(mx('v'), .5)) + ' /500 m' : MUSCU.virgule(mx('v')) + ' ' + MUSCU.RYTHMES[g].unite)}</b> de moyenne` : ''}</p>`;
+}
+// Saisie du cardio : chaque case modifiée recalcule les autres (vitesse, allure et distance sont liées)
+function dessinerCardio(ex){
+  const g = ex.cardio, km = g === 'rameur' ? .5 : 1, T = MUSCU.RYTHMES[g];   // allure pour 1 km, ou pour 500 m au rameur
+  const cases = [                                              // [clé, titre, unité] ; deux clés = minutes et secondes
+    [['dm', 'ds'], 'Durée', ['min', 's']],
+    ...(g === 'rameur' ? [] : [[['v'], g === 'vitesse' ? 'Vitesse' : 'Rythme', [T.unite]]]),
+    ...(g === 'vitesse' || g === 'rameur' ? [[['am', 'as'], g === 'rameur' ? 'Allure pour 500 m' : 'Allure pour 1 km', ['min', 's']]] : []),
+    [['q'], g === 'escalier' ? 'Étages' : g === 'sauts' ? 'Sauts' : 'Distance', [g === 'escalier' ? 'étages' : g === 'sauts' ? 'sauts' : g === 'rameur' ? 'm' : 'km']],
+    ...(ex.pente ? [[['p'], 'Pente', ['%']]] : []), ...(ex.niveau ? [[['n'], 'Niveau (résistance)', ['']]] : [])];
+  // Valeurs affichées, calculées à partir de l'effort {d, v, q, p, n} ; case vide si inconnue
+  const lire = b => { const a = MUSCU.allure(b.v, km), ar = a && Math.round(a), ech = g === 'escalier' ? 1 / MUSCU.MARCHES_ETAGE : g === 'rameur' ? 1000 : 1;
+    return {dm: b.d ? Math.floor(b.d / 60) : '', ds: b.d ? Math.round(b.d % 60) : '', v: b.v ? Math.round(b.v * 10) / 10 : '', am: ar ? Math.floor(ar / 60) : '', as: ar ? ar % 60 : '',
+      q: b.q ? Math.round(b.q * ech * (g === 'vitesse' ? 100 : 1)) / (g === 'vitesse' ? 100 : 1) : '', p: b.p || '', n: b.n || ''}; };
+  $('m-series').innerHTML = SAISIE.s.map((b, i) => { const x = lire(b);
+    return `<div class="m-serie" data-b="${i}"><div class="m-serie-t"><b>${SAISIE.s.length > 1 ? 'Intervalle ' + (i + 1) : 'Mon effort'}</b>${SAISIE.s.length > 1 ? `<button type="button" class="m-x" data-oter="${i}" aria-label="Retirer l'intervalle ${i + 1}">${ic('croix')}</button>` : ''}</div>
+      <div class="m-cardio">${cases.map(([cles, titre, u]) => `<div class="m-champ"><small>${titre}</small><span>${cles.map((c, k) => `<input type="number" inputmode="decimal" min="0" step="any" data-c="${c}" value="${x[c]}" placeholder="–" aria-label="${titre} ${u[k]}">${u[k] ? `<em>${u[k]}</em>` : ''}`).join('')}</span></div>`).join('')}</div>
+      <p class="avis m-alerte" role="status"></p></div>`; }).join('');
+  $('m-series').querySelectorAll('[data-b]').forEach(bloc => {
+    const i = +bloc.dataset.b, champ = c => bloc.querySelector(`[data-c=${c}]`), nb = c => Math.max(0, +(champ(c)?.value || 0));
+    const alerte = () => { bloc.querySelector('.m-alerte').textContent = MUSCU.invraisemblable(SAISIE.s[i], ex) ? 'Ce rythme paraît très élevé : vérifie si ta machine affiche des km/h ou des minutes par km.' : ''; };
+    alerte();
+    bloc.querySelectorAll('input').forEach(el => { el.onfocus = () => el.select();
+      el.oninput = () => {                                     // à chaque chiffre tapé
+        const c = el.dataset.c, b = {...SAISIE.s[i]}; let cle = c;
+        if (c === 'dm' || c === 'ds'){ b.d = Math.min(36000, Math.round(nb('dm') * 60 + nb('ds'))); cle = 'd'; }        // durée, 10 h au plus
+        else if (c === 'am' || c === 'as'){ b.v = MUSCU.vitesseDe(nb('am') * 60 + nb('as'), km); cle = 'v'; }           // allure -> vitesse
+        else if (c === 'q') b.q = nb('q') / (g === 'escalier' ? 1 / MUSCU.MARCHES_ETAGE : g === 'rameur' ? 1000 : 1) || null;
+        else b[c] = nb(c) || (c === 'v' ? null : 0);
+        if (cle === 'v' && !b.v) b.q = null; if (cle === 'q' && !b.q) b.v = null; if (cle === 'd' && !b.d && b.v) b.q = null;   // case vidée : on n'invente pas la valeur liée
+        SAISIE.s[i] = 'dvq'.includes(cle) ? MUSCU.completer(b, cle, g) : b;
+        const x = lire(SAISIE.s[i]), memes = {dm: 'ds', ds: 'dm', am: 'as', as: 'am'};
+        bloc.querySelectorAll('input').forEach(o => { if (o !== el && o.dataset.c !== memes[c]) o.value = x[o.dataset.c]; });   // met à jour les AUTRES cases, pas celle qu'on remplit
+        alerte(); garderBrouillon();
+      };
+    });
+  });
+  $('m-series').querySelectorAll('[data-oter]').forEach(b => b.onclick = () => { SAISIE.s.splice(+b.dataset.oter, 1); garderBrouillon(); dessinerSeries(); });
+}
 // Lignes de saisie : Classique / Max, répétitions, kilos
 function dessinerSeries(){
   const ex = MUSCU.EX[SAISIE.id];
+  if (ex.cardio) return dessinerCardio(ex);
   const compteur = (i, k, v, pas, u) => `<span class="m-compteur"><button type="button" data-i="${i}" data-k="${k}" data-d="${-pas}" aria-label="Moins">−</button>
     <label><input type="number" inputmode="decimal" min="0" step="any" data-i="${i}" data-k="${k}" value="${esc(v)}" aria-label="${u}, série ${i + 1}"><small>${u}</small></label>
     <button type="button" data-i="${i}" data-k="${k}" data-d="${pas}" aria-label="Plus">+</button></span>`;
   $('m-series').innerHTML = SAISIE.s.map((s, i) => `<div class="m-serie${s.m ? ' max' : ''}">
-      <div class="m-serie-t"><b>Série ${i + 1}</b><button type="button" class="m-genre" data-genre="${i}" aria-label="Changer le genre de la série ${i + 1}">${s.m ? 'Max' : 'Classique'} ⇄</button>
+      <div class="m-serie-t"><b>Série ${i + 1}</b>${ex.sec ? '' : `<button type="button" class="m-genre" data-genre="${i}" aria-label="Changer le genre de la série ${i + 1}">${s.m ? 'Max' : 'Classique'} ⇄</button>`}
         <button type="button" class="m-x" data-oter="${i}" aria-label="Retirer la série ${i + 1}">${ic('croix')}</button></div>
-      <div class="m-serie-v">${compteur(i, 'r', s.r, 1, 'répétitions')}${compteur(i, 'k', s.k, ex.pas, ex.un ? 'kg / haltère' : ex.aide ? 'kg d\'aide' : ex.ty === 'c' ? 'kg ajoutés' : 'kg')}</div></div>`).join('') || '<p class="avis">Ajoute une série.</p>';
-  const borner = (k, v) => k === 'r' ? Math.min(200, Math.max(1, Math.round(v) || 1)) : Math.min(600, Math.max(0, Math.round((v || 0) * 100) / 100));   // valeurs possibles seulement
+      <div class="m-serie-v">${ex.sec ? compteur(i, 'd', s.d, 5, 'secondes') : compteur(i, 'r', s.r, 1, 'répétitions')}${compteur(i, 'k', s.k, ex.pas, ex.un ? 'kg / haltère' : ex.aide ? 'kg d\'aide' : 'ck'.includes(ex.ty) ? 'kg ajoutés' : 'kg')}</div></div>`).join('') || '<p class="avis">Ajoute une série.</p>';
+  const borner = (k, v) => k === 'd' ? Math.min(3600, Math.max(1, Math.round(v) || 1)) : k === 'r' ? Math.min(200, Math.max(1, Math.round(v) || 1)) : Math.min(600, Math.max(0, Math.round((v || 0) * 100) / 100));   // valeurs possibles seulement
   $('m-series').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const s = SAISIE.s[b.dataset.i], k = b.dataset.k;
     s[k] = borner(k, s[k] + +b.dataset.d); garderBrouillon();
     $('m-series').querySelector(`input[data-i="${b.dataset.i}"][data-k="${k}"]`).value = s[k]; });   // on ne redessine que la valeur
@@ -4177,9 +4227,12 @@ async function sauverMachine(){
   const {id, s, f} = SAISIE, ex = MUSCU.EX[id], auj = isoJour(new Date());
   if (enModeAmi()) return;
   if (!s.length){ $('m-msg').textContent = 'Ajoute au moins une série.'; return; }
+  if (ex.cardio && s.some(b => !b.d)){ $('m-msg').textContent = 'Indique la durée de chaque effort.'; return; }
   const d = new Date(), deja = fichesDe(id).find(x => x.t.startsWith(auj));
   const fiche = {t: deja?.t || auj + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'),
-    ex: id, nom: ex.nom, s: s.map(x => ({r: x.r, k: x.k, m: x.m ? 1 : 0})), f: f || null};   // nom : pour que le serveur sache le lire sans le catalogue
+    ex: id, nom: ex.nom, f: f || null,
+    s: s.map(x => ex.cardio ? {d: x.d, v: x.v ? Math.round(x.v * 100) / 100 : null, q: x.q ? Math.round(x.q * 1000) / 1000 : null, p: x.p || 0, n: x.n || 0} : ex.sec ? {d: x.d, k: x.k || 0, m: 0} : {r: x.r, k: x.k, m: x.m ? 1 : 0})};
+  fiche.txt = texteFiche(fiche);                              // la séance en clair, pour le message du matin   // nom : pour que le serveur sache le lire sans le catalogue
   $('m-sauver').disabled = true; $('m-msg').textContent = 'Enregistrement…';
   try {
     await avecSession(() => ecrireM('muscu', auj + ' ' + id, fiche));
@@ -4202,9 +4255,9 @@ async function supprimerMachine(id, jour){
 // Avis du coach : même fonction que la discussion, la réponse s'affiche ici (et reste dans la discussion)
 async function avisCoach(ex){
   const b = $('m-avis-b'), z = $('m-avis'), id = ex.id; b.disabled = true; z.innerHTML = '<p class="avis">Réflexion en cours…</p>';
-  const c = conseilDe(id), enCours = lireBrouillon(id) ? ` Je suis en train de faire : ${texteSeries(SAISIE.s)}.` : '';
+  const c = conseilDe(id), enCours = lireBrouillon(id) ? ` Je suis en train de faire : ${MUSCU.texteSeries(SAISIE.s, ex)}.` : '';
   try {
-    const r = await appelCoach({question: `Mon exercice « ${ex.nom} » : est-ce que je travaille trop, pas assez ou bien ?${enCours} L'appli conseille : ${c.texte} Dis-moi en 5 lignes maximum ce que je dois faire la prochaine fois (séries, répétitions, charge) et pourquoi.`, stats: resumeCoach()});
+    const r = await appelCoach({question: `Mon exercice « ${ex.nom} » : est-ce que je travaille trop, pas assez ou bien ?${enCours} L'appli conseille : ${c.texte} Dis-moi en 5 lignes maximum ce que je dois faire la prochaine fois (${ex.cardio ? 'durée, rythme' : 'séries, répétitions, charge'}) et pourquoi.`, stats: resumeCoach()});
     z.innerHTML = `<div>${miseEnForme(r.texte)}</div>`;
     coachCharge = false; $('coach-fil').innerHTML = '';        // la discussion sera relue à la prochaine ouverture
   } catch(e){ z.innerHTML = `<p class="avis">Erreur : ${esc(e.message)}</p>`; }
@@ -4247,11 +4300,13 @@ function resumeMuscu(){
   const il7 = new Date(); il7.setDate(il7.getDate() - 6);
   const c = MUSCU.charge(FICHES_M.filter(f => f.t.slice(0, 10) >= isoJour(il7)));
   L.push('Séries par muscle sur 7 jours : ' + (Object.entries(c).sort((a, b) => b[1] - a[1]).map(([m, n]) => `${MUSCU.MUSCLES[m]} ${n}`).join(', ') || 'aucune'));
+  const ca = FICHES_M.filter(f => MUSCU.EX[f.ex].cardio && f.t.slice(0, 10) >= isoJour(il7));
+  if (ca.length) L.push(`Cardio en salle sur 7 jours : ${ca.length} séance(s), ${MUSCU.duree(ca.reduce((a, f) => a + MUSCU.totalCardio(f).d, 0))} (peut aussi apparaître dans les séances de la montre : ne pas compter deux fois).`);
   // Les 20 exercices les plus récents : 3 dernières séances, max estimé et conseil de l'appli
   [...new Set([...FICHES_M].reverse().map(f => f.ex))].slice(0, 20).forEach(id => {
     const ex = MUSCU.EX[id], f = fichesDe(id), mx = MUSCU.maxEstime(f);
     L.push(`- ${ex.nom}${ex.un ? ' (poids par haltère)' : ex.aide ? ' (le poids AIDE : moins = plus dur)' : ''} : ` +
-      f.slice(-3).map(x => `${x.t.slice(0, 10)} ${texteSeries(x.s)}${x.f ? ' [ressenti : ' + MUSCU.RESSENTIS[x.f] + ']' : ''}`).join(' | ') +
+      f.slice(-3).map(x => `${x.t.slice(0, 10)} ${texteFiche(x)}${x.f ? ' [ressenti : ' + MUSCU.RESSENTIS[x.f] + ']' : ''}`).join(' | ') +
       `${mx && !ex.aide ? ` ; max estimé ${MUSCU.kg(mx)}` : ''} ; conseil calculé : ${conseilDe(id).texte}`);
   });
   return L.join('\n');

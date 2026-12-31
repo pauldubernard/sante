@@ -331,9 +331,9 @@ async function matin(d: Donnees, auj: Date) {
     const fc = D.fc_samsung.find((x) => x.d === k); if (fc) m.push(`cœur au plus bas ${fc.min}`);
     const se = D.seances.filter((x) => x.t.startsWith(k));
     if (se.length) m.push("sport : " + se.map((s) => `${s.s} ${s.min} min${s.bpm ? " BPM moy " + s.bpm : ""}`).join(", "));
-    // Exercices de musculation notés ce jour-là : « Presse à cuisses 12×80 kg, 12×80 kg (trop dur) »
+    // Exercices de salle notés ce jour-là (x.txt = texte préparé par la page, cardio compris) : « Presse à cuisses 12×80 kg, 12×80 kg (trop dur) »
     const mu = D.muscu.filter((x) => x.t?.startsWith(k) && x.s?.length);
-    if (mu.length) m.push("machines : " + mu.map((x) => `${x.nom} ${x.s.map((s: any) => `${s.m ? "max " : ""}${s.r}×${s.k} kg`).join(", ")}` +
+    if (mu.length) m.push("machines : " + mu.map((x) => `${x.nom} ${x.txt ?? x.s.map((s: any) => `${s.m ? "max " : ""}${s.r}×${s.k} kg`).join(", ")}` +
       (({ f: " (facile)", b: " (bien)", d: " (trop dur)" } as Record<string, string>)[x.f] ?? "")).join(" ; "));
     if (m.length) lignes.push(`${k} (${JOURS[enDate(k).getUTCDay()]}) : ${m.join(" | ")}`);
   }

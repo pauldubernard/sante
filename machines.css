@@ -83,3 +83,13 @@
 .m-photo{display:block;max-width:100%;max-height:340px;border-radius:14px;margin-bottom:8px}
 .m-fichier{display:inline-flex;align-items:center}
 #m-cherche{scroll-margin-top:14px}                          /* petit espace au-dessus quand on y descend */
+/* ---- Saisie du cardio : cases liées (durée, vitesse, allure, distance) ---- */
+.m-cardio{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.m-champ{background:var(--bg);border-radius:14px;padding:8px 10px}
+.m-champ>small{display:block;font-size:12px;color:var(--muted)}
+.m-champ span{display:flex;align-items:baseline;gap:4px}
+.m-champ input{flex:1 1 0;width:0;min-height:40px;border:0;background:none;color:var(--ink);font:700 20px system-ui,sans-serif;padding:0;text-align:right;appearance:textfield;-moz-appearance:textfield}
+.m-champ input::-webkit-inner-spin-button{appearance:none}
+.m-champ:focus-within{outline:2px solid #5e7bff}.m-champ input:focus{outline:0}
+.m-champ em{font-style:normal;font-size:13px;color:var(--muted);flex:none}
+.m-alerte{margin:8px 0 0;color:var(--stress)}.m-alerte:empty{display:none}

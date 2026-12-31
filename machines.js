@@ -10,6 +10,7 @@
 // La page (index.html) s'en sert avec MUSCU.dessin(...), MUSCU.conseil(...), etc.
 //
 // Une série s'écrit {r: répétitions, k: kilos, m: 1 si c'est une série « Max »}
+// ou, pour le cardio, {d: secondes, v: rythme, q: distance, p: pente, n: niveau} ; pour le gainage {d: secondes, k: kilos}
 // Une fiche de séance s'écrit {t: 'AAAA-MM-JJ HH:MM', ex: exercice, s: [séries], f: ressenti}
 // =============================================================================
 const MUSCU = (() => {                                          // tout est rangé dans un seul objet "MUSCU"
@@ -23,8 +24,8 @@ const MUSCU = (() => {                                          // tout est rang
     trapezes: 'Trapèzes (haut du dos)', dorsaux: 'Dorsaux (grands muscles du dos)', lombaires: 'Lombaires (bas du dos)',
     fessiers: 'Fessiers', moyen_fessier: 'Moyen fessier (côté de la hanche)', quadriceps: 'Quadriceps (avant de la cuisse)',
     adducteurs: 'Adducteurs (intérieur de la cuisse)', ischios: 'Ischio-jambiers (arrière de la cuisse)', mollets: 'Mollets'};
-  const GROUPES = ['Jambes', 'Dos', 'Pectoraux', 'Épaules', 'Bras', 'Abdos'];          // boutons de tri de la liste
-  const TYPES = {m: 'Machine', p: 'Poulie', h: 'Haltères', b: 'Barre', c: 'Poids du corps'};
+  const GROUPES = ['Jambes', 'Dos', 'Pectoraux', 'Épaules', 'Bras', 'Abdos', 'Cardio'];          // boutons de tri de la liste
+  const TYPES = {m: 'Machine', p: 'Poulie', h: 'Haltères', b: 'Barre', c: 'Poids du corps', r: 'Cardio', k: 'Accessoire'};
   const ZONES = {epaules: 'Épaules', coudes: 'Coudes', poignets: 'Poignets', dos: 'Dos', hanches: 'Hanches', genoux: 'Genoux', chevilles: 'Chevilles'};
   // Objectif choisi dans Paramètres -> fourchette de répétitions [bas, haut], nombre de séries, repos entre deux séries
   const OBJECTIFS = {
@@ -44,6 +45,7 @@ const MUSCU = (() => {                                          // tout est rang
   // en mélangeant les deux (0 = départ, 1 = arrivée), ce qui donne l'animation.
   //
   // Une pose : h bassin [x,y] ; t angle du buste (-90 = droit)
+  //   (ab2, jb2 : angles de l'autre bras et de l'autre jambe, pour courir ou pédaler)
   //   bras  : m main [x,y]  | ms main par rapport à l'épaule | mt main collée au buste [le long, devant] | ab angles [bras, avant-bras]
   //   jambe : p pied [x,y]  | jb angles [cuisse, tibia] ; p2 ou jb2 = l'autre jambe ; m2 = l'autre main ; pa angle du pied
   // De face (face: 1) : ys hauteur des épaules, yh hauteur du bassin, le côté gauche est le miroir du droit.
@@ -85,7 +87,9 @@ const MUSCU = (() => {                                          // tout est rang
     if (q.m2) [J.E2, J.M2] = plier(J.S, q.m2, la[0], la[1], q.e2 ?? 1);
     if (q.p) [J.K, J.P] = plier(J.H, q.p, lj[0], lj[1], q.k ?? -1);
     else { J.K = pt(J.H, q.jb[0], lj[0]); J.P = pt(J.K, q.jb[1], lj[1]); }
+    if (!q.m2 && q.ab2){ J.E2 = pt(J.S, q.ab2[0], la[0]); J.M2 = pt(J.E2, q.ab2[1], la[1]); }   // autre bras donné par ses angles
     if (q.p2) [J.K2, J.P2] = plier(J.H, q.p2, lj[0], lj[1], q.k ?? -1);
+    else if (q.jb2){ J.K2 = pt(J.H, q.jb2[0], lj[0]); J.P2 = pt(J.K2, q.jb2[1], lj[1]); }   // autre jambe donnée par ses angles
     return J;
   }
 
@@ -358,6 +362,143 @@ const MUSCU = (() => {                                          // tout est rang
     'Pars bras tendus, monte le menton au-dessus de la barre, coudes vers le bas. Mets 0 kg, ou le poids ajouté.',
     {face: 1, a: {yh: 98, ys: 56, m: [132, 17], jb: [92, 96], lj: [26, 24]}, b: {ys: 34, yh: 76}, v: .5, f: () => fer(30, 14, 170, 14, 5) + fer(30, 14, 30, 150, 5) + fer(170, 14, 170, 150, 5)});
 
+  // ------------------------------ CARDIO (noté en durée et en rythme) ------------------------------
+  // cardio : genre de rythme (voir RYTHMES plus bas) ; pente / niveau : réglages en plus proposés à la saisie
+  const COURSE = {a: {h: [92, 82], t: -80, ab: [130, 45], ab2: [50, -45], jb: [52, 88], jb2: [112, 172], pa: 0, pa2: 60},
+    b: {ab: [50, -45], ab2: [130, 45], jb: [112, 172], jb2: [52, 88], pa: 60, pa2: 0}};   // une foulée : les deux jambes échangent leur place
+  e('tapis', 'Tapis de course', 'Cardio', 'r', 'quadriceps mollets ischios', 'fessiers', 1, 'genoux chevilles',
+    'Commence par 3 à 5 minutes lentes. Regarde devant toi, sans tenir les barres. Accroche la clé de sécurité.',
+    {...COURSE, v: .1, f: () => fer(38, 149, 166, 149, 7) + fer(166, 148, 158, 62, 5) + fer(158, 72, 134, 76, 4) + mousse(156, 60, 20, 12, -20)}, {cardio: 'vitesse', pente: true});
+  e('velo', 'Vélo droit / vélo de spinning', 'Cardio', 'r', 'quadriceps', 'fessiers ischios mollets', 1, 'genoux',
+    'Règle la selle à hauteur de hanche : la jambe reste un peu fléchie en bas. Garde un rythme régulier.',
+    {a: {h: [76, 80], t: -58, m: [130, 72], p: [104, 136], p2: [104, 116]}, b: {p: [104, 116], p2: [104, 136]}, v: .1, f: J => fer(50, 150, 150, 150, 5) + fer(100, 126, 74, 92, 5) + fer(100, 126, 136, 78, 5) + fer(100, 126, 70, 150, 4) + fer(130, 100, 142, 150, 4) + disque([138, 126], 19) + mousse(74, 90, 24, 7) + fer(124, 76, 140, 74, 4) + trait(J.P, J.P2, 4, 'm-fer')}, {cardio: 'vitesse', niveau: true});
+  e('velo_allonge', 'Vélo semi-allongé', 'Cardio', 'r', 'quadriceps', 'fessiers ischios', 1, 'genoux',
+    'Dos contre le dossier, jambe presque tendue au plus loin. Doux pour le dos et les genoux.',
+    {a: {h: [68, 112], t: -108, m: [82, 118], p: [124, 128], p2: [124, 108]}, b: {p: [124, 108], p2: [124, 128]}, v: .1, f: J => fer(40, 150, 160, 150, 5) + siege(68, 112, -108) + fer(124, 118, 124, 150, 5) + disque([142, 124], 17) + fer(142, 110, 142, 64, 4) + mousse(140, 62, 20, 11, -20) + trait(J.P, J.P2, 4, 'm-fer')}, {cardio: 'vitesse', niveau: true});
+  e('air_bike', 'Air bike (vélo à air)', 'Cardio', 'r', 'quadriceps', 'epaules_av triceps dorsaux fessiers', 1, 'genoux epaules',
+    'Pousse et tire les poignées en pédalant. Plus tu vas vite, plus ça résiste : idéal en intervalles courts.',
+    {a: {h: [76, 80], t: -72, m: [120, 60], m2: [106, 64], p: [104, 136], p2: [104, 116]}, b: {m: [106, 64], m2: [120, 60], p: [104, 116], p2: [104, 136]}, v: .1, f: J => fer(50, 150, 160, 150, 5) + fer(100, 126, 74, 92, 5) + rond([142, 120], 25, 'm-fer-p') + rond([142, 120], 21, 'm-mousse') + rond([142, 120], 4, 'm-trou') + mousse(74, 90, 24, 7) + trait([118, 122], J.M2, 3.5, 'm-fer') + trait(J.P, J.P2, 4, 'm-fer') + AVANT + trait([118, 122], J.M, 4, 'm-fer')}, {cardio: 'vitesse', niveau: true});
+  e('elliptique', 'Vélo elliptique', 'Cardio', 'r', 'quadriceps fessiers', 'ischios dorsaux pectoraux', 1, 'genoux',
+    'Dos droit, talons posés. Pousse et tire aussi avec les bras. Sans choc pour les genoux.',
+    {a: {h: [88, 82], t: -88, m: [126, 62], m2: [108, 66], p: [106, 138], p2: [72, 142]}, b: {m: [108, 66], m2: [126, 62], p: [72, 142], p2: [106, 138]}, v: .1, f: J => fer(40, 151, 170, 151, 5) + disque([154, 130], 18) + fer(140, 148, 140, 62, 5) + mousse(142, 58, 18, 11, -20) + trait([132, 128], J.M2, 3.5, 'm-fer') + fer(J.P2[0] - 8, J.P2[1] + 6, 150, 134, 3.5) + AVANT + fer(J.P[0] - 8, J.P[1] + 6, 150, 134, 4.5) + trait([132, 128], J.M, 4, 'm-fer')}, {cardio: 'vitesse', niveau: true});
+  e('rameur', 'Rameur', 'Cardio', 'r', 'dorsaux quadriceps', 'fessiers ischios biceps trapezes lombaires', 1, 'dos genoux',
+    'Pousse avec les jambes, puis bascule le buste, puis tire les bras vers le ventre. Reviens dans l\'ordre inverse, dos droit.',
+    {a: {h: [106, 122], t: -66, m: [158, 100], p: [140, 130], pa: -50}, b: {h: [80, 122], t: -108, m: [88, 100]}, f: J => fer(36, 138, 150, 138, 5) + fer(44, 138, 44, 150, 4) + fer(150, 138, 176, 150, 5) + mousse(J.H[0], 133, 22, 6) + disque([170, 118], 20) + fer(144, 122, 152, 140, 5) + AVANT + cable(J.M, [164, 104]) + fer(J.M[0], J.M[1] - 5, J.M[0], J.M[1] + 5, 4)}, {cardio: 'rameur', niveau: true});
+  e('escalier', 'Escalier (stairmaster)', 'Cardio', 'r', 'fessiers quadriceps', 'mollets ischios', 1, 'genoux chevilles',
+    'Pose tout le pied sur la marche, dos droit. Effleure les barres sans t\'appuyer dessus.',
+    {a: {h: [84, 74], t: -80, m: [122, 74], p: [108, 112], p2: [84, 134]}, b: {p: [84, 134], p2: [108, 112]}, v: .1, f: () => [[72, 142], [94, 120], [116, 98]].map(([x, y]) => `<rect x="${x}" y="${y}" width="${160 - x}" height="${152 - y}" rx="2" class="m-mousse"/>` + fer(x + 1, y, x + 22, y, 3.5)).join('') + fer(158, 150, 158, 52, 5) + fer(158, 68, 118, 78, 4) + mousse(156, 48, 20, 12, -20)}, {cardio: 'escalier', niveau: true});
+  e('ski_erg', 'SkiErg (simulateur de ski)', 'Cardio', 'r', 'dorsaux abdos', 'triceps epaules_arr fessiers', 1, 'dos epaules',
+    'Bras en haut, puis tire les poignées vers les cuisses en pliant le buste et un peu les genoux.',
+    {a: {h: [84, 85], t: -86, m: [116, 14], p: [86, 147]}, b: {h: [76, 94], t: -42, m: [92, 100]}, f: J => fer(150, 10, 150, 150, 6) + fer(120, 150, 176, 150, 5) + disque([150, 34], 18) + AVANT + cable(J.M, [140, 14]) + rond(J.M, 3.6, 'm-fer-p')}, {cardio: 'rameur', niveau: true});
+  e('corde', 'Corde à sauter', 'Cardio', 'k', 'mollets', 'quadriceps epaules_lat avant_bras', 1, 'chevilles genoux',
+    'Petits sauts sur l\'avant du pied, coudes près du corps : ce sont les poignets qui tournent.',
+    {face: 1, a: {yh: 86, ys: 44, jb: [88, 92], lj: [30, 30], ab: [70, 20]}, b: {yh: 78, ys: 36}, v: .9, f: (J, x) => { const m = J.M, y = 152 - x * 2; return AVANT + `<path d="M${n1(200 - m[0])} ${n1(m[1])}C30 ${y} 60 ${y} 100 ${y}S170 ${y} ${n1(m[0])} ${n1(m[1])}" class="m-cable" stroke-width="2"/>`; }}, {cardio: 'sauts'});
+
+  // ------------------------------ SANS MACHINE ------------------------------
+  // sec: true = l'exercice se tient ou se fait pendant un temps : on note des secondes, pas des répétitions
+  const GAINAGE = {h: [97, 132], t: -10.7, jb: [169, 169], pa: 80, ab: [90, 0]};
+  e('planche', 'Gainage (planche)', 'Abdos', 'c', 'abdos', 'obliques lombaires epaules_av', 1, 'dos epaules',
+    'Sur les avant-bras, corps bien droit. Serre les abdos et les fessiers, ne creuse pas le dos, continue de respirer.',
+    {a: GAINAGE, b: {h: [97, 130.5]}, f: () => ''}, {sec: true});
+  e('planche_laterale', 'Gainage latéral', 'Abdos', 'c', 'obliques', 'abdos moyen_fessier epaules_lat', 1, 'epaules dos',
+    'Sur un avant-bras, hanches hautes, corps en ligne droite. Fais les deux côtés et note le temps d\'UN côté.',
+    {a: {...GAINAGE, ab2: [-90, -90]}, b: {h: [97, 130]}, f: () => ''}, {sec: true});
+  e('crunch_sol', 'Crunch au sol', 'Abdos', 'c', 'abdos', '', 1, 'dos',
+    'Dos au sol, genoux pliés. Décolle seulement les épaules en soufflant, sans tirer sur la nuque.',
+    {a: {h: [104, 142], t: 180, mt: [-10, 9], p: [140, 147]}, b: {t: 212}, f: () => ''});
+  e('crunch_velo', 'Crunch vélo (coude vers genou opposé)', 'Abdos', 'c', 'abdos obliques', 'quadriceps', 1, 'dos',
+    'Rapproche un coude du genou opposé pendant que l\'autre jambe se tend. Va lentement. Compte chaque côté.',
+    {a: {h: [100, 142], t: 208, mt: [-10, 9], jb: [-105, 5], jb2: [-22, -16], pa: -40, pa2: -40}, b: {jb: [-22, -16], jb2: [-105, 5]}, v: .1, f: () => ''});
+  e('jambes_sol', 'Relevé de jambes au sol', 'Abdos', 'c', 'abdos', 'quadriceps', 1, 'dos',
+    'Allongé, bas du dos plaqué au sol. Monte les jambes à la verticale, redescends sans toucher le sol.',
+    {a: {h: [92, 142], t: 180, ab: [6, 4], jb: [-8, -6], pa: -70}, b: {jb: [-86, -86], pa: -150}, f: () => ''});
+  e('roue_abdos', 'Roue abdominale', 'Abdos', 'k', 'abdos', 'dorsaux epaules_av obliques', 1, 'dos epaules',
+    'À genoux, avance la roue lentement sans creuser le dos, puis reviens. Va moins loin si le dos se creuse.',
+    {a: {h: [84, 110], t: -24, m: [134, 137], jb: [98, 178], pa: 178}, b: {h: [104, 119], t: -2, m: [184, 139], jb: [139, 178]}, f: J => AVANT + disque([J.M[0], 142], 9)});
+  e('mountain_climbers', 'Mountain climbers', 'Cardio', 'c', 'abdos quadriceps', 'epaules_av obliques', 1, 'poignets epaules',
+    'En position de pompe, ramène un genou vers la poitrine puis l\'autre, comme en courant. Bassin bas.',
+    {a: {h: [88, 119], t: -22, m: [130, 147], jb: [158, 158], jb2: [18, 158], pa: 70, pa2: 70}, b: {jb: [18, 158], jb2: [158, 158]}, v: .1, f: () => ''}, {sec: true});
+  e('superman', 'Superman (dos au sol)', 'Dos', 'c', 'lombaires', 'fessiers trapezes', 1, 'dos',
+    'Allongé sur le ventre, décolle doucement les bras et les jambes, tiens 2 secondes, repose.',
+    {a: {h: [104, 143], t: 180, ab: [180, 180], jb: [0, 0], pa: 20}, b: {t: 194, ab: [200, 200], jb: [-12, -14], pa: 0}, f: () => ''});
+  e('squat_pdc', 'Squat sans poids', 'Jambes', 'c', 'quadriceps fessiers', 'ischios adducteurs', 1, 'genoux hanches',
+    'Pieds à largeur d\'épaules, bras devant. Descends comme pour t\'asseoir, talons au sol, dos droit.',
+    {a: {h: [76, 114], t: -62, ms: [43, 0], p: [94, 147]}, b: {h: [92, 85], t: -88}, v: .15, f: () => ''});
+  e('fentes_bulgares', 'Fentes bulgares (pied sur le banc)', 'Jambes', 'h', 'quadriceps fessiers', 'ischios adducteurs', 2, 'genoux hanches',
+    'Pied arrière sur le banc. Descends droit vers le bas, genou avant dans l\'axe du pied. Fais les deux jambes. Note le poids d\'UN haltère.',
+    {a: {h: [96, 94], t: -84, ms: [1, 43], p: [116, 147], p2: [54, 114], pa2: 150}, b: {h: [92, 112]}, v: .6, f: J => banc(20, 66, 126) + AVANT + haltere(J.M)}, {un: true});
+  e('step_up', 'Montée sur banc (step-up)', 'Jambes', 'h', 'quadriceps fessiers', 'ischios mollets', 2, 'genoux',
+    'Pose tout le pied sur le banc et monte en poussant dessus, sans élan avec l\'autre jambe. Note le poids d\'UN haltère.',
+    {a: {h: [80, 88], t: -78, ms: [1, 43], p: [112, 129], p2: [76, 147]}, b: {h: [108, 70], t: -88, p2: [98, 129]}, v: .35, f: J => banc(92, 150, 139) + AVANT + haltere(J.M)}, {un: true});
+  e('pont_fessier', 'Pont fessier au sol', 'Jambes', 'c', 'fessiers', 'ischios lombaires', 2.5, 'dos',
+    'Dos au sol, talons près des fesses. Monte le bassin, serre les fessiers 2 secondes, redescends.',
+    {a: {h: [96, 142], t: 180, n: 0, m: [90, 146], e: -1, p: [128, 147]}, b: {h: [90, 121], t: 149.5, n: 30}, f: () => ''});
+  e('chaise', 'Chaise contre le mur', 'Jambes', 'c', 'quadriceps', 'fessiers', 1, 'genoux',
+    'Dos contre le mur, cuisses à l\'horizontale, genoux au-dessus des chevilles. Tiens la position.',
+    {a: {h: [74, 114], t: -90, m: [98, 104], jb: [0, 90]}, b: {h: [74, 113]}, f: () => fer(60, 20, 60, 150, 6)}, {sec: true});
+  e('dips_banc', 'Dips sur banc', 'Bras', 'c', 'triceps', 'pectoraux epaules_av', 1, 'epaules coudes poignets',
+    'Mains sur le bord du banc, dos près du banc. Descends jusqu\'à 90° aux coudes, remonte.',
+    {a: {h: [92, 124], t: -92, m: [80, 103], p: [138, 147], pa: -40}, b: {h: [92, 104]}, v: .3, f: () => banc(30, 86, 112)});
+  e('dips_barres', 'Dips aux barres parallèles', 'Pectoraux', 'c', 'pectoraux triceps', 'epaules_av', 1, 'epaules coudes',
+    'Bras tendus, buste un peu penché. Descends jusqu\'à 90° aux coudes, remonte. Mets 0 kg, ou le poids ajouté.',
+    {a: {h: [88, 106], t: -80, m: [104, 84], jb: [84, 168], pa: 176}, b: {h: [94, 84], t: -86}, v: .5, f: () => fer(150, 88, 150, 150, 5) + AVANT + fer(84, 88, 152, 88, 5)});
+  e('kb_swing', 'Balancé de kettlebell (swing)', 'Jambes', 'k', 'fessiers ischios', 'lombaires epaules_av abdos', 4, 'dos hanches',
+    'Recule les fesses, dos plat, puis tends les hanches d\'un coup : la kettlebell monte à hauteur d\'épaules sans tirer avec les bras.',
+    {a: {h: [74, 92], t: -28, ab: [122, 128], p: [92, 147]}, b: {h: [92, 85], t: -90, ab: [2, 2]}, f: J => AVANT + disque(pt(J.M, J.q.ab[1], 9), 8)});
+  e('marche_fermier', 'Marche du fermier', 'Bras', 'h', 'avant_bras trapezes', 'abdos quadriceps epaules_lat', 2, 'dos poignets',
+    'Un haltère lourd dans chaque main, marche droit, épaules basses, abdos serrés. Note le poids d\'UN haltère.',
+    {a: {h: [92, 84], t: -90, ms: [2, 43], jb: [68, 84], jb2: [106, 128], pa2: 35}, b: {jb: [106, 128], jb2: [68, 84], pa: 35, pa2: 0}, v: .1, f: J => AVANT + haltere(J.M)}, {sec: true, un: true});
+  e('elevation_frontale', 'Élévations frontales haltères', 'Épaules', 'h', 'epaules_av', 'epaules_lat pectoraux', 1, 'epaules',
+    'Bras presque tendus. Monte les haltères devant toi jusqu\'à hauteur d\'épaules, sans élan. Note le poids d\'UN haltère.',
+    {a: {...LEVE, ab: [84, 86]}, b: {ab: [2, -2]}, f: J => AVANT + haltere(J.M, J.q.ab[1] + 90)}, {un: true});
+  e('oiseau_halteres', 'Oiseau haltères (buste penché)', 'Épaules', 'h', 'epaules_arr', 'trapezes', 1, 'epaules dos',
+    'Buste penché, dos plat. Ouvre les bras sur les côtés, coudes un peu fléchis, serre les omoplates. Note le poids d\'UN haltère.',
+    {a: {h: [72, 90], t: -20, ab: [90, 90], la: [22, 22], p: [86, 147]}, b: {la: [7, 6]}, v: .35, f: J => AVANT + haltere(J.M, 90)}, {un: true});
+  e('triceps_haltere', 'Extension triceps haltère (nuque)', 'Bras', 'h', 'triceps', '', 1, 'coudes epaules',
+    'Un haltère tenu à deux mains derrière la nuque. Tends les bras vers le haut, coudes serrés.',
+    {a: {h: [92, 108], t: -90, p: [122, 147], ab: [-78, 118]}, b: {ab: [-74, 282]}, f: J => mousse(94, 121, 40, 8) + fer(94, 123, 94, 150, 5) + AVANT + haltere(J.M, J.q.ab[1])});
+  e('triceps_kickback', 'Kickback triceps haltère', 'Bras', 'h', 'triceps', 'epaules_arr', 1, 'coudes',
+    'Buste penché, bras collé au corps. Tends l\'avant-bras vers l\'arrière sans bouger le coude. Fais les deux bras.',
+    {a: {h: [76, 88], t: -14, ab: [172, 82], m2: [136, 114], e2: -1, p: [78, 147]}, b: {ab: [172, 170]}, f: J => banc(118, 186, 121) + AVANT + haltere(J.M, J.q.ab[1] + 90)}, {un: true});
+  e('burpees', 'Burpees', 'Cardio', 'c', 'quadriceps pectoraux', 'abdos triceps epaules_av fessiers', 1, 'poignets genoux dos',
+    'Mains au sol, jambes en arrière en position de pompe, reviens accroupi, puis saute bras en l\'air. Garde un rythme régulier.',
+    {a: {h: [88, 119], t: -22, ab: [88, 88], la: [22, 22], jb: [158, 158], pa: 70}, b: {h: [98, 82], t: -90, ab: [-70, -84], la: [20, 15], jb: [88, 94], pa: 30}, v: .05, f: () => ''});
+  e('jumping_jacks', 'Jumping jacks', 'Cardio', 'c', 'mollets', 'epaules_lat quadriceps moyen_fessier', 1, 'chevilles genoux',
+    'Saute en écartant les jambes et en levant les bras, puis reviens. Réceptions souples.',
+    {face: 1, a: {...DEBOUT, ab: [82, 86]}, b: {ab: [-48, -62], jb: [62, 68], yh: 90, ys: 48}, v: .85, f: () => ''}, {sec: true});
+  e('battle_rope', 'Battle rope (cordes ondulatoires)', 'Cardio', 'k', 'epaules_av', 'biceps avant_bras abdos dorsaux', 1, 'epaules dos',
+    'Genoux fléchis, dos droit. Fais des vagues rapides avec les bras, sans arrêter de respirer.',
+    {a: {h: [70, 96], t: -66, m: [122, 78], m2: [116, 108], e2: 1, p: [84, 147]}, b: {m: [116, 108], m2: [122, 78]}, v: .1, f: J => { const c = M => `<path d="M${n1(M[0])} ${n1(M[1])}Q${n1(M[0] + 18)} ${n1(230 - M[1] - 8)} 156 138T192 146" class="m-cable" stroke-width="4"/>`; return c(J.M2) + AVANT + c(J.M); }}, {sec: true});
+
+  // ------------------------------ AUTRES EXERCICES AVEC POIDS LIBRES ------------------------------
+  e('di_barre', 'Développé incliné barre', 'Pectoraux', 'b', 'pectoraux epaules_av', 'triceps', 2.5, 'epaules coudes poignets',
+    'Banc incliné à 30-45°. Descends la barre en haut de la poitrine, pousse à la verticale. Compte la barre (souvent 20 kg).',
+    {a: {h: [100, 110], t: -140, m: [80, 68], p: [132, 147]}, b: {m: [72, 40]}, f: J => mousse(108, 122, 34, 8) + mousse(...pt([91, 118], -140, 28), 58, 8, -140) + fer(108, 124, 108, 150, 4) + fer(72, 104, 72, 150, 4) + AVANT + disque(J.M, 14)});
+  e('dc_serre', 'Développé couché prise serrée', 'Bras', 'b', 'triceps', 'pectoraux epaules_av', 2.5, 'coudes poignets epaules',
+    'Mains à largeur d\'épaules, coudes près du corps. Descends en bas de la poitrine, pousse. Compte la barre.',
+    {a: {h: [112, 100], t: 180, m: [86, 85], p: [138, 147]}, b: {m: [74, 58]}, f: J => banc(48, 128, 113) + AVANT + disque(J.M, 13)});
+  e('barre_front', 'Barre au front (extension triceps couché)', 'Bras', 'b', 'triceps', '', 2.5, 'coudes',
+    'Allongé, bras à la verticale. Plie seulement les coudes pour descendre la barre vers le front, puis tends. Commence léger.',
+    {a: {h: [116, 100], t: 180, ab: [-98, -205], p: [142, 147]}, b: {ab: [-94, -92]}, f: J => banc(52, 132, 113) + AVANT + disque(J.M, 10)});
+  e('pullover_haltere', 'Pull-over haltère', 'Dos', 'h', 'dorsaux pectoraux', 'triceps', 2, 'epaules',
+    'Allongé sur le banc, un haltère tenu à deux mains. Descends-le derrière la tête, bras presque tendus, puis reviens au-dessus de la poitrine.',
+    {a: {h: [122, 100], t: 180, ab: [-160, -172], p: [148, 147]}, b: {ab: [-86, -90]}, v: .4, f: J => banc(58, 138, 113) + AVANT + haltere(J.M, J.q.ab[1])});
+  e('arnold', 'Développé Arnold', 'Épaules', 'h', 'epaules_av epaules_lat', 'triceps', 2, 'epaules coudes',
+    'Départ paumes vers toi devant les épaules. Tourne les mains en poussant : en haut, les paumes regardent devant. Note le poids d\'UN haltère.',
+    {face: 1, a: {...ASSIS, m: [112, 66]}, b: {m: [124, 33]}, v: .6, f: J => dossierFace + siegeFace + AVANT + haltere(J.M) + haltere(mir(J.M))}, {un: true});
+  e('sdt_roumain_barre', 'Soulevé de terre roumain barre', 'Jambes', 'b', 'ischios fessiers', 'lombaires avant_bras', 2.5, 'dos hanches',
+    'Barre contre les cuisses, recule les fesses, dos plat, jambes presque tendues. Remonte en serrant les fessiers. Compte la barre.',
+    {a: {h: [94, 85], t: -88, ms: [3, 43], p: [92, 147]}, b: {h: [76, 88], t: -18, ms: [-12, 42]}, f: J => AVANT + disque(J.M, 13)});
+  e('mollets_halteres', 'Mollets debout avec haltères', 'Jambes', 'h', 'mollets', '', 2, 'chevilles',
+    'Avant du pied sur une marche ou un disque. Descends les talons, monte le plus haut possible. Note le poids d\'UN haltère.',
+    {a: {h: [92, 86], t: -90, ms: [2, 43], p: [92, 148], pa: -25}, b: {h: [94, 74], p: [94, 135], pa: 38}, f: J => mousse(108, 148, 24, 9) + AVANT + haltere(J.M)}, {un: true});
+  e('shrugs_barre', 'Haussements d\'épaules à la barre', 'Dos', 'b', 'trapezes', 'avant_bras', 2.5, 'dos',
+    'Barre devant les cuisses, bras tendus. Monte les épaules vers les oreilles, tiens 1 seconde. Compte la barre.',
+    {a: {...LEVE, ms: [8, 43]}, b: {ms: [8, 37]}, f: J => AVANT + disque(J.M, 14)});
+  e('rotation_russe', 'Rotation russe avec disque', 'Abdos', 'k', 'obliques abdos', '', 2.5, 'dos',
+    'Assis, buste un peu en arrière, dos droit. Passe le disque d\'un côté à l\'autre en tournant les épaules. Compte chaque côté.',
+    {a: {h: [82, 138], t: -112, ms: [26, 26], p: [128, 144]}, b: {ms: [30, 14]}, f: J => AVANT + disque(J.M, 10) + '<path d="M118 92 A22 8 0 0 0 74 92" class="m-fleche" stroke-width="3"/><path d="M71 100 L73 91 L82 92" class="m-fleche" stroke-width="3"/>'});
+
   // ===========================================================================
   // 4) CORPS HUMAIN : AVANT ET ARRIÈRE
   // ---------------------------------------------------------------------------
@@ -406,12 +547,14 @@ const MUSCU = (() => {                                          // tout est rang
   // Nombre de séries reçues par chaque muscle : 1 par série s'il est principal, 0,5 s'il aide
   function charge(fiches){
     const c = {};
-    for (const f of fiches){ const ex = EX[f.ex]; if (!ex) continue;
+    for (const f of fiches){ const ex = EX[f.ex]; if (!ex || ex.cardio) continue;   // le cardio ne compte pas comme des séries de musculation
       ex.p.forEach(m => c[m] = (c[m] || 0) + f.s.length); ex.s.forEach(m => c[m] = (c[m] || 0) + f.s.length / 2); }
     return c;
   }
   // Séries -> niveau de rouge : moins de 2 = clair, moins de 5 = moyen, au-delà = vif
-  const niveauxCharge = c => Object.fromEntries(Object.entries(c).map(([m, n]) => [m, n < 2 ? 1 : n < 5 ? 2 : 3]));
+  // (les muscles utilisés seulement en cardio sont en rouge clair)
+  const niveauxCharge = (c, fiches = []) => ({...Object.fromEntries(fiches.filter(f => EX[f.ex]?.cardio).flatMap(f => EX[f.ex].p).map(m => [m, 1])),
+    ...Object.fromEntries(Object.entries(c).map(([m, n]) => [m, n < 2 ? 1 : n < 5 ? 2 : 3]))});
 
   // ===========================================================================
   // 5) CALCULS : MAX ESTIMÉ ET CONSEIL POUR LA PROCHAINE SÉANCE
@@ -427,6 +570,88 @@ const MUSCU = (() => {                                          // tout est rang
   // Arrondit à une charge possible : multiple du « pas » si l'ancienne charge en était un, sinon au kilo
   const arrondir = (v, ancien, pas) => { const p = Math.abs(ancien / pas - Math.round(ancien / pas)) < .01 ? pas : Math.min(pas, 1); return Math.max(0, Math.round(v / p) * p); };
 
+  // ---------- Cardio : durée, rythme, distance ----------
+  // Trois grandeurs liées par distance = rythme × durée : en connaître deux donne la troisième.
+  // Un effort s'écrit {d: durée en secondes, v: rythme, q: distance (ou marches, ou sauts), p: pente en %, n: niveau de la machine}
+  const RYTHMES = {                                            // par : durée (en s) de l'unité de rythme (km par HEURE, marches par MINUTE)
+    vitesse:  {par: 3600, unite: 'km/h',        quoi: 'km'},
+    rameur:   {par: 3600, unite: 'km/h',        quoi: 'km'},    // affiché en temps pour 500 m, comme sur la machine
+    escalier: {par: 60,   unite: 'marches/min', quoi: 'marches'},
+    sauts:    {par: 60,   unite: 'sauts/min',   quoi: 'sauts'}};
+  const MARCHES_ETAGE = 16;                                    // un étage = environ 16 marches (convention courante des escaliers de salle)
+  const virgule = (v, n = 1) => String(Math.round(v * 10 ** n) / 10 ** n).replace('.', ',');   // 8.25 -> "8,3"
+  // Durée lisible : 425 -> "7 min 05", 45 -> "45 s", 3900 -> "1 h 05"
+  const duree = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60, z = x => String(x).padStart(2, '0');
+    return h ? `${h} h ${z(m)}` : m ? `${m} min${r ? ' ' + z(r) : ''}` : `${r} s`; };
+  // Allure = l'inverse de la vitesse : secondes pour faire « km » kilomètres ; 3,2 km/h -> 3600 / 3,2 = 1125 s = 18 min 45 par km
+  const allure = (v, km = 1) => v > 0 ? 3600 / v * km : null;
+  const vitesseDe = (sec, km = 1) => sec > 0 ? 3600 * km / sec : null;               // calcul inverse : allure -> vitesse
+  const mmss = s => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };   // 1125 -> "18:45"
+  // Recalcule la grandeur manquante ; champ = celle que l'utilisateur vient de modifier ('d', 'v' ou 'q')
+  function completer(b, champ, genre){
+    const T = RYTHMES[genre].par, x = {...b};
+    if (champ === 'q' && x.q > 0){ if (x.d > 0) x.v = x.q * T / x.d; else if (x.v > 0) x.d = Math.round(x.q * T / x.v); }   // distance saisie -> rythme (ou durée)
+    else if (x.v > 0 && x.d > 0) x.q = x.v * x.d / T;           // durée ou rythme modifié -> distance
+    else if (x.q > 0 && x.d > 0) x.v = x.q * T / x.d;           // pas encore de rythme : on le déduit
+    return x;
+  }
+  // "7 min à 3,2 km/h (18:45 /km), 0,37 km, pente 2 %"
+  function texteEffort(b, genre){
+    const t = [duree(b.d)];
+    if (b.v > 0) t[0] += genre === 'vitesse' ? ` à ${virgule(b.v)} km/h (${mmss(allure(b.v))} /km)` : genre === 'rameur' ? ` à ${mmss(allure(b.v, .5))} /500 m` : ` à ${Math.round(b.v)} ${RYTHMES[genre].unite}`;
+    if (b.q > 0) t.push(genre === 'vitesse' ? virgule(b.q, 2) + ' km' : genre === 'rameur' ? Math.round(b.q * 1000) + ' m' : genre === 'escalier' ? `${virgule(b.q / MARCHES_ETAGE, 0)} étages` : `${Math.round(b.q)} sauts`);
+    if (b.p) t.push(`pente ${virgule(b.p)} %`);
+    if (b.n) t.push(`niveau ${virgule(b.n)}`);
+    return t.join(', ');
+  }
+  // Total d'une séance de cardio : durée et distance additionnées, rythme moyen
+  function totalCardio(f){
+    const g = EX[f.ex].cardio, a = f.s.filter(b => b.d > 0 && b.q > 0), d = f.s.reduce((t, b) => t + (b.d || 0), 0);
+    const q = a.reduce((t, b) => t + b.q, 0), dq = a.reduce((t, b) => t + b.d, 0);     // la moyenne ne compte que les efforts dont on connaît la distance
+    return {d, q: q || null, v: q ? q * RYTHMES[g].par / dq : null};
+  }
+  // Texte d'une liste de séries, quel que soit l'exercice : "3 × 12 à 32 kg", "2 × 45 s", "7 min à 3,2 km/h…"
+  function texteSeries(s, ex){
+    if (ex.cardio) return s.map(b => texteEffort(b, ex.cardio)).join(' + ');
+    const g = [];                                              // regroupe les séries identiques qui se suivent
+    s.forEach(x => { const d = g[g.length - 1]; if (d && d.r === x.r && d.d === x.d && d.k === x.k && !d.m === !x.m) d.fois++; else g.push({...x, fois: 1}); });
+    return g.map(x => `${x.m ? 'max ' : ''}${x.fois > 1 ? x.fois + ' × ' : ''}${ex.sec ? duree(x.d) : x.r + (x.fois > 1 ? '' : ' rép.')}${x.k ? ' à ' + kg(x.k) : ''}`).join(', ');
+  }
+  // Rythme de course digne d'un champion : sans doute une erreur de saisie (allure tapée à la place de la vitesse)
+  const invraisemblable = (b, ex) => ex.id === 'tapis' && b.v > 16 && b.d >= 180 || ex.cardio === 'vitesse' && b.v > 60 || ex.cardio === 'rameur' && b.v > 21;
+
+  // Conseil cardio : d'abord la durée (jusqu'à 30 min), ensuite le rythme.
+  // Petites marches : 5 à 10 % de durée en plus (1 minute au moins), ou 2 à 5 % de rythme en plus.
+  const CIBLE = 1800;                                          // 30 minutes, en secondes
+  function conseilCardio(ex, f, base, jours){
+    const T = totalCardio(f), der = f.s[f.s.length - 1], res = f.f || 'b';
+    let d = T.d, v = T.v, etat = 'garde', titre, pourquoi;
+    const plus = pc => Math.max(60, Math.round(T.d * pc / 60) * 60);   // supplément arrondi à la minute, 1 minute au moins
+    if (jours > 21){ d = T.d * .8; etat = 'moins'; titre = 'Reprends en douceur'; pourquoi = `${jours} jours sans cet exercice`; }
+    else if (res === 'd'){ if (v) v *= .95; else d *= .9; etat = 'moins'; titre = v ? 'Ralentis un peu' : 'Fais un peu plus court'; pourquoi = 'c\'était trop dur : mieux vaut finir sans être épuisé'; }
+    else if (base.sensible.length){ titre = 'Garde la même chose, ménage-toi'; pourquoi = 'zone à ménager : ' + base.sensible.map(z => ZONES[z].toLowerCase()).join(', ') + (ex.id === 'tapis' && base.sensible.some(z => z === 'genoux' || z === 'chevilles') ? ' (le vélo évite les chocs)' : ''); }
+    else if (T.d < CIBLE){ d = Math.min(CIBLE, T.d + plus(res === 'f' ? .1 : .05)); etat = 'plus'; titre = 'Tiens un peu plus longtemps'; pourquoi = 'on allonge d\'abord la durée jusqu\'à 30 minutes, sans changer le rythme'; }
+    else if (v){ v *= res === 'f' ? 1.05 : 1.02; etat = 'plus'; titre = 'Accélère un peu'; pourquoi = 'tu tiens déjà 30 minutes : on augmente maintenant le rythme'; }
+    else { titre = 'Continue comme ça'; pourquoi = 'tu tiens déjà 30 minutes ; note le rythme pour un conseil plus précis'; }
+    d = Math.round(d / 30) * 30 || 30;                         // durée arrondie à 30 s
+    if (v) v = RYTHMES[ex.cardio].par === 60 ? Math.round(v) : Math.round(v * 10) / 10;   // réglage possible sur la machine
+    const b = completer({d, v: v || null, q: null, p: der.p || 0, n: der.n || 0}, 'v', ex.cardio);
+    return {...base, etat, charge: null, titre, pourquoi, jours, modele: [b], texte: texteEffort(b, ex.cardio) + (f.s.length > 1 ? ' en moyenne, pauses comprises.' : '.')};
+  }
+  // Conseil des exercices tenus dans le temps (gainage…) : 5 ou 10 secondes de plus, puis une variante plus dure après 1 minute
+  function conseilTemps(ex, f, base, jours){
+    const k = Math.max(...f.s.map(s => s.k || 0)), r = Math.min(...f.s.filter(s => (s.k || 0) === k).map(s => s.d)), res = f.f || 'b';
+    let d = r, etat = 'garde', titre, pourquoi;
+    if (jours > 21){ d = r * .8; etat = 'moins'; titre = 'Reprends en douceur'; pourquoi = `${jours} jours sans cet exercice`; }
+    else if (res === 'd'){ d = r < 20 ? r * .9 : r; titre = 'Garde ce temps, soigne la position'; pourquoi = 'c\'était trop dur : consolide avant d\'allonger'; }
+    else if (base.sensible.length){ titre = 'Garde le même temps, ménage-toi'; pourquoi = 'zone à ménager : ' + base.sensible.map(z => ZONES[z].toLowerCase()).join(', '); }
+    else if (r >= 60){ titre = 'Une minute, bravo : rends-le plus dur'; pourquoi = 'au-delà d\'une minute, une variante plus difficile ou un peu de poids est plus utile que du temps en plus'; }
+    else { d = Math.min(60, r + (res === 'f' ? 10 : 5)); etat = 'plus'; titre = 'Tiens quelques secondes de plus'; pourquoi = `tu as tenu ${duree(r)} à chaque série`; }
+    d = Math.max(5, Math.round(d));
+    return {...base, etat, charge: k || null, titre, pourquoi, jours, modele: Array.from({length: base.series}, () => ({d, k, m: 0})),
+      texte: `${base.series} séries de ${duree(d)}${k ? ' à ' + kg(k) + (ex.un ? ' par haltère' : '') : ''}. Repos : 1 min.`};
+  }
+
   // conseil(exercice, fiches de cet exercice de la plus ancienne à la plus récente, objectif, zones à ménager, date du jour)
   // Principe de la « double progression », comme une régulation :
   //   consigne = fourchette de répétitions de l'objectif ; mesure = répétitions réussies + ressenti ;
@@ -436,6 +661,11 @@ const MUSCU = (() => {                                          // tout est rang
     const sensible = ex.z.filter(z => zones.includes(z));       // articulations à ménager touchées par cet exercice
     const f = [...fiches].reverse().find(x => x.s.some(s => !s.m));   // dernière séance avec au moins une série classique
     const base = {series: o.series, bas: o.bas, haut: o.haut, repos: o.repos, sensible};
+    const jours = jour && f ? Math.round((Date.parse(jour) - Date.parse(f.t.slice(0, 10))) / 864e5) : 0;   // jours depuis la dernière fois
+    if (ex.cardio) return f ? conseilCardio(ex, f, base, jours) : {...base, etat: 'debut', charge: null, titre: 'Première fois', modele: null,
+      texte: 'Fais 10 minutes à un rythme où tu peux encore parler. Note la durée et le rythme affichés par la machine : le reste se calcule tout seul.'};
+    if (ex.sec) return f ? conseilTemps(ex, f, base, jours) : {...base, etat: 'debut', charge: null, titre: 'Première fois', modele: null,
+      texte: `Fais ${o.series} séries de 20 à 30 secondes, en gardant une position propre.`};
     if (!f) return {...base, etat: 'debut', charge: null, reps: o.bas, titre: 'Première fois',
       texte: `Choisis une charge légère que tu peux soulever ${o.haut} fois en gardant 2 ou 3 répétitions en réserve. Fais ${o.series} séries de ${o.bas} à ${o.haut}.`};
     const classiques = f.s.filter(s => !s.m);
@@ -462,7 +692,6 @@ const MUSCU = (() => {                                          // tout est rang
       pc = 0; reps = Math.min(r, o.haut); etat = 'garde'; titre = 'Garde la charge, ménage-toi'; pourquoi = 'zone à ménager : ' + sensible.map(z => ZONES[z].toLowerCase()).join(', ');
     }
     // Longue pause (plus de 3 semaines) : on reprend 10 % plus léger, quel que soit le résultat d'avant
-    const jours = jour ? Math.round((Date.parse(jour) - Date.parse(f.t.slice(0, 10))) / 864e5) : 0;
     if (jours > 21){ pc = Math.min(pc, 0) - 10; reps = o.bas; etat = 'moins'; titre = 'Reprends en douceur'; pourquoi = `${jours} jours sans cet exercice`; }
     // Passage du pourcentage à une vraie charge ; machine assistée : plus difficile = MOINS de poids
     let n = c;
@@ -477,10 +706,11 @@ const MUSCU = (() => {                                          // tout est rang
       reps = r + 2; titre = 'Ajoute des répétitions'; }
     else if (!c && r > o.haut) reps = r;                       // poids du corps : ne pas redescendre les répétitions déjà acquises
     if (ex.aide && n !== c && jours <= 21) titre = n < c ? 'Tu progresses : prends moins d\'aide' : 'C\'était trop dur : prends plus d\'aide';   // machine assistée : vocabulaire inversé
-    return {...base, etat, charge: n, reps, titre, avant: c, faites: r, jours,
+    return {...base, etat, modele: Array.from({length: o.series}, () => ({r: reps, k: n, m: 0})), charge: n, reps, titre, avant: c, faites: r, jours,
       texte: `${o.series} séries de ${reps} répétitions${n > 0 ? ' à ' + kg(n) + (ex.un ? ' par haltère' : ex.aide ? ' d\'aide' : '') : ''}. Repos : ${o.repos}.`, pourquoi};
   }
 
-  return {MUSCLES, GROUPES, TYPES, ZONES, OBJECTIFS, RESSENTIS, EX, dessin, scene, corps, niveauxEx, charge, niveauxCharge, conseil, maxEstime, kg};
+  return {MUSCLES, GROUPES, TYPES, ZONES, OBJECTIFS, RESSENTIS, EX, dessin, scene, corps, niveauxEx, charge, niveauxCharge, conseil, maxEstime, kg,
+    RYTHMES, MARCHES_ETAGE, duree, allure, vitesseDe, mmss, virgule, completer, totalCardio, texteSeries, invraisemblable};
 })();
 if (typeof module !== 'undefined') module.exports = MUSCU;      // permet de tester ce fichier avec Node.js, hors du navigateur
