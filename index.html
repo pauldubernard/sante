@@ -37,6 +37,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', appliquerT
 <meta name="mobile-web-app-capable" content="yes">          <!-- plein écran une fois installée -->
 <meta name="apple-mobile-web-app-title" content="Santé">    <!-- nom sous l'icône (iPhone) -->
 <meta name="claude:search" content="Tableau de bord personnel de santé relié à une montre connectée, au style des applications santé : cartes arrondies, anneaux de progression et une couleur par thème. Une section Aujourd'hui montre les pas, le cœur, les calories, les séances et la nuit du jour même, puis des graphiques par période, un bilan annuel et des corrélations.">
+<link rel="stylesheet" href="machines.css?v=1">             <!-- style de la page Machines -->
 <!-- polices Google : titres condensés + texte lisible -->
 <style>
 /* =====================================================================
@@ -379,7 +380,7 @@ section .card,#detail .card,#matin,#auj .card:not(.vive){
 #amis-barre .sous button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 body.ami #amis-barre{background:color-mix(in srgb,var(--c1) 22%,var(--card))}    /* bandeau teinté : on regarde un ami */
 /* En regardant un ami : pas de coach ni de pages qui modifient MES réglages */
-body.ami #menu a[data-page=ecg],body.ami #sous-onglets button[data-p=ecg],body.ami #matin,body.ami #coach-btn,body.ami #menu a[data-page=entrainement],body.ami #menu a[data-page=profil],body.ami #menu a[data-page=reglages],
+body.ami #menu a[data-page=ecg],body.ami #sous-onglets button[data-p=ecg],body.ami #matin,body.ami #coach-btn,body.ami #menu a[data-page=entrainement],body.ami #menu a[data-page=machines],body.ami #menu a[data-page=profil],body.ami #menu a[data-page=reglages],
 body.ami #sous-onglets button[data-p=profil],body.ami #sous-onglets button[data-p=reglages]{display:none}
 .c-appel{font-size:12px;color:var(--muted);margin-bottom:4px}      /* étiquette des messages venus d'un appel */
 .c-msg.user .c-appel{color:rgba(255,255,255,.85)}                 /* lisible sur la bulle verte */                                                   /* panneau fermé */
@@ -620,6 +621,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
     <symbol id="i-balance" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10a5 5 0 0 1 8 0M12 12l1.6-2.6"/></symbol>
     <symbol id="i-graph" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></symbol>
     <symbol id="i-haltere" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></symbol>
+    <symbol id="i-machine" viewBox="0 0 24 24"><path d="M4 21V3h9v5M4 21h16M10 12.500h6M10 16h6M13 8v4.500M20 21v-8"/></symbol>
     <symbol id="i-medaille" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 13.9 7 22l5-3 5 3-1.5-8.1"/></symbol>
     <symbol id="i-perso" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
     <symbol id="i-grille" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
@@ -804,6 +806,31 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   </form>
 </section>
 
+<!-- ======================= PAGE MACHINES : séries de musculation, muscles travaillés, conseil ======================= -->
+<section id="machines" style="--sc:#5e7bff">
+  <button class="btn m-large" type="button" id="m-aller" style="margin:14px 0 24px">Noter un exercice</button>   <!-- descend directement à la liste des machines -->
+  <h2>Mes muscles travaillés</h2>
+  <div class="card m-bilan">
+    <div id="m-corps"></div>                                   <!-- corps humain avant / arrière, muscles en rouge -->
+    <div>
+      <div class="sous m-periode" id="m-periode" aria-label="Période">
+        <button type="button" data-j="1">Aujourd'hui</button><button type="button" data-j="7">7 jours</button><button type="button" data-j="30">30 jours</button>
+      </div>
+      <div id="m-resume"></div>                                <!-- totaux et séries par muscle -->
+    </div>
+  </div>
+  <div class="tests" style="margin:14px 0 30px">
+    <button class="btn" type="button" id="m-seance">Demander ma prochaine séance</button>
+    <button class="btn sec" type="button" id="m-objectif"></button>   <!-- objectif actuel : ouvre Paramètres -->
+  </div>
+  <h2>Choisir une machine</h2>
+  <p class="lead">Touche une machine pour voir le mouvement, les muscles travaillés, et noter tes séries.</p>
+  <input id="m-cherche" type="search" placeholder="Rechercher (ex. presse, biceps, dos…)" aria-label="Rechercher une machine">
+  <div class="sous" id="m-groupes" aria-label="Partie du corps"></div>
+  <div class="sous" id="m-types" aria-label="Matériel"></div>
+  <div class="m-liste" id="m-liste"></div>                     <!-- une carte par exercice -->
+</section>
+
 <!-- ======================= PAGE PROFIL : tout ce que le coach doit savoir sur toi ======================= -->
 <section id="profil" style="--sc:var(--corps)">
   <h2>Mon profil</h2>
@@ -862,6 +889,15 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
         <label>Calories actives par jour (kcal)<input name="kcalActives" type="number" min="100" max="3000" step="50"></label>
       </div>
       <p class="avis">Utilisés pour les anneaux du jour (pas, minutes actives, calories actives), les séries, les badges, les e-mails et le coach.</p>
+    </div>
+
+    <div class="card">
+      <h3 class="r-titre"><svg class="ico" style="color:#5e7bff"><use href="#i-machine"/></svg> Salle de sport</h3>
+      <label class="r-ligne r-bloc"><span><b>Mon objectif</b><br><small>Fixe les répétitions, les séries et les charges conseillées</small></span>
+        <select name="objectifSalle" id="r-obj-salle"></select></label>
+      <div class="r-ligne r-bloc"><span><b>Zones à ménager</b><br><small>Douleur ou blessure (facultatif) : l'appli n'augmente plus la charge sur les exercices concernés</small></span>
+        <div class="sous m-zones" id="r-zones" style="margin-top:0" aria-label="Zones à ménager"></div></div>
+      <p class="avis">En cas de douleur qui dure, demande l'avis d'un médecin ou d'un kiné avant de continuer.</p>
     </div>
 
     <div class="card">
@@ -1226,6 +1262,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   </div>
 </div>
 
+<script src="machines.js?v=1"></script>              <!-- catalogue, dessins et calculs de la page Machines -->
 <script src="ecg.js"></script>                      <!-- calculs de la page ECG -->
 <script>
 { // accolades : toutes les variables restent locales à ce bloc (pas de conflit)
@@ -1974,7 +2011,7 @@ function tout(){
   // Chaque section est lancée dans un "try" : si l'une plante, les autres se dessinent quand même
   // et l'erreur s'affiche en rouge en haut de page (comme un voyant de défaut sur un automate).
   $('erreurs').hidden = true; $('erreurs').textContent = '';
-  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Badges: sectionBadges, Profil: sectionProfil, Paramètres: sectionReglages, Entraînement: sectionEntrainement, Population: sectionPopulation, Fitness: sectionFitness, Récupération: sectionRecup, Liens: sectionLiens, ECG: sectionEcg, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
+  const sections = {Tendance: entete, Bilan: sectionBilanAuto, Objectifs: sectionObjectifs, Badges: sectionBadges, Profil: sectionProfil, Paramètres: sectionReglages, Entraînement: sectionEntrainement, Machines: sectionMachines, Population: sectionPopulation, Fitness: sectionFitness, Récupération: sectionRecup, Liens: sectionLiens, ECG: sectionEcg, Pas: sectionPas, Cœur: sectionBpm, Sport: sectionSport, Comparer: sectionComparer, Alimentation: sectionNutrition, Stress: sectionStress, Sommeil: sectionSommeil, Corps: sectionCorps};
   for (const [nom, f] of Object.entries(sections)){
     try { f(); } catch(e){ signaler(nom, e); }
   }
@@ -3444,6 +3481,7 @@ function appliquerObjectifs(){
   afficherNomCoach();                                          // (appelé au même moment : lecture / enregistrement de la fiche)
   OBJECTIFS.sommeil = FICHE.sommeil ? Math.round(FICHE.sommeil * 60) : 450;   // sommeil visé (fiche), sinon 7 h 30
 }
+let FICHES_M = [];                                             // séances de musculation notées dans la page Machines
 let FICHE = {}, PROG = null;                                   // fiche du coach et programme d'entraînement (lus dans la base)   // 8 000 pas, 7 h 30 (en minutes), 150 min/semaine, 2 L
 
 // Nombre de minutes dormies d'une nuit (sans les éveils)
@@ -3653,6 +3691,7 @@ const PAGES = [
   ['corps', 'Corps', 'balance', 'var(--corps)', ['corps', 'nutrition']],
   ['bilans', 'Bilans', 'graph', 'var(--c4)', ['tendance', 'bilan-auto', 'population', 'bilan', 'liens']],
   ['entrainement', 'Entraînement', 'haltere', 'var(--sport)', ['entrainement']],
+  ['machines', 'Machines', 'machine', '#5e7bff', ['machines']],
   ['badges', 'Badges', 'medaille', 'var(--stress)', ['objectifs']],
   ['profil', 'Profil', 'perso', 'var(--c1)', ['profil']],
   ['reglages', 'Paramètres', 'engrenage', 'var(--muted)', ['reglages']],
@@ -3661,7 +3700,7 @@ const PAGES = [
 // (affichées ensuite avec des onglets en haut de l'écran).
 const GROUPES = [
   ['accueil', 'Accueil', 'maison', ['accueil']], ['activite', 'Activité', 'flamme', ['activite', 'fitness']],
-  ['sante', 'Santé', 'coeur', ['coeur', 'ecg', 'sommeil', 'corps']], ['entrainement', 'Entraîn.', 'haltere', ['entrainement']],
+  ['sante', 'Santé', 'coeur', ['coeur', 'ecg', 'sommeil', 'corps']], ['entrainement', 'Entraîn.', 'haltere', ['entrainement', 'machines']],
   ['plus', 'Plus', 'grille', ['bilans', 'badges', 'profil', 'reglages']],
 ];
 const AVEC_PERIODE = new Set(['activite', 'coeur', 'sommeil', 'corps', 'bilans', 'badges']);   // pages où le choix de période sert
@@ -3908,7 +3947,9 @@ $('f-prog').addEventListener('submit', async e => {
   $('prog-btn').disabled = true; $('prog-msg').textContent = 'Le coach prépare ton programme (30 s environ)…';
   try {
     const r = await appelCoach({action: 'programme', objectif: f.objectif.value.trim(), seances: +f.seances.value, semaines: +f.semaines.value,
-      precisions: f.precisions.value.trim(), stats: resumeCoach()});
+      // La demande sur la salle est ajoutée aux précisions : le programme suit l'objectif des Paramètres et les vraies charges
+      precisions: [f.precisions.value.trim(), `Pour chaque séance « Salle de sport » : objectif « ${MUSCU.OBJECTIFS[objectifSalle()].nom} », écris dans "detail" les exercices (noms du catalogue), séries × répétitions et charge en kg d'après « Musculation ».` +
+        (zonesSalle().length ? ` Ménage : ${zonesSalle().map(z => MUSCU.ZONES[z]).join(', ')}.` : '')].filter(Boolean).join(' '), stats: resumeCoach()});
     PROG = r.programme; dessinerProgramme(); $('prog-msg').textContent = '✓ Programme prêt !';
   } catch(err){ $('prog-msg').textContent = 'Erreur : ' + err.message; }
   $('prog-btn').disabled = false;
@@ -3927,6 +3968,291 @@ document.querySelectorAll('[data-test]').forEach(b => b.onclick = async () => {
   } catch(err){ $('test-msg').textContent = 'Erreur : ' + err.message; }
   b.disabled = false;
 });
+
+// ===================================================================
+// MACHINES : séries de musculation, muscles travaillés, conseil
+// -------------------------------------------------------------------
+// Le catalogue, les dessins et la règle de calcul sont dans machines.js (objet MUSCU).
+// Ici : la liste, la page d'un exercice, l'enregistrement et le résumé pour le coach.
+// Dans la base (table "releves") :
+//   catégorie "muscu",       clé "AAAA-MM-JJ exercice" : {t, ex, nom, s: [{r, k, m}], f}
+//   catégorie "muscu_photo", clé "exercice"            : {img} (photo réduite)
+// ===================================================================
+const objectifSalle = () => MUSCU.OBJECTIFS[MOI_FICHE.objectif_salle] ? MOI_FICHE.objectif_salle : 'muscle';   // réglage de Paramètres, sinon prise de muscle
+const zonesSalle = () => String(MOI_FICHE.zones_a_menager || '').split(',').map(z => z.trim()).filter(z => MUSCU.ZONES[z]);   // "genoux, dos" -> ['genoux', 'dos']
+const M_ETAT = {jours: 7, groupe: 'Tous', type: 'tous', cherche: ''};   // filtres choisis sur la page
+let PHOTOS_M = null;                                           // photos de l'utilisateur : {exercice: image} (null = pas encore lues)
+const fichesDe = id => FICHES_M.filter(f => f.ex === id);      // toutes les séances d'un exercice, de la plus ancienne à la plus récente
+const conseilDe = id => MUSCU.conseil(MUSCU.EX[id], fichesDe(id), objectifSalle(), zonesSalle(), isoJour(new Date()));
+// "3 × 12 à 32 kg" : regroupe les séries identiques qui se suivent ; les séries Max sont signalées
+function texteSeries(s){
+  const g = [];
+  s.forEach(x => { const d = g[g.length - 1]; if (d && d.r === x.r && d.k === x.k && !d.m === !x.m) d.n++; else g.push({...x, n: 1}); });
+  return g.map(x => `${x.m ? 'max ' : ''}${x.n > 1 ? x.n + ' × ' : ''}${x.r}${x.n > 1 ? '' : ' rép.'}${x.k ? ' à ' + MUSCU.kg(x.k) : ''}`).join(', ');
+}
+// Kilos soulevés au total : répétitions × charge (deux haltères = double ; une machine assistée ne compte pas)
+const volumeM = f => MUSCU.EX[f.ex].aide ? 0 : f.s.reduce((a, s) => a + s.r * s.k * (MUSCU.EX[f.ex].un ? 2 : 1), 0);
+const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();   // "Épaules" -> "epaules" (pour la recherche)
+
+// ---------- La page ----------
+function sectionMachines(){
+  if (page !== 'machines') return;                             // inutile de dessiner 57 machines si la page est cachée
+  dessinerMuscles(); dessinerListe();
+  $('m-objectif').textContent = 'Objectif : ' + MUSCU.OBJECTIFS[objectifSalle()].nom.toLowerCase();
+  $('m-seance').textContent = 'Demander ma prochaine séance à ' + nomCoach();
+  if (!PHOTOS_M && !enModeAmi()) lirePhotos();                 // une seule fois
+}
+// Corps humain + totaux de la période choisie
+function dessinerMuscles(){
+  $('m-periode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.j === M_ETAT.jours)));
+  const dep = new Date(); dep.setDate(dep.getDate() - M_ETAT.jours + 1);   // premier jour compté
+  const l = FICHES_M.filter(f => f.t.slice(0, 10) >= isoJour(dep));
+  const c = MUSCU.charge(l);                                   // séries reçues par chaque muscle
+  $('m-corps').innerHTML = MUSCU.corps(MUSCU.niveauxCharge(c));
+  if (!l.length){ $('m-resume').innerHTML = `<p class="avis">Rien de noté ${M_ETAT.jours === 1 ? 'aujourd\'hui' : 'sur cette période'}. Choisis une machine plus bas : les muscles travaillés s'allumeront en rouge ici.</p>`; return; }
+  const series = l.reduce((a, f) => a + f.s.length, 0), vol = l.reduce((a, f) => a + volumeM(f), 0);
+  const tri = Object.entries(c).sort((a, b) => b[1] - a[1]);   // du muscle le plus travaillé au moins travaillé
+  const haut = M_ETAT.jours === 7 ? Math.max(10, tri[0][1]) : tri[0][1];   // longueur maximale des barres (repère : 10 séries par semaine)
+  const oublies = ['pectoraux', 'dorsaux', 'quadriceps', 'ischios', 'fessiers', 'epaules_lat', 'biceps', 'triceps', 'abdos'].filter(m => !c[m]);
+  $('m-resume').innerHTML = `<p class="m-totaux"><b>${l.length}</b> exercice${l.length > 1 ? 's' : ''} · <b>${series}</b> série${series > 1 ? 's' : ''}${vol ? ` · <b>${nf(vol)}</b> kg soulevés` : ''}</p>
+    <ul class="m-barres">${tri.slice(0, 8).map(([m, n]) => `<li><span>${esc(MUSCU.MUSCLES[m])}</span><i><u style="width:${Math.round(n / haut * 100)}%"></u></i><b>${String(n).replace('.', ',')}</b></li>`).join('')}</ul>
+    <p class="avis">Nombre de séries par muscle (un muscle qui aide compte pour une demi-série).${M_ETAT.jours === 7 && objectifSalle() === 'muscle' ? ' Repère pour prendre du muscle : environ 10 séries par muscle et par semaine.' : ''}
+    ${M_ETAT.jours > 1 && oublies.length ? `<br>Pas travaillés : ${oublies.map(m => esc(MUSCU.MUSCLES[m].replace(/ \(.*/, '').toLowerCase())).join(', ')}.` : ''}</p>`;
+}
+// Liste des exercices, avec les filtres
+function dessinerListe(){
+  const pastilles = (el, liste, actif, cle) => {               // rangée de boutons de tri
+    $(el).innerHTML = liste.map(([v, t]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${v === actif}">${esc(t)}</button>`).join('');
+    $(el).querySelectorAll('button').forEach(b => b.onclick = () => { M_ETAT[cle] = b.dataset.v; dessinerListe(); });
+  };
+  pastilles('m-groupes', ['Tous', ...MUSCU.GROUPES].map(g => [g, g]), M_ETAT.groupe, 'groupe');
+  pastilles('m-types', [['tous', 'Tout le matériel'], ['mp', 'Machines et poulies'], ['hb', 'Haltères et barres'], ['c', 'Poids du corps'], ['faits', 'Mes machines']], M_ETAT.type, 'type');
+  const q = sansAccent(M_ETAT.cherche.trim());
+  const der = new Map(FICHES_M.map(f => [f.ex, f]));           // exercice -> dernière séance (la plus récente écrase les autres)
+  const l = Object.values(MUSCU.EX).filter(x =>
+    (M_ETAT.groupe === 'Tous' || x.g === M_ETAT.groupe) &&
+    (M_ETAT.type === 'tous' || (M_ETAT.type === 'faits' ? der.has(x.id) : M_ETAT.type.includes(x.ty))) &&
+    (!q || sansAccent([x.nom, x.g, MUSCU.TYPES[x.ty], ...x.p.map(m => MUSCU.MUSCLES[m])].join(' ')).includes(q)))
+    .sort((a, b) => (der.get(b.id)?.t || '').localeCompare(der.get(a.id)?.t || ''));   // les machines utilisées récemment d'abord
+  $('m-liste').innerHTML = l.map(x => { const d = der.get(x.id), ph = PHOTOS_M?.[x.id];
+    return `<button type="button" class="card m-carte" data-ex="${x.id}"><span class="m-vue">${ph ? `<img src="${esc(ph)}" alt="">` : MUSCU.dessin(x)}</span>
+      <b>${esc(x.nom)}</b><small>${esc(x.p.map(m => MUSCU.MUSCLES[m].replace(/ \(.*/, '')).join(', '))}</small>
+      ${d ? `<em>${esc(fmtJour(enDate(d.t)).replace(/ \d{4}$/, ''))} : ${esc(texteSeries(d.s))}</em>` : ''}</button>`; }).join('') ||
+    `<p class="avis">${M_ETAT.type === 'faits' ? 'Tu n\'as encore rien noté ici.' : 'Aucune machine ne correspond.'}</p>`;
+}
+$('m-liste').onclick = e => { const c = e.target.closest('[data-ex]'); if (c) ouvrirMachine(c.dataset.ex); };
+$('m-aller').onclick = () => $('m-cherche').scrollIntoView({block: 'start', behavior: 'smooth'});   // à la salle : accès direct à la liste
+$('m-cherche').oninput = () => { M_ETAT.cherche = $('m-cherche').value; dessinerListe(); };
+$('m-periode').onclick = e => { const b = e.target.closest('button'); if (b){ M_ETAT.jours = +b.dataset.j; dessinerMuscles(); } };
+$('m-objectif').onclick = () => { allerA('reglages'); $('r-obj-salle').scrollIntoView({block: 'center'}); };
+// Ouvre la discussion du coach et lui pose la question toute prête (il reçoit aussi le résumé des séances)
+$('m-seance').onclick = async () => {
+  if ($('coach').hidden) await $('coach-btn').onclick();
+  $('coach-q').value = `Propose-moi ma prochaine séance à la salle de sport (objectif : ${MUSCU.OBJECTIFS[objectifSalle()].nom.toLowerCase()}). Choisis 5 ou 6 exercices du catalogue, en évitant les muscles travaillés dans les dernières 48 h. Pour chacun : séries × répétitions, charge en kg d'après mes dernières séances, et pourquoi.`;
+  $('coach-f').requestSubmit();
+};
+
+// ---------- Page d'un exercice ----------
+let SAISIE = null;                                             // séance en cours de saisie : {id, s: [séries], f: ressenti}
+// Brouillon gardé dans le téléphone à chaque modification : rien n'est perdu si le réseau de la salle coupe
+const cleBrouillon = id => 'muscu_' + (session?.user?.id || '') + '_' + id;
+function garderBrouillon(){ try { localStorage.setItem(cleBrouillon(SAISIE.id), JSON.stringify({jour: isoJour(new Date()), s: SAISIE.s, f: SAISIE.f})); } catch(e) {} }
+function lireBrouillon(id){
+  try { const b = JSON.parse(localStorage.getItem(cleBrouillon(id))); return b?.jour === isoJour(new Date()) && Array.isArray(b.s) ? b : null; } catch(e) { return null; }   // valable le jour même
+}
+function ouvrirMachine(id){
+  const ex = MUSCU.EX[id]; if (!ex) return;
+  const auj = isoJour(new Date()), fiches = fichesDe(id), jourF = fiches.find(f => f.t.startsWith(auj)), der = fiches[fiches.length - 1];
+  const b = lireBrouillon(id), o = MUSCU.OBJECTIFS[objectifSalle()];
+  // Ce qui est prérempli : le brouillon du jour, sinon la séance du jour, sinon la dernière séance, sinon des séries de départ
+  SAISIE = b ? {id, s: b.s, f: b.f} : jourF ? {id, s: jourF.s.map(x => ({...x})), f: jourF.f} :
+    {id, f: null, s: der ? der.s.map(x => ({...x})) : Array.from({length: o.series}, () => ({r: o.bas, k: ex.ty === 'c' ? 0 : 10, m: 0}))};
+  $('detail').style.setProperty('--sc', '#5e7bff');            // couleur des cartes de cette page
+  ouvrirLibre(ic('machine', '#5e7bff') + esc(ex.nom));
+  dessinerMachine();
+}
+function dessinerMachine(message = ''){
+  const id = SAISIE.id, ex = MUSCU.EX[id], fiches = fichesDe(id), auj = isoJour(new Date());
+  const fait = fiches.some(f => f.t.startsWith(auj)), c = conseilDe(id), mx = MUSCU.maxEstime(fiches), ph = PHOTOS_M?.[id];
+  // Même muscle principal travaillé hier sur un autre exercice : on conseille de laisser récupérer
+  const h = new Date(); h.setDate(h.getDate() - 1);
+  const hier = [...new Set(FICHES_M.filter(f => f.t.startsWith(isoJour(h))).flatMap(f => MUSCU.EX[f.ex].p))].filter(m => ex.p.includes(m));
+  $('d-libre').innerHTML = `
+    <div class="card m-tete"><div><svg viewBox="0 0 200 160" class="m-dessin" id="m-anim" role="img" aria-label="Mouvement : ${esc(ex.nom)}"></svg></div>
+      <div>${MUSCU.corps(MUSCU.niveauxEx(ex))}</div></div>
+    <div class="card"><p class="m-legende"><i class="n3"></i><b>${esc(ex.p.map(m => MUSCU.MUSCLES[m]).join(', '))}</b></p>
+      ${ex.s.length ? `<p class="m-legende"><i class="n1"></i>Aident aussi : ${esc(ex.s.map(m => MUSCU.MUSCLES[m].replace(/ \(.*/, '').toLowerCase()).join(', '))}</p>` : ''}
+      <p style="margin:10px 0 0">${esc(ex.astuce)}</p></div>
+    <div class="card m-conseil ${c.etat}"><small>${fait ? 'La prochaine fois' : 'Aujourd\'hui, vise'} · ${esc(MUSCU.OBJECTIFS[objectifSalle()].nom.toLowerCase())}</small>
+      <b>${esc(c.titre)}</b><p>${esc(c.texte)}</p>${c.pourquoi ? `<p class="avis">Pourquoi : ${esc(c.pourquoi)}.</p>` : ''}
+      ${c.charge ? '<p class="avis">Si ta machine n\'a pas exactement ce poids, prends le plus proche en dessous' + (ex.aide ? ' ou au-dessus (plus de poids = plus d\'aide)' : '') + '.</p>' : ''}
+      ${!fait && hier.length ? `<p class="avis">Travaillé hier : ${esc(hier.map(m => MUSCU.MUSCLES[m].replace(/ \(.*/, '').toLowerCase()).join(', '))}. Laisse plutôt 48 h de récupération.</p>` : ''}
+      ${!fait && c.charge != null ? '<button class="btn sec" type="button" id="m-remplir">Remplir avec ce conseil</button>' : ''}</div>
+    <div class="card"><h3 style="margin-top:0">${fait ? 'Ma séance d\'aujourd\'hui' : 'Noter ma séance'}</h3>
+      <div id="m-series"></div>
+      <div class="tests"><button class="btn sec" type="button" id="m-plus">+ Série classique</button><button class="btn sec" type="button" id="m-max">+ Série max</button></div>
+      <p style="margin:16px 0 0;font-weight:600">C'était comment ?</p>
+      <div class="m-ressenti" id="m-ressenti">${Object.entries(MUSCU.RESSENTIS).map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${SAISIE.f === k}">${t}</button>`).join('')}</div>
+      <button class="btn m-large" type="button" id="m-sauver">${fait ? 'Enregistrer les changements' : 'Enregistrer ma séance'}</button>
+      <p class="avis" id="m-msg" role="status">${esc(message)}</p></div>
+    <div class="card"><h3 style="margin-top:0">L'avis de ${esc(nomCoach())}</h3><div id="m-avis"><p class="avis">Il regarde tes séances, ton sommeil et ta forme du moment.</p></div>
+      <button class="btn sec" type="button" id="m-avis-b">Demander son avis</button></div>
+    ${fiches.length ? `<div class="card"><h3 style="margin-top:0">Ma progression</h3>
+      ${mx ? `<p style="margin:0 0 8px">Max estimé sur 1 répétition : <b>${esc(MUSCU.kg(mx))}</b> <small style="color:var(--muted)">(formule d'Epley, séries de 12 répétitions au plus)</small></p>` : ''}
+      ${fiches.length > 1 ? '<div class="chart" id="m-graphe"></div>' : ''}
+      <ul class="d-liste">${[...fiches].reverse().slice(0, 30).map(f => `<li><span>${esc(fmtJour(enDate(f.t)))}<br><small>${esc(texteSeries(f.s))}${f.f ? ' · ' + esc(MUSCU.RESSENTIS[f.f] || '') : ''}</small></span>
+        <button type="button" class="m-x" data-suppr="${esc(f.t.slice(0, 10))}" aria-label="Supprimer cette séance">${ic('croix')}</button></li>`).join('')}</ul></div>` : ''}
+    <div class="card"><h3 style="margin-top:0">Ma photo de la machine</h3>${ph ? `<img src="${esc(ph)}" alt="Ma photo : ${esc(ex.nom)}" class="m-photo">` : '<p class="avis">Ajoute une photo pour la reconnaître dans ta salle : elle remplacera le dessin dans la liste.</p>'}
+      <div class="tests"><label class="btn sec m-fichier">${ph ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" id="m-photo" hidden></label>
+      ${ph ? '<button class="btn sec" type="button" id="m-photo-x">Retirer</button>' : ''}</div><p class="avis" id="m-photo-msg" role="status"></p></div>`;
+  animer($('m-anim'), ex);
+  dessinerSeries();
+  // --- Boutons ---
+  if ($('m-remplir')) $('m-remplir').onclick = () => { SAISIE.s = Array.from({length: c.series}, () => ({r: c.reps, k: c.charge, m: 0})); garderBrouillon(); dessinerSeries(); $('m-series').scrollIntoView({block: 'center', behavior: 'smooth'}); };
+  const ajouter = m => {                                       // nouvelle série : recopie la dernière du même genre
+    const memes = SAISIE.s.filter(x => !x.m === !m), d = memes[memes.length - 1] || (m ? {r: 2, k: Math.max(0, ...SAISIE.s.map(x => x.k))} : {r: MUSCU.OBJECTIFS[objectifSalle()].bas, k: 0});
+    SAISIE.s.push({r: d.r, k: d.k, m}); garderBrouillon(); dessinerSeries();
+  };
+  $('m-plus').onclick = () => ajouter(0); $('m-max').onclick = () => ajouter(1);
+  $('m-ressenti').querySelectorAll('button').forEach(b => b.onclick = () => { SAISIE.f = b.dataset.f; garderBrouillon();
+    $('m-ressenti').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+  $('m-sauver').onclick = sauverMachine;
+  $('m-avis-b').onclick = () => avisCoach(ex);
+  $('d-libre').querySelectorAll('[data-suppr]').forEach(b => b.onclick = () => supprimerMachine(id, b.dataset.suppr));
+  $('m-photo').onchange = e => changerPhoto(id, e.target.files[0]);
+  if ($('m-photo-x')) $('m-photo-x').onclick = () => changerPhoto(id, null);
+  // --- Courbe : charge de travail et max estimé à chaque séance ---
+  if (fiches.length > 1){
+    const fmt = v => MUSCU.kg(v), cl = f => { const k = f.s.filter(s => !s.m).map(s => s.k); return k.length ? (ex.aide ? Math.min(...k) : Math.max(...k)) : null; };
+    graphe($('m-graphe'), {x: fiches.map(f => enDate(f.t)), series: [{nom: ex.aide ? 'Poids d\'aide' : 'Charge classique', v: fiches.map(cl), type: 'ligne', coul: '#5e7bff', fmt},
+      ...(ex.aide ? [] : [{nom: 'Max estimé', v: fiches.map(f => MUSCU.maxEstime([f])), type: 'ligne', coul: 'var(--coeur)', fmt}])]});
+  }
+}
+// Animation : l'avancement suit un cosinus (départ et arrivée en douceur) ; un appui met en pause
+function animer(svg, ex){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches){ svg.innerHTML = MUSCU.scene(ex, .75); return; }   // réglage « moins d'animations » du téléphone
+  let phase = 0, avant = null, marche = true;
+  svg.innerHTML = MUSCU.scene(ex, 0);
+  svg.onclick = () => { marche = !marche; };
+  const image = t => {
+    if (!svg.isConnected) return;                              // page fermée : l'animation s'arrête
+    if (avant == null || t - avant > 33){                      // 30 images par seconde suffisent
+      if (marche && avant != null) phase += Math.min(100, t - avant) / 3000 * 2 * Math.PI;   // un aller-retour en 3 secondes
+      avant = t;
+      if (marche) svg.innerHTML = MUSCU.scene(ex, (1 - Math.cos(phase)) / 2);
+    }
+    requestAnimationFrame(image);
+  };
+  requestAnimationFrame(image);
+}
+// Lignes de saisie : Classique / Max, répétitions, kilos
+function dessinerSeries(){
+  const ex = MUSCU.EX[SAISIE.id];
+  const compteur = (i, k, v, pas, u) => `<span class="m-compteur"><button type="button" data-i="${i}" data-k="${k}" data-d="${-pas}" aria-label="Moins">−</button>
+    <label><input type="number" inputmode="decimal" min="0" step="any" data-i="${i}" data-k="${k}" value="${esc(v)}" aria-label="${u}, série ${i + 1}"><small>${u}</small></label>
+    <button type="button" data-i="${i}" data-k="${k}" data-d="${pas}" aria-label="Plus">+</button></span>`;
+  $('m-series').innerHTML = SAISIE.s.map((s, i) => `<div class="m-serie${s.m ? ' max' : ''}">
+      <div class="m-serie-t"><b>Série ${i + 1}</b><button type="button" class="m-genre" data-genre="${i}" aria-label="Changer le genre de la série ${i + 1}">${s.m ? 'Max' : 'Classique'} ⇄</button>
+        <button type="button" class="m-x" data-oter="${i}" aria-label="Retirer la série ${i + 1}">${ic('croix')}</button></div>
+      <div class="m-serie-v">${compteur(i, 'r', s.r, 1, 'répétitions')}${compteur(i, 'k', s.k, ex.pas, ex.un ? 'kg / haltère' : ex.aide ? 'kg d\'aide' : ex.ty === 'c' ? 'kg ajoutés' : 'kg')}</div></div>`).join('') || '<p class="avis">Ajoute une série.</p>';
+  const borner = (k, v) => k === 'r' ? Math.min(200, Math.max(1, Math.round(v) || 1)) : Math.min(600, Math.max(0, Math.round((v || 0) * 100) / 100));   // valeurs possibles seulement
+  $('m-series').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const s = SAISIE.s[b.dataset.i], k = b.dataset.k;
+    s[k] = borner(k, s[k] + +b.dataset.d); garderBrouillon();
+    $('m-series').querySelector(`input[data-i="${b.dataset.i}"][data-k="${k}"]`).value = s[k]; });   // on ne redessine que la valeur
+  $('m-series').querySelectorAll('input').forEach(el => { el.onfocus = () => el.select();
+    el.onchange = () => { const s = SAISIE.s[el.dataset.i]; s[el.dataset.k] = borner(el.dataset.k, +el.value); el.value = s[el.dataset.k]; garderBrouillon(); }; });
+  $('m-series').querySelectorAll('[data-genre]').forEach(b => b.onclick = () => { const s = SAISIE.s[b.dataset.genre]; s.m = s.m ? 0 : 1; garderBrouillon(); dessinerSeries(); });
+  $('m-series').querySelectorAll('[data-oter]').forEach(b => b.onclick = () => { SAISIE.s.splice(+b.dataset.oter, 1); garderBrouillon(); dessinerSeries(); });
+}
+// Écrit une ligne dans la base ; « maj » en 2000 : cette ligne ne compte pas comme une synchro du téléphone
+const ecrireM = (categorie, cle, donnees) => api('/rest/v1/releves?on_conflict=user_id,categorie,cle', {methode: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+  corps: {user_id: session.user.id, categorie, cle, maj: '2000-01-01T00:00:00Z', donnees}});
+const effacerM = (categorie, cle) => api(`/rest/v1/releves?user_id=eq.${session.user.id}&categorie=eq.${categorie}&cle=eq.${encodeURIComponent(cle)}`, {methode: 'DELETE'});
+// Comme api(), mais renouvelle la connexion si elle a expiré (la page peut rester ouverte longtemps à la salle)
+async function avecSession(f){ try { return await f(); } catch(e){ if (String(e.message).startsWith('401') && await reprendre()) return f(); throw e; } }
+async function sauverMachine(){
+  const {id, s, f} = SAISIE, ex = MUSCU.EX[id], auj = isoJour(new Date());
+  if (enModeAmi()) return;
+  if (!s.length){ $('m-msg').textContent = 'Ajoute au moins une série.'; return; }
+  const d = new Date(), deja = fichesDe(id).find(x => x.t.startsWith(auj));
+  const fiche = {t: deja?.t || auj + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'),
+    ex: id, nom: ex.nom, s: s.map(x => ({r: x.r, k: x.k, m: x.m ? 1 : 0})), f: f || null};   // nom : pour que le serveur sache le lire sans le catalogue
+  $('m-sauver').disabled = true; $('m-msg').textContent = 'Enregistrement…';
+  try {
+    await avecSession(() => ecrireM('muscu', auj + ' ' + id, fiche));
+    FICHES_M = FICHES_M.filter(x => !(x.ex === id && x.t.startsWith(auj))).concat(fiche).sort((a, b) => a.t < b.t ? -1 : 1);
+    try { localStorage.removeItem(cleBrouillon(id)); } catch(e) {}
+    if (SAISIE.id !== id || !$('m-sauver')) { sectionMachines(); return; }   // on a changé de page pendant l'envoi
+    dessinerMachine(f ? '✓ Enregistré. Le conseil pour la prochaine fois est à jour, plus haut.' : '✓ Enregistré. Touche Facile, Bien ou Trop dur puis enregistre : le conseil sera plus juste.');
+    sectionMachines(); sauverResumeCoach();                    // la page derrière et le résumé lu par le coach du téléphone
+    $('d-libre').querySelector('.m-conseil').scrollIntoView({block: 'center', behavior: 'smooth'});
+  } catch(e){
+    if ($('m-sauver')){ $('m-sauver').disabled = false; $('m-msg').textContent = 'Pas enregistré (' + (navigator.onLine ? e.message : 'pas de réseau') + '). Tes séries restent sur ce téléphone jusqu\'à ce soir : réessaie.'; }
+  }
+}
+async function supprimerMachine(id, jour){
+  if (!confirm('Supprimer cette séance du ' + fmtJour(enDate(jour)) + ' ?')) return;
+  try { await avecSession(() => effacerM('muscu', jour + ' ' + id));
+    FICHES_M = FICHES_M.filter(x => !(x.ex === id && x.t.startsWith(jour))); dessinerMachine('Séance supprimée.'); sectionMachines(); sauverResumeCoach(); }
+  catch(e){ $('m-msg').textContent = 'Suppression impossible : ' + e.message; }
+}
+// Avis du coach : même fonction que la discussion, la réponse s'affiche ici (et reste dans la discussion)
+async function avisCoach(ex){
+  const b = $('m-avis-b'), z = $('m-avis'), id = ex.id; b.disabled = true; z.innerHTML = '<p class="avis">Réflexion en cours…</p>';
+  const c = conseilDe(id), enCours = lireBrouillon(id) ? ` Je suis en train de faire : ${texteSeries(SAISIE.s)}.` : '';
+  try {
+    const r = await appelCoach({question: `Mon exercice « ${ex.nom} » : est-ce que je travaille trop, pas assez ou bien ?${enCours} L'appli conseille : ${c.texte} Dis-moi en 5 lignes maximum ce que je dois faire la prochaine fois (séries, répétitions, charge) et pourquoi.`, stats: resumeCoach()});
+    z.innerHTML = `<div>${miseEnForme(r.texte)}</div>`;
+    coachCharge = false; $('coach-fil').innerHTML = '';        // la discussion sera relue à la prochaine ouverture
+  } catch(e){ z.innerHTML = `<p class="avis">Erreur : ${esc(e.message)}</p>`; }
+  b.disabled = false;
+}
+
+// ---------- Photos ----------
+async function lirePhotos(){
+  PHOTOS_M = {};                                               // évite de relancer la lecture
+  try { (await avecSession(() => api(`/rest/v1/releves?select=cle,donnees&user_id=eq.${session.user.id}&categorie=eq.muscu_photo`)))
+      .forEach(l => { if (/^data:image\/jpeg;base64,/.test(l.donnees?.img)) PHOTOS_M[l.cle] = l.donnees.img; });
+    if (Object.keys(PHOTOS_M).length && page === 'machines') dessinerListe(); }
+  catch(e){ PHOTOS_M = null; }                                 // on réessaiera à la prochaine ouverture
+}
+// Réduit la photo (640 px au plus, JPEG) puis l'enregistre ; fichier = null : retire la photo
+async function changerPhoto(id, fichier){
+  const msg = t => { if ($('m-photo-msg')) $('m-photo-msg').textContent = t; };
+  try {
+    if (!fichier){ await avecSession(() => effacerM('muscu_photo', id)); delete PHOTOS_M?.[id]; }
+    else {
+      msg('Envoi de la photo…');
+      const im = await createImageBitmap(fichier), k = Math.min(1, 640 / Math.max(im.width, im.height));   // facteur de réduction
+      const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const img = c.toDataURL('image/jpeg', .75);              // environ 50 à 100 Ko
+      await avecSession(() => ecrireM('muscu_photo', id, {img}));
+      (PHOTOS_M ||= {})[id] = img;
+    }
+    if (SAISIE.id === id && $('m-photo')) dessinerMachine();
+    sectionMachines();
+  } catch(e){ msg('Photo non enregistrée : ' + e.message); }
+}
+
+// ---------- Résumé pour le coach (ajouté au début de resumeCoach) ----------
+function resumeMuscu(){
+  const o = MUSCU.OBJECTIFS[objectifSalle()], z = zonesSalle(), L = ['\n### Musculation (page Machines)'];
+  L.push(`Objectif en salle : ${o.nom} (${o.series} séries de ${o.bas} à ${o.haut} répétitions, repos ${o.repos}). Zones à ménager : ${z.length ? z.map(x => MUSCU.ZONES[x]).join(', ') : 'aucune notée'}.`);
+  L.push('Catalogue des exercices de l\'appli : ' + Object.values(MUSCU.EX).map(x => x.nom).join(' ; '));
+  if (!FICHES_M.length){ L.push('Aucune séance notée pour l\'instant.'); return L.join('\n'); }
+  const il7 = new Date(); il7.setDate(il7.getDate() - 6);
+  const c = MUSCU.charge(FICHES_M.filter(f => f.t.slice(0, 10) >= isoJour(il7)));
+  L.push('Séries par muscle sur 7 jours : ' + (Object.entries(c).sort((a, b) => b[1] - a[1]).map(([m, n]) => `${MUSCU.MUSCLES[m]} ${n}`).join(', ') || 'aucune'));
+  // Les 20 exercices les plus récents : 3 dernières séances, max estimé et conseil de l'appli
+  [...new Set([...FICHES_M].reverse().map(f => f.ex))].slice(0, 20).forEach(id => {
+    const ex = MUSCU.EX[id], f = fichesDe(id), mx = MUSCU.maxEstime(f);
+    L.push(`- ${ex.nom}${ex.un ? ' (poids par haltère)' : ex.aide ? ' (le poids AIDE : moins = plus dur)' : ''} : ` +
+      f.slice(-3).map(x => `${x.t.slice(0, 10)} ${texteSeries(x.s)}${x.f ? ' [ressenti : ' + MUSCU.RESSENTIS[x.f] + ']' : ''}`).join(' | ') +
+      `${mx && !ex.aide ? ` ; max estimé ${MUSCU.kg(mx)}` : ''} ; conseil calculé : ${conseilDe(id).texte}`);
+  });
+  return L.join('\n');
+}
 
 // ===================================================================
 // BADGES : environ 40 familles × 3 niveaux (bronze, argent, or)
@@ -4133,11 +4459,11 @@ const enModeAmi = () => !!VU && VU !== session?.user?.id;      // vrai si j'affi
 const rpc = (nom, corps = {}) => api('/rest/v1/rpc/' + nom, {methode: 'POST', corps});   // appelle une fonction SQL
 
 // Lit tous les relevés, 1000 par 1000 (limite de Supabase par requête)
-// (sauf les ECG, lourds : la page ECG les charge elle-même quand on l'ouvre)
+// (sauf les ECG et les photos de machines, lourds : leurs pages les chargent quand on les ouvre)
 async function lireReleves(){
   const tout = [];
   for (let o = 0; ; o += 1000){
-    const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&user_id=eq.${vuId()}&categorie=not.in.(ecg,resume)&order=categorie,cle&limit=1000&offset=${o}`);   // seulement le compte affiché
+    const lot = await api(`/rest/v1/releves?select=categorie,cle,donnees,maj&user_id=eq.${vuId()}&categorie=not.in.(ecg,resume,muscu_photo)&order=categorie,cle&limit=1000&offset=${o}`);   // seulement le compte affiché
     tout.push(...lot);
     if (lot.length < 1000) return tout;                        // dernier paquet : on s'arrête
   }
@@ -4158,6 +4484,9 @@ function fusionner(archive, releves){
   // Fiche et programme : une seule ligne chacun, sans date -> rangés à part (variables globales)
   FICHE = parCat.fiche?.[0] || {}; PROG = parCat.programme?.[0] || null;
   delete parCat.fiche; delete parCat.programme;
+  // Séances de musculation : une ligne par exercice et par jour, rangées dans l'ordre du temps
+  FICHES_M = (parCat.muscu || []).filter(f => MUSCU.EX[f.ex] && f.s?.length).sort((a, b) => a.t < b.t ? -1 : 1);
+  delete parCat.muscu;
   appliquerObjectifs();                                        // objectifs choisis dans Paramètres
   // Ancien nom donné par l'app ("Musculation") -> nom actuel ("Salle de sport")
   // Samsung envoie la salle de sport en « autre sport » (code 0) : Paul a confirmé que c'est la salle
@@ -4313,7 +4642,7 @@ async function demarrer(sansArchive = false){
   try { aujourdhui(); } catch(e){ signaler('Aujourd\'hui', e); }
   try { sectionBilan(); } catch(e){ signaler('Bilan', e); }
   // Date de la dernière synchro (calculée avant tout() : la page Paramètres l'affiche)
-  const der = releves.filter(r => r.categorie !== 'fiche' && r.categorie !== 'programme')   // envois du téléphone seulement
+  const der = releves.filter(r => r.categorie !== 'fiche' && r.categorie !== 'programme' && r.categorie !== 'muscu')   // envois du téléphone seulement
     .reduce((a, r) => r.maj > a ? r.maj : a, '');             // envoi le plus récent
   D.derniere_synchro = der;
   largeur = document.body.clientWidth;
@@ -4370,6 +4699,7 @@ function resumeCoach(){
   const parJour = (tab, cle = 'd') => new Map(tab.map(x => [x[cle].slice(0, 10), x]));   // date -> élément
   const pas = parJour(D.pas), coeur = parJour(D.bpm_jour), nuit = parJour(D.sommeil), stress = parJour(D.stress);
   L.push(`FC max utilisée pour les zones : ${D.fcmax} BPM. Objectif de pas : ${OBJECTIFS.pas}/jour, sommeil ${OBJECTIFS.sommeil / 60} h, sport ${OBJECTIFS.sport} min/semaine, eau ${OBJECTIFS.eau} L/jour.`);
+  try { L.push(resumeMuscu()); } catch(e) { console.error('Résumé musculation', e); }   // séances de salle notées dans Machines
   // --- a) Les 30 derniers jours, jour par jour ---
   L.push('\n### 30 derniers jours (jour par jour)');
   for (let i = 0; i < 30; i++){
@@ -4853,6 +5183,12 @@ function sectionReglages(){
   f.pas.value = r.obj.pas; f.sport.value = r.obj.sport; f.eau.value = r.obj.eau;
   f.minActives.value = r.obj.min; f.kcalActives.value = r.obj.kcal;   // objectifs des anneaux du jour
   f.sommeil.value = MOI_FICHE.sommeil || 7.5;
+  // Salle de sport : objectif et zones à ménager (rangés dans la fiche, donc propres à chaque compte et lus par le coach)
+  $('r-obj-salle').innerHTML = Object.entries(MUSCU.OBJECTIFS).map(([id, o]) =>
+    `<option value="${id}"${id === objectifSalle() ? ' selected' : ''}>${esc(o.nom)} (${o.bas} à ${o.haut} répétitions)</option>`).join('');
+  $('r-zones').innerHTML = Object.entries(MUSCU.ZONES).map(([id, n]) =>
+    `<button type="button" data-z="${id}" aria-pressed="${zonesSalle().includes(id)}">${esc(n)}</button>`).join('');
+  $('r-zones').querySelectorAll('button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));   // un appui coche, un autre décoche
   f.heureMatin.innerHTML = [6, 7, 8, 9, 10, 11].map(h => `<option value="${h}">${h} h</option>`).join('');
   for (const k of ['matin', 'semaine', 'mois', 'alerte']) f[k].checked = r.envois[k];
   f.heureMatin.value = r.envois.heureMatin; f.delai.value = r.envois.delai;
@@ -4954,7 +5290,8 @@ $('f-reglages').addEventListener('submit', async e => {
     coach: {nom: f.nomCoach.value.trim().slice(0, 20), longueur: f.longueur.value, ton: f.ton.value, internet: f.internet.checked}};
   $('reglages-msg').textContent = 'Enregistrement…';
   try {
-    await sauverFiche({...MOI_FICHE, reglages: r, sommeil: nb(f.sommeil, 7.5)});   // garde le reste de la fiche
+    await sauverFiche({...MOI_FICHE, reglages: r, sommeil: nb(f.sommeil, 7.5), objectif_salle: f.objectifSalle.value,
+      zones_a_menager: [...$('r-zones').querySelectorAll('[aria-pressed=true]')].map(b => b.dataset.z).join(', ')});   // garde le reste de la fiche
     $('reglages-msg').textContent = '✓ Enregistré';
     try { tout(); } catch(er) {}                                   // anneaux, séries et badges avec les nouveaux objectifs
   } catch(err){ $('reglages-msg').textContent = 'Erreur : ' + err.message; }
@@ -4995,7 +5332,7 @@ function barreAmis(){
 // Affiche les stats d'un ami (ou les miennes avec null) : on relit tout depuis la base
 async function voir(uid){
   VU = uid;
-  if (enModeAmi() && ['ecg', 'entrainement', 'profil', 'reglages'].includes(page)) allerA('accueil', false);   // pages à moi seulement
+  if (enModeAmi() && ['ecg', 'entrainement', 'machines', 'profil', 'reglages'].includes(page)) allerA('accueil', false);   // pages à moi seulement
   await demarrer(true);
 }
 

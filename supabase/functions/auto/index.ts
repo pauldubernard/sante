@@ -167,7 +167,7 @@ Deno.serve(async (req) => {
       // 4) Synchro arrêtée (e-mail) : vérifiée entre 9 h et 21 h, au plus un e-mail par jour
       if (!forcer && mails && E.alerte && P.heure >= 9 && P.heure < 21) {
         // dernier envoi du TÉLÉPHONE de cette personne (fiche et programme, écrits par la page, ne comptent pas)
-        const der = await lire(`releves?select=maj&user_id=eq.${user.id}&categorie=not.in.(fiche,programme)&order=maj.desc&limit=1`) as { maj: string }[];
+        const der = await lire(`releves?select=maj&user_id=eq.${user.id}&categorie=not.in.(fiche,programme,resume,muscu,muscu_photo)&order=maj.desc&limit=1`) as { maj: string }[];
         const heures = der[0] ? (Date.now() - new Date(der[0].maj).getTime()) / 36e5 : 0;   // heures sans nouvelles
         await tache("synchro", P.jour, heures > E.delai, async () => alerteSynchro(await D(), heures));
       }
@@ -189,7 +189,7 @@ async function charger(auj: Date, user: { id: string; email: string }) {
 
   // b) Les relevés récents, lus par paquets de 1000 (limite de l'API)
   const debut = iso(plus(auj, -75));
-  const cats = "pas,seances,sommeil,sommeil_samsung,energie,fc_samsung,bpm_jour,activite_samsung,temp_nuit,spo2_nuit,hydratation";
+  const cats = "pas,seances,sommeil,sommeil_samsung,energie,fc_samsung,bpm_jour,activite_samsung,temp_nuit,spo2_nuit,hydratation,muscu";   // muscu = séries notées dans la page Machines
   const rel: { categorie: string; donnees: any }[] = [];
   for (let o = 0; ; o += 1000) {
     const lot = await lire(`releves?select=categorie,donnees&user_id=eq.${user.id}&categorie=in.(${cats})&cle=gte.${debut}&order=cle&limit=1000&offset=${o}`);
@@ -331,6 +331,10 @@ async function matin(d: Donnees, auj: Date) {
     const fc = D.fc_samsung.find((x) => x.d === k); if (fc) m.push(`cœur au plus bas ${fc.min}`);
     const se = D.seances.filter((x) => x.t.startsWith(k));
     if (se.length) m.push("sport : " + se.map((s) => `${s.s} ${s.min} min${s.bpm ? " BPM moy " + s.bpm : ""}`).join(", "));
+    // Exercices de musculation notés ce jour-là : « Presse à cuisses 12×80 kg, 12×80 kg (trop dur) »
+    const mu = D.muscu.filter((x) => x.t?.startsWith(k) && x.s?.length);
+    if (mu.length) m.push("machines : " + mu.map((x) => `${x.nom} ${x.s.map((s: any) => `${s.m ? "max " : ""}${s.r}×${s.k} kg`).join(", ")}` +
+      (({ f: " (facile)", b: " (bien)", d: " (trop dur)" } as Record<string, string>)[x.f] ?? "")).join(" ; "));
     if (m.length) lignes.push(`${k} (${JOURS[enDate(k).getUTCDay()]}) : ${m.join(" | ")}`);
   }
   const al = alertesServeur(D, auj);                          // signaux à surveiller
@@ -346,7 +350,8 @@ ${ficheTexte(d)}
 Contenu attendu, en 80 à 120 mots, sans titre :
 1) sa nuit et son énergie de ce matin en une phrase avec des chiffres (compare à ses habitudes) ;
 2) les alertes s'il y en a, avec douceur ;
-3) la séance prévue aujourd'hui par son programme (ou une activité adaptée à sa forme s'il n'y en a pas) ;
+3) la séance prévue aujourd'hui par son programme (ou une activité adaptée à sa forme s'il n'y en a pas) ; si c'est la salle de sport, tiens compte des machines
+   déjà faites (pas les mêmes muscles deux jours de suite) et de son objectif en salle noté dans son profil (objectif_salle, zones_a_menager) ;
 4) un objectif simple et chiffré pour la journée.
 Deux ou trois emojis au maximum. Pas de diagnostic médical.`);
 

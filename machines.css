@@ -1,0 +1,82 @@
+/* =============================================================================
+   machines.css : style de la page Machines (dessins, corps humain, saisie)
+   Les couleurs --card, --ink, --muted... viennent d'index.html.
+   ============================================================================= */
+/* ---- Dessin d'un exercice : bonhomme + machine ---- */
+:root{--m-peau:light-dark(#8794a8,#8d9ab0);--m-fer:light-dark(#a9afba,#5d636f);--m-mousse:light-dark(#3d4656,#2f3745);--m-poids:light-dark(#22262e,#c3c9d4);--m-chaud:light-dark(#e5352b,#ff453a)}
+.m-dessin{display:block;width:100%;height:auto}
+.m-dessin line,.m-dessin path{stroke-linecap:round;stroke-linejoin:round;fill:none}
+.m-dessin .m-sol{stroke:var(--rule)}
+.m-dessin .m-fer{stroke:var(--m-fer)}                       /* montants métalliques */
+.m-dessin .m-cable{stroke:var(--m-fer)}
+.m-dessin .m-fer-p{fill:var(--m-fer)}                       /* pièces métalliques pleines */
+.m-dessin .m-mousse{fill:var(--m-mousse)}                   /* sièges, dossiers, boudins */
+.m-dessin .m-poids{fill:var(--m-poids)} .m-dessin .m-poids2{fill:var(--m-fer)} .m-dessin .m-trou{fill:var(--card)}
+.m-dessin .m-corps{stroke:var(--m-peau)}                    /* membres du bonhomme */
+.m-dessin .m-corps.m-plein{fill:var(--m-peau)}
+.m-dessin .m-corps-p{fill:var(--m-peau)}
+.m-dessin .m-corps.m-chaud{stroke:var(--m-chaud)}           /* partie du corps qui travaille : rouge */
+.m-dessin .m-corps.m-plein.m-chaud{fill:var(--m-chaud)}
+.m-dessin .m-chaud-p{fill:var(--m-chaud)}
+.m-dessin .m-loin{opacity:.55}                              /* bras ou jambe de l'autre côté */
+.m-dessin .m-bras{filter:drop-shadow(0 0 1.2px var(--card))}   /* fin contour : le bras se détache du buste */
+.m-dessin .m-fleche{stroke:var(--m-chaud)}
+/* ---- Corps humain ---- */
+.m-corps-svg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}
+.c-peau{fill:light-dark(#dfe3ea,#30353f)}                   /* silhouette */
+.c-muscle{fill:light-dark(#b9c1ce,#4b5361)}                 /* muscle au repos */
+.c-muscle.n1,.m-legende .n1{fill:light-dark(#f5aaa4,#8a3a37);background:light-dark(#f5aaa4,#8a3a37)}   /* aide un peu */
+.c-muscle.n2{fill:light-dark(#ee6f66,#c93f38)}              /* travaillé */
+.c-muscle.n3,.m-legende .n3{fill:var(--m-chaud);background:var(--m-chaud)}                             /* très travaillé */
+.c-titre{font:600 12px system-ui,sans-serif;fill:var(--muted)}
+.m-legende{display:flex;align-items:center;gap:8px;margin:4px 0}
+.m-legende i{width:14px;height:14px;border-radius:4px;flex:none}
+/* ---- Haut de la page : corps à gauche, chiffres à droite (l'un sous l'autre sur téléphone) ---- */
+.m-bilan{display:grid;grid-template-columns:1fr;gap:16px;margin-top:14px}
+@media(min-width:700px){.m-bilan{grid-template-columns:340px 1fr;align-items:center;gap:28px}}
+.m-periode{margin:0 0 10px}
+.m-totaux{margin:0 0 10px}.m-totaux b{font-size:20px}
+.m-barres{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.m-barres li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:14px}
+.m-barres i{height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.m-barres u{display:block;height:100%;border-radius:4px;background:var(--m-chaud)}
+.m-barres b{text-align:right}
+/* ---- Recherche et liste ---- */
+#m-cherche{width:100%;font:16px system-ui,sans-serif;min-height:46px;padding:10px 16px;border-radius:23px;border:1px solid var(--rule);background:var(--card);color:var(--ink)}
+#machines .sous{margin-top:10px}#machines>.sous button{flex:none}
+.m-zones{flex-wrap:wrap}
+.m-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin-top:14px}
+.m-carte{display:flex;flex-direction:column;gap:3px;text-align:left;border:0;font:inherit;color:var(--ink);cursor:pointer;padding:10px 12px 12px}
+.m-carte:focus-visible,.m-serie button:focus-visible,.m-ressenti button:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+.m-vue{display:block;aspect-ratio:200/160;border-radius:14px;overflow:hidden;background:var(--card);margin-bottom:6px}
+.m-vue img{width:100%;height:100%;object-fit:cover;display:block}
+.m-carte b{font-size:15px;line-height:1.25}.m-carte small{color:var(--muted);line-height:1.3}
+.m-carte em{font-style:normal;font-size:12.5px;font-weight:600;margin-top:auto;padding-top:4px;overflow-wrap:anywhere}
+/* ---- Page d'un exercice ---- */
+.m-tete{display:grid;grid-template-columns:1fr;gap:14px;align-items:center}
+@media(min-width:620px){.m-tete{grid-template-columns:1fr 1fr}}
+.m-tete #m-anim{background:var(--card);border-radius:18px;cursor:pointer}
+.m-conseil>b{display:block;font-size:20px;line-height:1.25;margin:2px 0 4px}
+.m-conseil p{margin:4px 0}.m-conseil .btn{margin-top:8px}.m-conseil>small{color:var(--muted)}
+#detail .card.m-conseil.plus{--teinte:#21a453}#detail .card.m-conseil.moins{--teinte:#e08600}   /* vert : augmente ; orange : allège */
+.m-serie{border-radius:16px;background:var(--card);padding:10px 12px;margin-bottom:10px}
+.m-serie.max{box-shadow:inset 0 0 0 2px var(--m-chaud)}      /* série max : entourée de rouge */
+.m-serie-t{display:flex;align-items:center;gap:8px;margin-bottom:8px}.m-serie-t b{flex:1}
+.m-genre{border:0;border-radius:18px;min-height:36px;padding:0 14px;font:600 14px system-ui,sans-serif;background:var(--bg);color:var(--ink);cursor:pointer}
+.max .m-genre{background:var(--m-chaud);color:#fff}
+.m-x{border:0;background:none;color:var(--muted);width:40px;height:40px;cursor:pointer;display:grid;place-items:center;flex:none}
+.m-x .ico{width:18px;height:18px}
+.m-serie-v{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.m-compteur{display:flex;align-items:center;background:var(--bg);border-radius:14px}
+.m-compteur button{width:40px;min-height:52px;border:0;background:none;color:var(--ink);font-size:22px;cursor:pointer;flex:none}
+.m-compteur label{flex:1;display:flex;flex-direction:column;align-items:center}
+.m-compteur input{width:100%;border:0;background:none;color:var(--ink);font:700 20px system-ui,sans-serif;text-align:center;padding:0;appearance:textfield;-moz-appearance:textfield}
+.m-compteur input::-webkit-inner-spin-button{appearance:none}
+.m-compteur small{font-size:11px;color:var(--muted);white-space:nowrap}
+.m-ressenti{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
+.m-ressenti button{min-height:48px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
+.m-ressenti button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.m-large{width:100%}
+.m-photo{display:block;max-width:100%;max-height:340px;border-radius:14px;margin-bottom:8px}
+.m-fichier{display:inline-flex;align-items:center}
+#m-cherche{scroll-margin-top:14px}                          /* petit espace au-dessus quand on y descend */
