@@ -37,7 +37,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', appliquerT
 <meta name="mobile-web-app-capable" content="yes">          <!-- plein écran une fois installée -->
 <meta name="apple-mobile-web-app-title" content="Santé">    <!-- nom sous l'icône (iPhone) -->
 <meta name="claude:search" content="Tableau de bord personnel de santé relié à une montre connectée, au style des applications santé : cartes arrondies, anneaux de progression et une couleur par thème. Une section Aujourd'hui montre les pas, le cœur, les calories, les séances et la nuit du jour même, puis des graphiques par période, un bilan annuel et des corrélations.">
-<link rel="stylesheet" href="machines.css?v=1">             <!-- style de la page Machines -->
+<link rel="stylesheet" href="machines.css?v=2">             <!-- style de la page Machines -->
 <!-- polices Google : titres condensés + texte lisible -->
 <style>
 /* =====================================================================
@@ -546,7 +546,9 @@ details.note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:
 .tete-page{padding-top:24px}
 .tete-page h1{display:flex;align-items:center;gap:12px}
 .tete-page h1 .ico{width:34px;height:34px}
-.sous{display:flex;gap:6px;margin-top:14px;overflow-x:auto}       /* onglets Cœur / Sommeil / Corps (téléphone) */
+.sous{display:flex;gap:6px;margin-top:14px;overflow-x:auto;scrollbar-width:none}  /* barre de défilement grise cachée : on glisse au doigt */
+.sous::-webkit-scrollbar{display:none}
+      /* onglets Cœur / Sommeil / Corps (téléphone) */
 .sous button{display:flex;align-items:center;gap:6px;font:600 15px system-ui,sans-serif;min-height:40px;padding:0 14px;border:0;border-radius:20px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
 .sous button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .card .sous button{background:var(--bg)}                         /* sur une carte : boutons gris */
@@ -1262,7 +1264,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   </div>
 </div>
 
-<script src="machines.js?v=1"></script>              <!-- catalogue, dessins et calculs de la page Machines -->
+<script src="machines.js?v=2"></script>              <!-- catalogue, dessins et calculs de la page Machines -->
 <script src="ecg.js"></script>                      <!-- calculs de la page ECG -->
 <script>
 { // accolades : toutes les variables restent locales à ce bloc (pas de conflit)
@@ -4023,7 +4025,8 @@ function dessinerMuscles(){
 function dessinerListe(){
   const pastilles = (el, liste, actif, cle) => {               // rangée de boutons de tri
     $(el).innerHTML = liste.map(([v, t]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${v === actif}">${esc(t)}</button>`).join('');
-    $(el).querySelectorAll('button').forEach(b => b.onclick = () => { M_ETAT[cle] = b.dataset.v; dessinerListe(); });
+    $(el).querySelectorAll('button').forEach(b => b.onclick = () => { M_ETAT[cle] = b.dataset.v; dessinerListe();
+      $(el).querySelector('[aria-pressed=true]').scrollIntoView({block: 'nearest', inline: 'center'}); });   // la pastille choisie reste entièrement visible
   };
   pastilles('m-groupes', ['Tous', ...MUSCU.GROUPES].map(g => [g, g]), M_ETAT.groupe, 'groupe');
   pastilles('m-types', [['tous', 'Tout le matériel'], ['mp', 'Machines et poulies'], ['hb', 'Haltères et barres'], ['c', 'Poids du corps'], ['faits', 'Mes machines']], M_ETAT.type, 'type');

@@ -416,7 +416,7 @@ const MUSCU = (() => {                                          // tout est rang
   // ===========================================================================
   // 5) CALCULS : MAX ESTIMÉ ET CONSEIL POUR LA PROCHAINE SÉANCE
   // ===========================================================================
-  const kg = v => String(Math.round(v * 10) / 10).replace('.', ',') + ' kg';          // 32.5 -> "32,5 kg"
+  const kg = v => String(Math.round(v * 10) / 10).replace('.', ',') + '\u00a0kg';     // 32.5 -> "32,5 kg" ; espace insécable : « kg » ne passe jamais seul à la ligne
   // Max estimé sur 1 répétition, formule d'Epley : charge × (1 + répétitions / 30).
   // Au-delà de 12 répétitions la formule devient fausse : on n'utilise pas ces séries.
   const max1 = s => s.r === 1 ? s.k : s.k * (1 + s.r / 30);

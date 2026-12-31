@@ -43,7 +43,10 @@
 .m-barres b{text-align:right}
 /* ---- Recherche et liste ---- */
 #m-cherche{width:100%;font:16px system-ui,sans-serif;min-height:46px;padding:10px 16px;border-radius:23px;border:1px solid var(--rule);background:var(--card);color:var(--ink)}
-#machines .sous{margin-top:10px}#machines>.sous button{flex:none}
+#machines .sous{margin-top:10px}
+#machines>.sous{margin-left:-16px;margin-right:-16px;padding:0 16px;scroll-padding:0 16px}   /* les filtres glissent jusqu'au bord de l'écran au lieu d'être coupés avant */
+#machines>.sous button{flex:none}
+#m-types button{min-height:34px;padding:0 12px;font-size:13.5px;border-radius:17px}   /* 2e rangée plus discrète : c'est un filtre secondaire */
 .m-zones{flex-wrap:wrap}
 .m-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin-top:14px}
 .m-carte{display:flex;flex-direction:column;gap:3px;text-align:left;border:0;font:inherit;color:var(--ink);cursor:pointer;padding:10px 12px 12px}
