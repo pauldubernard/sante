@@ -165,7 +165,8 @@ const MUSCU = (() => {                                          // tout est rang
   // 2) CATALOGUE
   // ---------------------------------------------------------------------------
   // e(identifiant, nom, groupe, type, muscles principaux, muscles aidants, pas en kg, articulations sollicitées, placement, dessin)
-  // « pas » = plus petite augmentation de charge habituelle ; aide: true = le poids AIDE (machine assistée)
+  // « pas » = plus petite augmentation de charge habituelle ; aide: true = le poids AIDE (machine assistée) ;
+  // plaques = charges exactes de la pile de poids, quand on les connaît
   // ===========================================================================
   const EX = {};
   const mots = t => t ? t.split(' ') : [];                       // 'a b' -> ['a', 'b']
@@ -218,9 +219,14 @@ const MUSCU = (() => {                                          // tout est rang
   e('tirage_horizontal', 'Tirage horizontal (poulie basse)', 'Dos', 'p', 'dorsaux trapezes', 'biceps epaules_arr lombaires', 2.5, 'dos coudes',
     'Assis, dos droit, genoux un peu fléchis. Tire la poignée vers le nombril et serre les omoplates.',
     {a: {h: [68, 116], t: -82, m: [116, 84], p: [122, 128], pa: -80}, b: {t: -94, m: [84, 94]}, v: .8, f: J => mousse(66, 130, 60, 8) + fer(50, 130, 50, 150, 5) + fer(88, 130, 88, 150, 5) + fer(132, 108, 132, 150, 6) + pile(172, (118 - J.M[0]) * .9) + poulie(152, 100) + AVANT + cable(J.M, [148, 99]) + fer(J.M[0], J.M[1] - 6, J.M[0], J.M[1] + 6, 3.5)});
-  e('rowing_machine', 'Rowing machine (appui poitrine)', 'Dos', 'm', 'dorsaux trapezes', 'biceps epaules_arr', 2.5, 'epaules coudes',
-    'Poitrine contre le coussin. Tire les poignées vers toi, coudes vers l\'arrière, sans décoller la poitrine.',
-    {a: {h: [78, 106], t: -85, m: [120, 72], p: [106, 147]}, b: {m: [92, 80]}, v: .8, f: J => mousse(78, 120, 38, 8) + fer(78, 122, 78, 150, 5) + fer(103, 88, 122, 150, 4) + mousse(100, 78, 9, 34) + pile(172, (122 - J.M[0]) * .9) + fer(150, 30, 150, 150, 4) + AVANT + trait([150, 36], [J.M[0] + 4, J.M[1]], 4, 'm-fer') + fer(J.M[0], J.M[1] - 7, J.M[0], J.M[1] + 7, 4)});
+  e('rowing_machine', 'Rowing assis, pile de poids (diverging seated row)', 'Dos', 'm', 'dorsaux trapezes', 'biceps epaules_arr', 2.5, 'epaules coudes',
+    'Poitrine contre le coussin. Tire les poignées vers toi, coudes vers l\'arrière, sans décoller la poitrine. Prise verticale : coudes près du corps, plutôt les dorsaux. Prise horizontale : coudes écartés, plutôt le haut du dos. Bras séparés : tire les deux ensemble, ou un bras à la fois. Le poids est le même : note-le une seule fois et, un bras à la fois, compte les répétitions d\'UN bras.',
+    {a: {h: [78, 106], t: -85, m: [120, 72], p: [106, 147]}, b: {m: [92, 80]}, v: .8, f: J => mousse(78, 120, 38, 8) + fer(78, 122, 78, 150, 5) + fer(103, 88, 122, 150, 4) + mousse(100, 78, 9, 34) + pile(172, (122 - J.M[0]) * .9) + fer(150, 30, 150, 150, 4) + AVANT + trait([150, 36], [J.M[0] + 4, J.M[1]], 4, 'm-fer') + fer(J.M[0], J.M[1] - 7, J.M[0], J.M[1] + 7, 4)}, {plaques: [4.5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 52, 59, 66, 73, 79, 86, 93, 100, 107, 113]});   // charges lues sur la machine de Paul
+  e('rowing_disques', 'Rowing assis, à disques (plate loaded row)', 'Dos', 'm', 'dorsaux trapezes', 'biceps epaules_arr', 2.5, 'epaules coudes',
+    'Poitrine contre le coussin, réglé pour attraper les poignées bras tendus. Tire les coudes vers l\'arrière, serre les omoplates, reviens en freinant. Note le total des disques des deux côtés.',
+    {a: {h: [72, 106], t: -85, m: [115, 74], p: [102, 147]}, b: {m: [87, 80]}, v: .8, f: J => { const haut = [J.M[0] + 12, J.M[1] - 10], bas = [112, 145], d = [bas[0] + (haut[0] - bas[0]) * .45 + 14, bas[1] + (haut[1] - bas[1]) * .45];   // levier : pivot au sol, poignée en haut, disques devant
+      return mousse(72, 120, 40, 8) + fer(72, 122, 72, 150, 5) + fer(60, 150, 160, 150, 5) + fer(97, 90, 124, 150, 4) + mousse(94, 80, 9, 34) +
+        AVANT + trait(bas, haut, 5, 'm-fer') + trait(haut, J.M, 4, 'm-fer') + trait([d[0] - 14, d[1]], d, 4, 'm-fer') + disque(d, 15); }});
   e('traction_assistee', 'Traction assistée', 'Dos', 'm', 'dorsaux', 'biceps trapezes', 5, 'epaules coudes',
     'Genoux sur le coussin. Attention : ici le poids t\'aide, donc MOINS de poids = plus difficile. Monte le menton à la barre.',
     {a: {h: [92, 104], t: -90, m: [100, 20], jb: [86, 176], pa: 176}, b: {h: [92, 80]}, v: .6, f: J => fer(130, 14, 130, 150, 5) + fer(130, 18, 96, 18, 5) + pile(166, (104 - J.H[1])) + mousse(J.K[0] - 12, J.K[1] + 10, 46, 8) + fer(J.K[0], J.K[1] + 12, 130, J.K[1] + 12, 4)}, {aide: true});
@@ -236,11 +242,6 @@ const MUSCU = (() => {                                          // tout est rang
     'Assis, pieds calés, rouleau contre le haut du dos. Pousse le rouleau vers l\'arrière lentement, dos droit, sans à-coup, puis reviens en freinant. Commence léger.',
     {a: {h: [84, 108], t: -60, mt: [8, 15], p: [122, 140], pa: -35}, b: {t: -118}, f: J => pile(34, (104 - J.S[0]) * .9) + mousse(88, 121, 40, 8) + fer(88, 123, 88, 150, 5) + mousse(128, 146, 20, 6, -35) + fer(44, 150, 140, 150, 4) +
       trait([76, 118], [J.S[0] - 15, J.S[1] + 2], 4, 'm-fer') + AVANT + rond([J.S[0] - 15, J.S[1] + 3], 7)});
-  e('rowing_disques', 'Rowing à disques (appui poitrine)', 'Dos', 'm', 'dorsaux trapezes', 'biceps epaules_arr', 2.5, 'epaules coudes',
-    'Poitrine contre le coussin, réglé pour attraper les poignées bras tendus. Tire les coudes vers l\'arrière, serre les omoplates, reviens en freinant. Note le total des disques des deux côtés.',
-    {a: {h: [72, 106], t: -85, m: [115, 74], p: [102, 147]}, b: {m: [87, 80]}, v: .8, f: J => { const haut = [J.M[0] + 12, J.M[1] - 10], bas = [112, 145], d = [bas[0] + (haut[0] - bas[0]) * .45 + 14, bas[1] + (haut[1] - bas[1]) * .45];   // levier : pivot au sol, poignée en haut, disques devant
-      return mousse(72, 120, 40, 8) + fer(72, 122, 72, 150, 5) + fer(60, 150, 160, 150, 5) + fer(97, 90, 124, 150, 4) + mousse(94, 80, 9, 34) +
-        AVANT + trait(bas, haut, 5, 'm-fer') + trait(haut, J.M, 4, 'm-fer') + trait([d[0] - 14, d[1]], d, 4, 'm-fer') + disque(d, 15); }});
 
   // ------------------------------ PECTORAUX ------------------------------
   e('chest_press', 'Développé assis (chest press)', 'Pectoraux', 'm', 'pectoraux', 'triceps epaules_av', 2.5, 'epaules coudes poignets',
@@ -510,6 +511,15 @@ const MUSCU = (() => {                                          // tout est rang
     'Assis, buste un peu en arrière, dos droit. Passe le disque d\'un côté à l\'autre en tournant les épaules. Compte chaque côté.',
     {a: {h: [82, 138], t: -112, ms: [26, 26], p: [128, 144]}, b: {ms: [30, 14]}, f: J => AVANT + disque(J.M, 10) + '<path d="M118 92 A22 8 0 0 0 74 92" class="m-fleche" stroke-width="3"/><path d="M71 100 L73 91 L82 92" class="m-fleche" stroke-width="3"/>'});
 
+  // Autres noms (souvent l'anglais écrit sur les étiquettes) : servent seulement à la recherche
+  const ALIAS = {presse: 'leg press', leg_curl_assis: 'seated leg curl', leg_curl_couche: 'lying prone leg curl', abducteurs: 'hip abduction', adducteurs: 'hip adduction',
+    mollets_debout: 'standing calf raise', mollets_assis: 'seated calf raise', hip_thrust_machine: 'glute bridge', kickback: 'glute kickback', tirage_horizontal: 'seated cable row rowing',
+    rowing_machine: 'tirage horizontal appui poitrine guidé', rowing_disques: 'tirage horizontal appui poitrine poids libre', traction_assistee: 'assisted chin pull up', dips_assistes: 'assisted dip',
+    lombaires_banc: 'back extension hyperextension', back_extension: 'lower back lombaires', incline_machine: 'incline press', pec_deck: 'pectoral fly', shoulder_press: 'overhead press', elevation_machine: 'lateral raise',
+    oiseau_machine: 'rear delt fly reverse', curl_machine: 'biceps curl preacher', triceps_poulie: 'triceps pushdown extension', triceps_machine: 'triceps press seated dip', crunch_machine: 'abdominal crunch',
+    rotation_buste: 'rotary torso rotation', tapis: 'treadmill course marche', velo: 'bike', elliptique: 'cross trainer crosstrainer', rameur: 'rower rowing', escalier: 'stepmill climber stairs'};
+  Object.entries(ALIAS).forEach(([id, a]) => { EX[id].alias = a; });
+
   // ===========================================================================
   // 4) CORPS HUMAIN : AVANT ET ARRIÈRE
   // ---------------------------------------------------------------------------
@@ -663,6 +673,12 @@ const MUSCU = (() => {                                          // tout est rang
       texte: `${base.series} séries de ${duree(d)}${k ? ' à ' + kg(k) + (ex.un ? ' par haltère' : '') : ''}. Repos : 1 min.`};
   }
 
+  // Cran suivant (sens = 1) ou précédent (sens = -1) : vraie plaque de la machine si on la connaît, sinon le « pas » habituel
+  function cran(ex, k, sens){
+    if (!ex.plaques) return Math.max(0, k + sens * ex.pas);
+    const l = ex.plaques.filter(p => sens > 0 ? p > k : p < k);
+    return l.length ? (sens > 0 ? l[0] : l[l.length - 1]) : k;   // déjà au bout de la pile : on ne bouge pas
+  }
   // conseil(exercice, fiches de cet exercice de la plus ancienne à la plus récente, objectif, zones à ménager, date du jour)
   // Principe de la « double progression », comme une régulation :
   //   consigne = fourchette de répétitions de l'objectif ; mesure = répétitions réussies + ressenti ;
@@ -710,9 +726,17 @@ const MUSCU = (() => {                                          // tout est rang
     else if (pc < 0 && !c){ reps = r; titre = 'Fais ce que tu peux, proprement'; pourquoi = 'poids du corps : garde une ou deux répétitions en réserve et progresse petit à petit'; }
     else if (pc && c > 0){
       const sens = (pc > 0 ? 1 : -1) * (ex.aide ? -1 : 1);     // +1 : on ajoute du poids, -1 : on en enlève
-      n = arrondir(c * (1 + sens * Math.abs(pc) / 100), c, ex.pas);
-      if (sens > 0 && n <= c) n = c + ex.pas;                  // au moins un cran de changement
-      if (sens < 0 && n >= c) n = Math.max(0, c - ex.pas);
+      const vise = c * (1 + sens * Math.abs(pc) / 100);        // charge idéale, pas forcément réglable
+      if (ex.plaques){                                         // pile connue : plaque la plus proche, mais au moins un cran de changement
+        n = ex.plaques.reduce((a, p) => Math.abs(p - vise) < Math.abs(a - vise) ? p : a);
+        if (sens > 0 ? n <= c : n >= c) n = cran(ex, c, sens);
+      } else n = arrondir(vise, c, ex.pas);
+      if (!ex.plaques && sens > 0 && n <= c) n = c + ex.pas;   // au moins un cran de changement
+      if (!ex.plaques && sens < 0 && n >= c) n = Math.max(0, c - ex.pas);
+      if (ex.plaques && pc > 0 && n === c){ reps = r + 1; etat = 'garde'; titre = 'Tu es au maximum de la machine : ajoute des répétitions'; }
+      // Plaque suivante beaucoup plus lourde (plus de 15 %) : on gagne d'abord 3 répétitions de marge
+      else if (ex.plaques && pc > 0 && (n - c) / c > .15 && r < o.haut + 3){ reps = r + 1; titre = 'Encore quelques répétitions avant la plaque suivante'; etat = 'garde';
+        pourquoi = `la plaque suivante (${kg(n)}) est nettement plus lourde : vise d'abord ${o.haut + 3} répétitions`; n = c; }
     } else if (pc > 0 && !ex.aide){                            // poids du corps (0 kg) : on ajoute des répétitions, pas des kilos
       reps = r + 2; titre = 'Ajoute des répétitions'; }
     else if (!c && r > o.haut) reps = r;                       // poids du corps : ne pas redescendre les répétitions déjà acquises
@@ -721,7 +745,7 @@ const MUSCU = (() => {                                          // tout est rang
       texte: `${o.series} séries de ${reps} répétitions${n > 0 ? ' à ' + kg(n) + (ex.un ? ' par haltère' : ex.aide ? ' d\'aide' : '') : ''}. Repos : ${o.repos}.`, pourquoi};
   }
 
-  return {MUSCLES, GROUPES, TYPES, ZONES, OBJECTIFS, RESSENTIS, EX, dessin, scene, corps, niveauxEx, charge, niveauxCharge, conseil, maxEstime, kg,
+  return {MUSCLES, GROUPES, TYPES, ZONES, OBJECTIFS, RESSENTIS, EX, dessin, scene, corps, niveauxEx, charge, niveauxCharge, conseil, cran, maxEstime, kg,
     RYTHMES, MARCHES_ETAGE, duree, allure, vitesseDe, mmss, virgule, completer, totalCardio, texteSeries, invraisemblable};
 })();
 if (typeof module !== 'undefined') module.exports = MUSCU;      // permet de tester ce fichier avec Node.js, hors du navigateur

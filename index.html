@@ -1264,7 +1264,7 @@ body[data-page=reglages] #coach-btn,body[data-page=profil] #coach-btn{display:no
   </div>
 </div>
 
-<script src="machines.js?v=4"></script>              <!-- catalogue, dessins et calculs de la page Machines -->
+<script src="machines.js?v=5"></script>              <!-- catalogue, dessins et calculs de la page Machines -->
 <script src="ecg.js"></script>                      <!-- calculs de la page ECG -->
 <script>
 { // accolades : toutes les variables restent locales à ce bloc (pas de conflit)
@@ -4031,7 +4031,7 @@ function dessinerListe(){
   const l = Object.values(MUSCU.EX).filter(x =>
     (M_ETAT.groupe === 'Tous' || x.g === M_ETAT.groupe) &&
     (M_ETAT.type === 'tous' || (M_ETAT.type === 'faits' ? der.has(x.id) : M_ETAT.type.includes(x.ty) || (M_ETAT.type === 'r' && x.g === 'Cardio'))) &&
-    (!q || sansAccent([x.nom, x.g, MUSCU.TYPES[x.ty], ...x.p.map(m => MUSCU.MUSCLES[m])].join(' ')).includes(q)))
+    (!q || q.split(/\s+/).every(mot => sansAccent([x.nom, x.alias || '', x.g, MUSCU.TYPES[x.ty], ...x.p.map(m => MUSCU.MUSCLES[m])].join(' ')).includes(mot.length > 3 ? mot.replace(/s$/, '') : mot))))   // chaque mot doit être trouvé, dans n'importe quel ordre, au singulier ou au pluriel
     .sort((a, b) => (der.get(b.id)?.t || '').localeCompare(der.get(a.id)?.t || ''));   // les machines utilisées récemment d'abord
   $('m-liste').innerHTML = l.map(x => { const d = der.get(x.id), ph = PHOTOS_M?.[x.id];
     return `<button type="button" class="card m-carte" data-ex="${x.id}"><span class="m-vue">${ph ? `<img src="${esc(ph)}" alt="">` : MUSCU.dessin(x)}</span>
@@ -4065,7 +4065,7 @@ function ouvrirMachine(id){
   const b = lireBrouillon(id), o = MUSCU.OBJECTIFS[objectifSalle()];
   // Ce qui est prérempli : le brouillon du jour, sinon la séance du jour, sinon la dernière séance, sinon des séries de départ
   SAISIE = b ? {id, s: b.s, f: b.f} : jourF ? {id, s: jourF.s.map(x => ({...x})), f: jourF.f} :
-    {id, f: null, s: der ? der.s.map(x => ({...x})) : ex.cardio ? [{d: 600, v: null, q: null, p: 0, n: 0}] : ex.sec ? Array.from({length: o.series}, () => ({d: 30, k: 0, m: 0})) : Array.from({length: o.series}, () => ({r: o.bas, k: 'ck'.includes(ex.ty) ? 0 : 10, m: 0}))};
+    {id, f: null, s: der ? der.s.map(x => ({...x})) : ex.cardio ? [{d: 600, v: null, q: null, p: 0, n: 0}] : ex.sec ? Array.from({length: o.series}, () => ({d: 30, k: 0, m: 0})) : Array.from({length: o.series}, () => ({r: o.bas, k: ex.plaques ? ex.plaques[1] : 'ck'.includes(ex.ty) ? 0 : 10, m: 0}))};
   $('detail').style.setProperty('--sc', '#5e7bff');            // couleur des cartes de cette page
   ouvrirLibre(ic('machine', '#5e7bff') + esc(ex.nom));
   dessinerMachine();
@@ -4084,7 +4084,8 @@ function dessinerMachine(message = ''){
       <p style="margin:10px 0 0">${esc(ex.astuce)}</p></div>
     <div class="card m-conseil ${c.etat}"><small>${fait ? 'La prochaine fois' : 'Aujourd\'hui, vise'} · ${esc(MUSCU.OBJECTIFS[objectifSalle()].nom.toLowerCase())}</small>
       <b>${esc(c.titre)}</b><p>${esc(c.texte)}</p>${c.pourquoi ? `<p class="avis">Pourquoi : ${esc(c.pourquoi)}.</p>` : ''}
-      ${c.charge && !ex.sec ? '<p class="avis">Si ta machine n\'a pas exactement ce poids, prends le plus proche en dessous' + (ex.aide ? ' ou au-dessus (plus de poids = plus d\'aide)' : '') + '.</p>' : ''}
+      ${ex.plaques ? `<p class="avis">Charges de la pile : ${ex.plaques.map(p => MUSCU.virgule(p)).join(' · ')} kg.</p>` : ''}
+      ${c.charge && !ex.sec && !ex.plaques ? '<p class="avis">Si ta machine n\'a pas exactement ce poids, prends le plus proche en dessous' + (ex.aide ? ' ou au-dessus (plus de poids = plus d\'aide)' : '') + '.</p>' : ''}
       ${!fait && hier.length ? `<p class="avis">Travaillé hier : ${esc(hier.map(m => MUSCU.MUSCLES[m].replace(/ \(.*/, '').toLowerCase()).join(', '))}. Laisse plutôt 48 h de récupération.</p>` : ''}
       ${!fait && c.modele ? '<button class="btn sec" type="button" id="m-remplir">Remplir avec ce conseil</button>' : ''}</div>
     <div class="card"><h3 style="margin-top:0">${fait ? 'Ma séance d\'aujourd\'hui' : 'Noter ma séance'}</h3>
@@ -4210,7 +4211,7 @@ function dessinerSeries(){
       <div class="m-serie-v">${ex.sec ? compteur(i, 'd', s.d, 5, 'secondes') : compteur(i, 'r', s.r, 1, 'répétitions')}${compteur(i, 'k', s.k, ex.pas, ex.un ? 'kg / haltère' : ex.aide ? 'kg d\'aide' : 'ck'.includes(ex.ty) ? 'kg ajoutés' : 'kg')}</div></div>`).join('') || '<p class="avis">Ajoute une série.</p>';
   const borner = (k, v) => k === 'd' ? Math.min(3600, Math.max(1, Math.round(v) || 1)) : k === 'r' ? Math.min(200, Math.max(1, Math.round(v) || 1)) : Math.min(600, Math.max(0, Math.round((v || 0) * 100) / 100));   // valeurs possibles seulement
   $('m-series').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const s = SAISIE.s[b.dataset.i], k = b.dataset.k;
-    s[k] = borner(k, s[k] + +b.dataset.d); garderBrouillon();
+    s[k] = borner(k, k === 'k' ? MUSCU.cran(ex, s.k, +b.dataset.d > 0 ? 1 : -1) : s[k] + +b.dataset.d);   // kilos : plaque suivante ou précédente garderBrouillon();
     $('m-series').querySelector(`input[data-i="${b.dataset.i}"][data-k="${k}"]`).value = s[k]; });   // on ne redessine que la valeur
   $('m-series').querySelectorAll('input').forEach(el => { el.onfocus = () => el.select();
     el.onchange = () => { const s = SAISIE.s[el.dataset.i]; s[el.dataset.k] = borner(el.dataset.k, +el.value); el.value = s[el.dataset.k]; garderBrouillon(); }; });
