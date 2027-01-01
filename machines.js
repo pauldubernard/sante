@@ -231,6 +231,17 @@ const MUSCU = (() => {                                          // tout est rang
     'Bassin sur le coussin, chevilles calées. Descends le buste, remonte jusqu\'à être aligné avec les jambes, sans aller plus haut.',
     {a: {h: [96, 92], t: 55, mt: [8, 12], jb: [130, 130], pa: 30}, b: {t: -48}, v: .7, f: J => fer(60, 150, 116, 150, 5) + fer(100, 150, 92, 112, 5) + mousse(92, 107, 28, 10, 130) + AVANT + rond([J.P[0] - 6, J.P[1] - 12], 5)});
 
+  // --- Machines photographiées par Paul dans sa salle ---
+  e('back_extension', 'Extension du dos assise (back extension)', 'Dos', 'm', 'lombaires', 'fessiers', 2.5, 'dos',
+    'Assis, pieds calés, rouleau contre le haut du dos. Pousse le rouleau vers l\'arrière lentement, dos droit, sans à-coup, puis reviens en freinant. Commence léger.',
+    {a: {h: [84, 108], t: -60, mt: [8, 15], p: [122, 140], pa: -35}, b: {t: -118}, f: J => pile(34, (104 - J.S[0]) * .9) + mousse(88, 121, 40, 8) + fer(88, 123, 88, 150, 5) + mousse(128, 146, 20, 6, -35) + fer(44, 150, 140, 150, 4) +
+      trait([76, 118], [J.S[0] - 15, J.S[1] + 2], 4, 'm-fer') + AVANT + rond([J.S[0] - 15, J.S[1] + 3], 7)});
+  e('rowing_disques', 'Rowing à disques (appui poitrine)', 'Dos', 'm', 'dorsaux trapezes', 'biceps epaules_arr', 2.5, 'epaules coudes',
+    'Poitrine contre le coussin, réglé pour attraper les poignées bras tendus. Tire les coudes vers l\'arrière, serre les omoplates, reviens en freinant. Note le total des disques des deux côtés.',
+    {a: {h: [72, 106], t: -85, m: [115, 74], p: [102, 147]}, b: {m: [87, 80]}, v: .8, f: J => { const haut = [J.M[0] + 12, J.M[1] - 10], bas = [112, 145], d = [bas[0] + (haut[0] - bas[0]) * .45 + 14, bas[1] + (haut[1] - bas[1]) * .45];   // levier : pivot au sol, poignée en haut, disques devant
+      return mousse(72, 120, 40, 8) + fer(72, 122, 72, 150, 5) + fer(60, 150, 160, 150, 5) + fer(97, 90, 124, 150, 4) + mousse(94, 80, 9, 34) +
+        AVANT + trait(bas, haut, 5, 'm-fer') + trait(haut, J.M, 4, 'm-fer') + trait([d[0] - 14, d[1]], d, 4, 'm-fer') + disque(d, 15); }});
+
   // ------------------------------ PECTORAUX ------------------------------
   e('chest_press', 'Développé assis (chest press)', 'Pectoraux', 'm', 'pectoraux', 'triceps epaules_av', 2.5, 'epaules coudes poignets',
     'Poignées à hauteur du milieu de la poitrine, dos plaqué. Pousse sans verrouiller les coudes, reviens en freinant.',
